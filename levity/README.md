@@ -90,7 +90,8 @@ Run the tests with `npm test` (Node 20 or later).
   weight grows, and the rope's top starts at (M + w) g / √(k M). When the
   lump reaches the bottom it stops against the weight, and spring and weight
   fall on together at g t_c. The weight is drawn as a ball as dense as a
-  tennis ball.
+  tennis ball, hanging from the last coil; the centre of mass shown counts it
+  at the middle of that ball, and the run lands when the ball meets the floor.
 - The page's spring is 200 g, 1 N/m and 6 cm closed unless changed, which
   hangs 1.04 m long; with a tennis ball on it, 1.60 m, and the bottom waits
   0.310 s instead of 0.258 s.

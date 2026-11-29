@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { makeSpring, continuum, weightRadius, collapseFormula, kickFormula, hanging, G } from '../src/spring.js';
+import { makeSpring, continuum, systemCentre, centreOfMass, weightRadius, collapseFormula, kickFormula, hanging, G } from '../src/spring.js';
 import { story, compare } from '../src/readout.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -27,6 +27,8 @@ test('every slider and preset starts inside the limits and on a step', () => {
     const [min, max, step, value] = m.slice(2).map(Number);
     ranges[m[1]] = [min, max, step];
     assert.ok(value >= min && value <= max, m[1]);
+    const steps = (value - min) / step;
+    assert.ok(Math.abs(steps - Math.round(steps)) < 1e-9, `${m[1]} starts on a step`);
   }
   assert.deepEqual(Object.keys(ranges).sort(), ['closed', 'mass', 'stiffness', 'weight']);
   assert.equal(presets.length, 5);
@@ -60,6 +62,21 @@ test('the weight is drawn the size of a tennis ball at 57 g, and grows as the cu
   assert.equal(weightRadius(0), 0);
   assert.ok(Math.abs(weightRadius(0.057) - 0.0335) < 1e-12);
   assert.ok(Math.abs(weightRadius(0.057 * 8) - 0.067) < 1e-12);
+});
+
+test('the centre of mass shown counts the weight at the middle of its ball', () => {
+  const sp = makeSpring({ mass: 0.1, stiffness: 3, closedLength: 0.02, weight: 0.2 });
+  const s = hanging(sp);
+  const r = weightRadius(0.2);
+  // Worked directly: coils at their places, the ball's centre r below the last coil.
+  let mx = 0;
+  for (let i = 0; i < sp.n; i++) mx += (sp.mass / sp.n) * s.x[i];
+  mx += 0.2 * (s.x[sp.n - 1] + r);
+  assert.ok(Math.abs(systemCentre(s, sp) - mx / 0.3) < 1e-12);
+  assert.ok(systemCentre(s, sp) - centreOfMass(s, sp) > 0.03);
+  // Without a weight the two agree.
+  const bare = makeSpring();
+  assert.equal(systemCentre(hanging(bare), bare), centreOfMass(hanging(bare), bare));
 });
 
 test('the collapse formula shown matches the one computed', () => {
