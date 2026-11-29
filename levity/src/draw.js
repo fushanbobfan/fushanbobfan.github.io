@@ -128,6 +128,15 @@ export function chartScales(width, height, tEnd, depthEnd, pad = { l: 56, r: 16,
   };
 }
 
+// Keep what follows inside the plot area: the coil simulation can land a
+// little after the smooth rope, whose landing sets the time axis.
+function clipToPlot(ctx, s) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(s.x(0), s.y(0), s.x(s.tEnd) - s.x(0), s.y(s.depthEnd) - s.y(0));
+  ctx.clip();
+}
+
 export function drawChart(ctx, chart, palette) {
   const { width, height } = ctx.canvas;
   ctx.clearRect(0, 0, width, height);
@@ -183,6 +192,7 @@ export function drawChart(ctx, chart, palette) {
     ctx.stroke();
     ctx.setLineDash([]);
   };
+  clipToPlot(ctx, s);
   const c = chart.continuum;
   curve(c.top, palette.muted, [5, 4], 1);
   curve(c.bottom, palette.muted, [5, 4], 1);
@@ -207,6 +217,7 @@ export function drawChart(ctx, chart, palette) {
   series('centre', palette.ink, [7, 4]);
   series('top', palette.accent);
   series('bottom', palette.trail);
+  ctx.restore();
 }
 
 // Every few coils' depth against time, with the smooth rope's lump edge. A
@@ -240,6 +251,7 @@ export function drawPaths(ctx, chart, palette) {
     ctx.fillText(`${+d.toFixed(2)} m`, s.x(0) - 6, s.y(d));
   }
 
+  clipToPlot(ctx, s);
   const pts = chart.samples;
   if (pts.length >= 2) {
     const lines = pts[0].coils.length;
@@ -271,6 +283,7 @@ export function drawPaths(ctx, chart, palette) {
   }
   ctx.stroke();
   ctx.setLineDash([]);
+  ctx.restore();
 }
 
 // Which coils get a line: every `stride`-th from the top, and always the last.
