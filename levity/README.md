@@ -35,7 +35,7 @@ Run the tests with `npm test` (Node 20 or later).
   takes about 0.4 s.
 - **The spring** hanging from a hand, then falling beside a ball let go from
   the hand's height. A dashed line marks where the bottom hung and a diamond
-  marks the centre of mass.
+  marks the centre of mass of the spring and any weight on it.
 - **Readouts**: the hanging length, how long the bottom hangs still (from the
   smooth-rope formula and as measured in the coil simulation), the top's speed
   just after letting go in the smooth rope, and how far the top falls in that time compared with
