@@ -17,27 +17,24 @@ export function makeSpring(options = {}) {
   const nodeMass = new Float64Array(n).fill(s.mass / n);
   // A weight hung on the bottom is fixed to the last coil.
   nodeMass[n - 1] += s.weight;
-  return {
-    ...s,
-    n,
-    nodeMass,
-    // Each of the n - 1 pieces is n - 1 times stiffer than the whole spring.
-    ks: s.stiffness * (n - 1),
-    gap: s.closedLength / (n - 1),
-  };
+  // Each of the n - 1 pieces is n - 1 times stiffer than the whole spring.
+  const ks = s.stiffness * (n - 1);
+  // How far each piece is stretched past closed while the spring hangs.
+  const stretch = new Float64Array(n - 1);
+  let below = 0;
+  for (let i = n - 1; i > 0; i--) {
+    below += nodeMass[i];
+    stretch[i - 1] = (below * G) / ks;
+  }
+  return { ...s, n, nodeMass, ks, gap: s.closedLength / (n - 1), stretch };
 }
 
 // The spring hanging at rest from a hand at depth 0: each piece carries the
 // weight of everything below it.
 export function hanging(spring) {
-  const { n, nodeMass, ks, gap } = spring;
+  const { n, gap, stretch } = spring;
   const x = new Float64Array(n);
-  let below = 0;
-  for (let i = n - 1; i > 0; i--) below += nodeMass[i];
-  for (let i = 0; i < n - 1; i++) {
-    x[i + 1] = x[i] + gap + (below * G) / ks;
-    below -= nodeMass[i + 1];
-  }
+  for (let i = 0; i < n - 1; i++) x[i + 1] = x[i] + gap + stretch[i];
   return { t: 0, x, v: new Float64Array(n), closedAt: null };
 }
 
@@ -133,10 +130,13 @@ export function momentum(state, spring) {
   return p;
 }
 
-// How many coils from the top have closed up into the falling lump.
+// How many coils from the top have closed up into the falling lump: a piece
+// counts as closed once it has lost more than half of its hanging stretch.
+// Coils that have just met can part again by a few micrometres before the
+// lump catches them up, so a strict test would flicker.
 export function lumpSize(state, spring) {
   let i = 0;
-  while (i < spring.n - 1 && state.x[i + 1] - state.x[i] <= spring.gap + 1e-6) i++;
+  while (i < spring.n - 1 && state.x[i + 1] - state.x[i] - spring.gap < 0.5 * spring.stretch[i]) i++;
   return i + 1;
 }
 
