@@ -25,13 +25,19 @@ function element(attrs = {}) {
     click() {
       el.dispatch('click');
     },
+    // Each stroke is recorded with its colour, dash and number of points.
     getContext() {
-      const calls = { lines: 0 };
-      el.calls = calls;
+      const strokes = [];
+      el.strokes = strokes;
+      let points = 0;
+      let dash = [];
       return new Proxy({ canvas: el }, {
         get: (target, key) => {
           if (key in target) return target[key];
-          if (key === 'stroke') return () => { calls.lines++; };
+          if (key === 'beginPath') return () => { points = 0; };
+          if (key === 'moveTo' || key === 'lineTo') return () => { points++; };
+          if (key === 'setLineDash') return (d) => { dash = d; };
+          if (key === 'stroke') return () => strokes.push({ style: target.strokeStyle, points, dashed: dash.length > 0 });
           return () => {};
         },
         set: (target, key, value) => {
@@ -70,7 +76,8 @@ globalThis.document = {
   documentElement: {},
 };
 globalThis.window = { matchMedia: () => ({ matches: false, addEventListener() {} }) };
-globalThis.getComputedStyle = () => ({ getPropertyValue: () => '#000' });
+// Each colour reads back as its own variable name, so strokes can be told apart.
+globalThis.getComputedStyle = () => ({ getPropertyValue: (name) => name });
 globalThis.requestAnimationFrame = (fn) => {
   frameCallback = fn;
 };
@@ -137,8 +144,19 @@ test('the run reports the measured collapse, then lands and switches off Pause',
   assert.match(text('r-sim'), /^0\.2[56]\d s in the simulation of 80 coils$/);
   assert.match(text('story'), /^The spring hit the floor/);
   assert.equal(byId.run.disabled, true);
-  // The paths chart drew one line per traced coil plus the lump edge.
-  assert.ok(byId.paths.calls.lines >= pathCoils(80, 4).length + 1);
+  // The paths chart: coils 0, 4, ..., 76 in grey, the bottom coil 79 in
+  // orange, each through every sample, and the dashed lump edge.
+  const strokes = byId.paths.strokes;
+  const traces = strokes.filter((st) => st.points > 20 && !st.dashed);
+  const grey = traces.filter((st) => st.style === '--coil');
+  const orange = traces.filter((st) => st.style === '--trail');
+  assert.equal(grey.length, 20);
+  assert.equal(orange.length, 1);
+  assert.ok(new Set(traces.map((st) => st.points)).size === 1, 'every trace has every sample');
+  assert.deepEqual(pathCoils(80, 4), [...Array.from({ length: 20 }, (_, i) => 4 * i), 79]);
+  const edge = strokes.filter((st) => st.dashed && st.style === '--accent');
+  assert.equal(edge.length, 1);
+  assert.equal(edge[0].points, 161);
 });
 
 test('a preset sets every slider and hangs the spring up again', () => {
