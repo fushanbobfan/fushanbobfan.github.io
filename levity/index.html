@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>levity · why a dropped spring's bottom hangs in the air</title>
+  <meta name="description" content="Hang a soft coil spring from your hand and let go: the top races down, the coils close up into a lump, and the bottom hangs still until the lump arrives.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>levity</h1>
+    <p class="lede">Hang a soft coil spring from your hand and let go. The top shoots down, the
+      coils snap shut one after another, and the bottom of the spring stays exactly where it
+      was, hanging in the air, until the closed coils crash into it. Gravity pulls on it the whole
+      time, and so does the coil above it, and that pull holds steady until the coil above it
+      moves. Below is a spring of 80 coils worked out from Newton's laws,
+      next to a ball let go at the same moment.</p>
+  </header>
+
+  <main>
+    <section class="controls" aria-label="The spring">
+      <div class="field grow">
+        <label for="mass">Mass of the spring: <output id="mass-value" for="mass"></output></label>
+        <input id="mass" type="range" min="100" max="400" step="10" value="200">
+      </div>
+      <div class="field grow">
+        <label for="stiffness">Stiffness of the whole spring: <output id="stiffness-value" for="stiffness"></output></label>
+        <input id="stiffness" type="range" min="0.5" max="3" step="0.1" value="1">
+      </div>
+      <div class="field grow">
+        <label for="closed">Length with every coil closed: <output id="closed-value" for="closed"></output></label>
+        <input id="closed" type="range" min="2" max="15" step="1" value="6">
+      </div>
+      <div class="field">
+        <label for="speed">Playback</label>
+        <select id="speed">
+          <option value="1">real time</option>
+          <option value="0.25">4 times slower</option>
+          <option value="0.1" selected>10 times slower</option>
+          <option value="0.04">25 times slower</option>
+        </select>
+      </div>
+      <div class="field">
+        <span class="label">Run</span>
+        <div class="row">
+          <button type="button" id="drop">Let go</button>
+          <button type="button" id="run" disabled>Pause</button>
+          <button type="button" id="again">Hang it up again</button>
+        </div>
+      </div>
+    </section>
+
+    <p id="story" aria-live="polite"></p>
+
+    <div class="pair">
+      <figure class="stage-figure">
+        <canvas id="stage" width="380" height="640" role="img" aria-label="The spring hanging from the hand, with a ball beside it let go at the same moment"></canvas>
+        <figcaption>The spring and a ball let go together. The dashed line marks where the bottom
+          of the spring hung; the black diamond is the spring's centre of mass.</figcaption>
+      </figure>
+      <div class="side">
+        <section class="readout-panel" aria-label="Numbers">
+          <dl class="readouts">
+            <dt>Length hanging</dt><dd id="r-length"></dd>
+            <dt>The bottom hangs still for</dt><dd id="r-collapse"></dd>
+            <dt>Measured</dt><dd id="r-sim"></dd>
+            <dt>The top's speed at once</dt><dd id="r-kick"></dd>
+          </dl>
+          <p id="r-compare" class="compare"></p>
+        </section>
+        <h2>Why the bottom waits</h2>
+        <p>Before release, each coil is held still by two forces that cancel: its weight, and the
+          difference between the pull of the coil above and the pull of the coil below. Letting go
+          of the top changes only the pull on the top coil. The next coil learns of it only when
+          the top coil has moved, and so on down. The news travels down the spring as the edge of
+          the closing lump, and until it arrives the bottom coil feels exactly the forces it felt
+          before: they still cancel, so it stays put.</p>
+        <p>The spring as a whole still falls the way anything falls. Its centre of mass, the
+          diamond, drops at the same rate as the ball. The top makes up for the waiting bottom by
+          falling much faster than the ball.</p>
+      </div>
+    </div>
+
+    <h2>Depth against time</h2>
+    <figure class="chart">
+      <canvas id="chart" width="820" height="320" role="img" aria-label="Depth below the hand of the top and bottom of the spring, its centre of mass and the ball, against time"></canvas>
+      <figcaption>The top (purple), the bottom (orange), the centre of mass (black dashes) and the
+        ball (dotted). The thin dashed lines are the same spring worked out as a smooth rope of
+        mass with no separate coils; the dotted upright line is when its lump reaches the
+        bottom.</figcaption>
+    </figure>
+  </main>
+
+  <footer>
+    <p>The coils close without bouncing and the spring has no pull at all once its coils touch.
+      <a href="https://github.com/fushanbobfan/fushanbobfan.github.io/tree/main/levity">Source and notes</a>.</p>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
