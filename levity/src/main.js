@@ -1,4 +1,4 @@
-import { makeSpring, continuum, centreOfMass, lumpSize, weightRadius, collapseFormula, kickFormula, G } from './spring.js';
+import { makeSpring, continuum, systemCentre, lumpSize, weightRadius, collapseFormula, kickFormula, G } from './spring.js';
 import { createRun } from './run.js';
 import { seconds, grams, metres, stiffness, speed, story, compare } from './readout.js';
 import { drawStage, drawChart } from './draw.js';
@@ -41,7 +41,7 @@ function sample(state) {
     t: state.t,
     top: state.x[0],
     bottom: state.x[spring.n - 1],
-    centre: centreOfMass(state, spring),
+    centre: systemCentre(state, spring),
     ball: (G * state.t * state.t) / 2,
   });
 }
@@ -111,7 +111,7 @@ function draw() {
     held,
     floor,
     bottom0: exact.length,
-    centre: centreOfMass(state, spring),
+    centre: systemCentre(state, spring),
     ball: held ? 0 : (G * state.t * state.t) / 2,
     weightRadius: weightRadius(spring.weight),
   }, palette);

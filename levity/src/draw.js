@@ -71,10 +71,10 @@ export function drawStage(ctx, scene, palette) {
     ctx.stroke();
   }
 
-  // The weight on the bottom, if any, drawn to scale but never smaller than
-  // a few pixels, and hanging from the bottom coil.
+  // The weight on the bottom, if any, drawn to scale and hanging from the
+  // bottom coil, so it touches the floor exactly when the run lands.
   if (scene.weightRadius > 0) {
-    const r = Math.max(4, scene.weightRadius * view.scale);
+    const r = scene.weightRadius * view.scale;
     ctx.fillStyle = palette.weight;
     ctx.beginPath();
     ctx.arc(cx, view.y(x[x.length - 1]) + r, r, 0, Math.PI * 2);

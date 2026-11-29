@@ -142,6 +142,13 @@ export function centreOfMass(state, spring) {
   return mx / m;
 }
 
+// The centre of mass of the spring with its weight drawn as a ball whose
+// centre hangs one radius below the bottom coil.
+export function systemCentre(state, spring) {
+  const total = spring.mass + spring.weight;
+  return centreOfMass(state, spring) + (spring.weight * weightRadius(spring.weight)) / total;
+}
+
 export function momentum(state, spring) {
   let p = 0;
   for (let i = 0; i < spring.n; i++) p += spring.nodeMass[i] * state.v[i];
