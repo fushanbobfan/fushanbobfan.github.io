@@ -30,16 +30,18 @@ Run the tests with `npm test` (Node 20 or later).
 ## What is on the page
 
 - **Controls** for the spring's mass (100 to 400 g), the stiffness of the
-  whole spring (0.5 to 3 N/m) and its length with every coil closed (2 to
-  15 cm), and playback from real time down to 25 times slower. The whole drop
-  takes about 0.4 s.
+  whole spring (0.5 to 3 N/m), its length with every coil closed (2 to
+  15 cm) and a weight hung on its bottom (none to 200 g), and playback from
+  real time down to 25 times slower. The whole drop takes about 0.4 s.
+- **Five starting points**: the bare spring, a 57 g tennis ball on the
+  bottom, a 200 g weight, a light stiff spring and a heavy soft one.
 - **The spring** hanging from a hand, then falling beside a ball let go from
   the hand's height. A dashed line marks where the bottom hung and a diamond
-  marks the centre of mass.
+  marks the centre of mass of the spring and any weight on it.
 - **Readouts**: the hanging length, how long the bottom hangs still (from the
   smooth-rope formula and as measured in the coil simulation), the top's speed
-  just after letting go in the smooth rope, and how far the top falls in that time compared with
-  the ball.
+  just after letting go in the smooth rope, and how far the top falls in that
+  time compared with the ball.
 - **Depth against time** for the top, the bottom, the centre of mass and the
   ball, over the smooth-rope solution.
 
@@ -80,17 +82,32 @@ Run the tests with `npm test` (Node 20 or later).
   The rope's top jumps to the speed g √(M / k) at once. The chain's top
   coil has mass, so it takes a few hundredths of a second to reach that
   speed; the readout says which is which.
+- A weight w on the bottom is fixed to the last coil. It adds w to the load on
+  every piece, so x(ξ) = L ξ / M + g ((M + w) ξ − ξ² / 2) / (k M), and the
+  lump carries momentum (M + w) g t. Then
+  (M + w) ξ_f² / 2 − ξ_f³ / 3 = k M (M + w) t² / 2, the bottom waits
+  t_c = √(M (M + 3w) / (3k (M + w))), which climbs towards √(M / k) as the
+  weight grows, and the rope's top starts at (M + w) g / √(k M). When the
+  lump reaches the bottom it stops against the weight, and spring and weight
+  fall on together at g t_c. The weight is drawn as a ball as dense as a
+  tennis ball, hanging from the last coil; the centre of mass shown counts it
+  at the middle of that ball, and the run lands when the ball meets the floor.
 - The page's spring is 200 g, 1 N/m and 6 cm closed unless changed, which
-  hangs 1.04 m long.
+  hangs 1.04 m long; with a tennis ball on it, 1.60 m, and the bottom waits
+  0.310 s instead of 0.258 s.
 
 ## Tests
 
-- The pooling fit is ordered, keeps the weighted sum, and no random ordered
-  sequence fits better.
+- The pooling fit is ordered, keeps the weighted sum, equals the fit worked
+  by hand for a fixed example, and no random ordered sequence fits better.
 - The hanging chain is at rest: one step after release only the top two coils
   have moved. Its length equals the smooth rope's to 1e-12 m.
-- The collapse-time formula, the front reaching the whole mass at t_c, and the
-  top falling three times as far as the ball.
+- The collapse-time formula, bare and under a heavy weight, the front
+  reaching the whole mass at t_c, and the bare top falling three times as far
+  as the ball. With a weight the hanging chain still matches the rope and its
+  last piece carries the weight.
+- The chain's top coil reaches 85% of the rope's starting speed within 0.05 s
+  for the starting, the heaviest-softest and the lightest-stiffest spring.
 - The chain's bottom first moves (by 0.1 mm) and the chain closes up within
   1.5% of the smooth rope's t_c, for three different springs.
 - The chain's top follows the smooth rope more closely as the coils get finer
@@ -102,12 +119,16 @@ Run the tests with `npm test` (Node 20 or later).
 - Simulated time follows the clock at 30, 60 and 144 frames a second, and a
   run stops when the bottom reaches the floor, within 5 ms of the smooth
   rope's landing time.
+- Every element the page script looks up exists, every slider and preset
+  starts inside its range and on a step, the presets order their waits as
+  their names say, and the formulas and sentences shown match the weight.
 
 ## What it leaves out
 
 Air drag; any pre-tension in the coils (a real coil spring often needs a small
-pull before its coils open at all, so its bottom part, which carries the least weight, hangs closed); coils that
-bounce; the spring tilting or swinging; and the 3D shape of the coils.
+pull before its coils open at all, so its bottom part, which carries the
+least weight, hangs closed); coils that bounce; the spring tilting or
+swinging; and the 3D shape of the coils.
 
 ## Files
 

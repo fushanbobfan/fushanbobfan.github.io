@@ -1,10 +1,10 @@
-import { makeSpring, continuum, centreOfMass, lumpSize, G } from './spring.js';
+import { makeSpring, continuum, systemCentre, lumpSize, weightRadius, collapseFormula, kickFormula, G } from './spring.js';
 import { createRun } from './run.js';
 import { seconds, grams, metres, stiffness, speed, story, compare } from './readout.js';
 import { drawStage, drawChart } from './draw.js';
 
 const $ = (id) => document.getElementById(id);
-const controls = { mass: $('mass'), stiffness: $('stiffness'), closed: $('closed') };
+const controls = { mass: $('mass'), stiffness: $('stiffness'), closed: $('closed'), weight: $('weight') };
 const stage = $('stage');
 const chartCanvas = $('chart');
 // The floor lies this far below where the bottom of the spring hangs.
@@ -14,6 +14,8 @@ let spring = null;
 let exact = null;
 let run = null;
 let floor = 1;
+// Where the bottom coil stops: the floor less the weight's diameter.
+let landing = 1;
 let samples = [];
 let held = true;
 let paused = false;
@@ -39,15 +41,16 @@ function sample(state) {
     t: state.t,
     top: state.x[0],
     bottom: state.x[spring.n - 1],
-    centre: centreOfMass(state, spring),
+    centre: systemCentre(state, spring),
     ball: (G * state.t * state.t) / 2,
   });
 }
 
-// Time for the continuum spring's bottom to reach the floor.
+// Time for the continuum spring's bottom to reach where it lands.
 function landingTime() {
   const v = G * exact.collapse;
-  const s = (-v + Math.sqrt(v * v + 2 * G * DROP_ROOM)) / G;
+  const room = landing - exact.length;
+  const s = (-v + Math.sqrt(v * v + 2 * G * room)) / G;
   return exact.collapse + s;
 }
 
@@ -56,10 +59,13 @@ function setUp() {
     mass: Number(controls.mass.value) / 1000,
     stiffness: Number(controls.stiffness.value),
     closedLength: Number(controls.closed.value) / 100,
+    weight: Number(controls.weight.value) / 1000,
   });
   exact = continuum(spring);
-  floor = exact.length + DROP_ROOM;
-  run = createRun(spring, floor);
+  const r = weightRadius(spring.weight);
+  floor = exact.length + 2 * r + DROP_ROOM;
+  landing = floor - 2 * r;
+  run = createRun(spring, landing);
   samples = [];
   sample(run.state);
   held = true;
@@ -67,10 +73,11 @@ function setUp() {
   $('mass-value').textContent = grams(spring.mass);
   $('stiffness-value').textContent = stiffness(spring.stiffness);
   $('closed-value').textContent = metres(spring.closedLength);
+  $('weight-value').textContent = spring.weight > 0 ? grams(spring.weight) : 'none';
   $('r-length').textContent = metres(exact.length);
-  $('r-collapse').textContent = `${seconds(exact.collapse)}, √(M / 3k)`;
+  $('r-collapse').textContent = `${seconds(exact.collapse)}, ${collapseFormula(spring.weight)}`;
   $('r-compare').textContent = compare(exact);
-  $('r-kick').textContent = `${speed(exact.kick)}, g √(M / k), at once in the smooth rope; `
+  $('r-kick').textContent = `${speed(exact.kick)}, ${kickFormula(spring.weight)}, at once in the smooth rope; `
     + 'the top coil of the chain needs a few hundredths of a second to reach it';
   $('r-sim').textContent = 'once the lump reaches the bottom';
   $('drop').disabled = false;
@@ -94,6 +101,7 @@ function draw() {
     lump: lumpSize(state, spring),
     coils: spring.n,
     collapse: state.closedAt,
+    weight: spring.weight,
   });
   if (state.closedAt !== null) {
     $('r-sim').textContent = `${seconds(state.closedAt)} in the simulation of ${spring.n} coils`;
@@ -103,9 +111,9 @@ function draw() {
     held,
     floor,
     bottom0: exact.length,
-    centre: centreOfMass(state, spring),
+    centre: systemCentre(state, spring),
     ball: held ? 0 : (G * state.t * state.t) / 2,
-    weight: spring.weight,
+    weightRadius: weightRadius(spring.weight),
   }, palette);
   drawChart(chartCanvas.getContext('2d'), {
     tEnd: landingTime(),
@@ -148,6 +156,13 @@ $('run').addEventListener('click', () => {
 });
 
 $('again').addEventListener('click', setUp);
+
+for (const button of document.querySelectorAll('[data-mass]')) {
+  button.addEventListener('click', () => {
+    for (const [key, el] of Object.entries(controls)) el.value = button.dataset[key];
+    setUp();
+  });
+}
 
 setUp();
 requestAnimationFrame(frame);

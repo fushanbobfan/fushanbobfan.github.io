@@ -10,6 +10,22 @@ export const G = 9.81;
 // whole spring, 6 cm long with all its coils touching.
 export const TOY = { mass: 0.2, stiffness: 1, closedLength: 0.06, weight: 0, coils: 80 };
 
+// The radius of a weight as dense as a tennis ball, which is 57 g and 3.35 cm
+// in radius. Only the picture and the floor use it.
+export function weightRadius(weight) {
+  return weight > 0 ? 0.0335 * Math.cbrt(weight / 0.057) : 0;
+}
+
+// The collapse time formula as text, simpler when nothing hangs on the bottom.
+export function collapseFormula(weight) {
+  return weight > 0 ? '√(M (M + 3w) / (3k (M + w)))' : '√(M / 3k)';
+}
+
+// The rope's starting speed of the top as text.
+export function kickFormula(weight) {
+  return weight > 0 ? '(M + w) g / √(k M)' : 'g √(M / k)';
+}
+
 export function makeSpring(options = {}) {
   const s = { ...TOY, ...options };
   const n = s.coils;
@@ -124,6 +140,13 @@ export function centreOfMass(state, spring) {
     m += spring.nodeMass[i];
   }
   return mx / m;
+}
+
+// The centre of mass of the spring with its weight drawn as a ball whose
+// centre hangs one radius below the bottom coil.
+export function systemCentre(state, spring) {
+  const total = spring.mass + spring.weight;
+  return centreOfMass(state, spring) + (spring.weight * weightRadius(spring.weight)) / total;
 }
 
 export function momentum(state, spring) {
