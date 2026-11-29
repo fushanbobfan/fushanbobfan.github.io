@@ -70,7 +70,8 @@ function setUp() {
   $('r-length').textContent = metres(exact.length);
   $('r-collapse').textContent = `${seconds(exact.collapse)}, √(M / 3k)`;
   $('r-compare').textContent = compare(exact);
-  $('r-kick').textContent = `${speed(exact.kick)}, g √(M / k)`;
+  $('r-kick').textContent = `${speed(exact.kick)}, g √(M / k), at once in the smooth rope; `
+    + 'the top coil of the chain needs a few hundredths of a second to reach it';
   $('r-sim').textContent = 'once the lump reaches the bottom';
   $('drop').disabled = false;
   $('run').disabled = true;
@@ -118,8 +119,9 @@ function draw() {
 function frame(now) {
   if (!held && !paused && !run.landed) {
     if (last !== null) {
-      const dt = Math.min(0.1, (now - last) / 1000);
-      run.advance(dt * Number($('speed').value), sample);
+      // A gap of more than half a second (a hidden tab) pauses the drop.
+      const dt = (now - last) / 1000;
+      if (dt <= 0.5) run.advance(dt * Number($('speed').value), sample);
     }
     last = now;
     draw();
