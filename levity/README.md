@@ -44,6 +44,9 @@ Run the tests with `npm test` (Node 20 or later).
   time compared with the ball.
 - **Depth against time** for the top, the bottom, the centre of mass and the
   ball, over the smooth-rope solution.
+- **Every coil's path**: the depth of every fourth coil and the bottom coil
+  against time, over the smooth rope's lump edge. Each line runs flat while
+  its coil waits and turns down when the edge reaches it.
 
 ## The model
 
@@ -122,6 +125,12 @@ Run the tests with `npm test` (Node 20 or later).
 - Every element the page script looks up exists, every slider and preset
   starts inside its range and on a step, the presets order their waits as
   their names say, and the formulas and sentences shown match the weight.
+- The page script itself runs in the tests against a small stand-in for the
+  browser: nothing moves before release, playback keeps every frame's time at
+  slow frame rates, a gap over half a second pauses, Pause holds the clock,
+  the run reports the measured collapse and lands, presets and sliders hang
+  the spring up again with the right numbers, and the paths chart draws a
+  line for each traced coil.
 
 ## What it leaves out
 
@@ -134,7 +143,8 @@ swinging; and the 3D shape of the coils.
 
 - `src/spring.js` the chain, its step, and the smooth-rope solution
 - `src/run.js` one drop: exact playback time and the landing check
-- `src/draw.js` the spring beside the ball, and the depth-time chart
+- `src/draw.js` the spring beside the ball, the depth-time chart and the
+  chart of every coil's path
 - `src/readout.js` labels and the sentence under the controls
 - `src/main.js` the page
 
