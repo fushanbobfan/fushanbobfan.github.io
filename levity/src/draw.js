@@ -208,3 +208,75 @@ export function drawChart(ctx, chart, palette) {
   series('top', palette.accent);
   series('bottom', palette.trail);
 }
+
+// Every few coils' depth against time, with the smooth rope's lump edge. A
+// coil's line runs flat while it waits and turns down when the edge reaches it.
+export function drawPaths(ctx, chart, palette) {
+  const { width, height } = ctx.canvas;
+  ctx.clearRect(0, 0, width, height);
+  const s = chartScales(width, height, chart.tEnd, chart.depthEnd);
+  ctx.font = '12px Georgia, serif';
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = palette.rule;
+  ctx.fillStyle = palette.muted;
+  const dt = niceStep(chart.tEnd, 6);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  for (let t = 0; t <= chart.tEnd + 1e-9; t += dt) {
+    ctx.beginPath();
+    ctx.moveTo(s.x(t), s.y(0));
+    ctx.lineTo(s.x(t), s.y(chart.depthEnd));
+    ctx.stroke();
+    ctx.fillText(`${+t.toFixed(3)} s`, s.x(t), s.y(chart.depthEnd) + 6);
+  }
+  const dd = niceStep(chart.depthEnd, 5);
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for (let d = 0; d <= chart.depthEnd + 1e-9; d += dd) {
+    ctx.beginPath();
+    ctx.moveTo(s.x(0), s.y(d));
+    ctx.lineTo(s.x(chart.tEnd), s.y(d));
+    ctx.stroke();
+    ctx.fillText(`${+d.toFixed(2)} m`, s.x(0) - 6, s.y(d));
+  }
+
+  const pts = chart.samples;
+  if (pts.length >= 2) {
+    const lines = pts[0].coils.length;
+    ctx.lineWidth = 1.2;
+    for (let j = 0; j < lines; j++) {
+      ctx.strokeStyle = j === lines - 1 ? palette.trail : palette.coil;
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const xx = s.x(p.t);
+        const yy = s.y(Math.min(p.coils[j], chart.depthEnd));
+        if (i === 0) ctx.moveTo(xx, yy);
+        else ctx.lineTo(xx, yy);
+      });
+      ctx.stroke();
+    }
+  }
+
+  // The smooth rope's lump edge, from the hand to the bottom.
+  ctx.strokeStyle = palette.accent;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  const n = 160;
+  for (let i = 0; i <= n; i++) {
+    const t = (i / n) * chart.collapse;
+    const d = chart.edge(t);
+    if (i === 0) ctx.moveTo(s.x(t), s.y(d));
+    else ctx.lineTo(s.x(t), s.y(d));
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+// Which coils get a line: every `stride`-th from the top, and always the last.
+export function pathCoils(n, stride) {
+  const out = [];
+  for (let i = 0; i < n - 1; i += stride) out.push(i);
+  out.push(n - 1);
+  return out;
+}

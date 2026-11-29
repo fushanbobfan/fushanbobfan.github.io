@@ -1,12 +1,13 @@
 import { makeSpring, continuum, systemCentre, lumpSize, weightRadius, collapseFormula, kickFormula, G } from './spring.js';
 import { createRun } from './run.js';
 import { seconds, grams, metres, stiffness, speed, story, compare } from './readout.js';
-import { drawStage, drawChart } from './draw.js';
+import { drawStage, drawChart, drawPaths, pathCoils } from './draw.js';
 
 const $ = (id) => document.getElementById(id);
 const controls = { mass: $('mass'), stiffness: $('stiffness'), closed: $('closed'), weight: $('weight') };
 const stage = $('stage');
 const chartCanvas = $('chart');
+const pathsCanvas = $('paths');
 // The floor lies this far below where the bottom of the spring hangs.
 const DROP_ROOM = 0.5;
 
@@ -17,6 +18,8 @@ let floor = 1;
 // Where the bottom coil stops: the floor less the weight's diameter.
 let landing = 1;
 let samples = [];
+// The coils that get a line in the chart of every coil's path.
+let traced = [];
 let held = true;
 let paused = false;
 let last = null;
@@ -43,6 +46,7 @@ function sample(state) {
     bottom: state.x[spring.n - 1],
     centre: systemCentre(state, spring),
     ball: (G * state.t * state.t) / 2,
+    coils: traced.map((i) => state.x[i]),
   });
 }
 
@@ -66,6 +70,7 @@ function setUp() {
   floor = exact.length + 2 * r + DROP_ROOM;
   landing = floor - 2 * r;
   run = createRun(spring, landing);
+  traced = pathCoils(spring.n, 4);
   samples = [];
   sample(run.state);
   held = true;
@@ -120,6 +125,14 @@ function draw() {
     depthEnd: floor,
     collapse: exact.collapse,
     continuum: exact,
+    samples,
+  }, palette);
+  drawPaths(pathsCanvas.getContext('2d'), {
+    tEnd: landingTime(),
+    depthEnd: floor,
+    collapse: exact.collapse,
+    // Where the rope's lump edge stands: the point x(ξ_f) it has reached.
+    edge: (t) => exact.at(exact.front(t)),
     samples,
   }, palette);
 }
