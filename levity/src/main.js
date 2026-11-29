@@ -71,7 +71,7 @@ function setUp() {
   $('r-collapse').textContent = `${seconds(exact.collapse)}, √(M / 3k)`;
   $('r-compare').textContent = compare(exact);
   $('r-kick').textContent = `${speed(exact.kick)}, g √(M / k)`;
-  $('r-sim').textContent = '';
+  $('r-sim').textContent = 'once the lump reaches the bottom';
   $('drop').disabled = false;
   $('run').disabled = true;
   $('run').textContent = 'Pause';
