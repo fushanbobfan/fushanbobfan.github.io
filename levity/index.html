@@ -33,6 +33,10 @@
         <label for="closed">Length with every coil closed: <output id="closed-value" for="closed"></output></label>
         <input id="closed" type="range" min="2" max="15" step="1" value="6">
       </div>
+      <div class="field grow">
+        <label for="weight">Weight hung on the bottom: <output id="weight-value" for="weight"></output></label>
+        <input id="weight" type="range" min="0" max="200" step="1" value="0">
+      </div>
       <div class="field">
         <label for="speed">Playback</label>
         <select id="speed">
@@ -50,15 +54,26 @@
           <button type="button" id="again">Hang it up again</button>
         </div>
       </div>
+      <div class="field wide">
+        <span class="label" id="presets-label">Start from</span>
+        <div class="row" role="group" aria-labelledby="presets-label">
+          <button type="button" data-mass="200" data-stiffness="1" data-closed="6" data-weight="0">The bare spring</button>
+          <button type="button" data-mass="200" data-stiffness="1" data-closed="6" data-weight="57">A tennis ball on the bottom</button>
+          <button type="button" data-mass="200" data-stiffness="1" data-closed="6" data-weight="200">A 200 g weight</button>
+          <button type="button" data-mass="100" data-stiffness="3" data-closed="6" data-weight="0">Light and stiff</button>
+          <button type="button" data-mass="400" data-stiffness="0.5" data-closed="6" data-weight="0">Heavy and soft</button>
+        </div>
+      </div>
     </section>
 
     <p id="story" aria-live="polite"></p>
 
     <div class="pair">
       <figure class="stage-figure">
-        <canvas id="stage" width="380" height="640" role="img" aria-label="The spring hanging from the hand, with a ball beside it let go at the same moment"></canvas>
+        <canvas id="stage" width="380" height="640" role="img" aria-label="The spring hanging from the hand, with any weight on its bottom, and a ball beside it let go at the same moment"></canvas>
         <figcaption>The spring and a ball let go together. The dashed line marks where the bottom
-          of the spring hung; the diamond is the spring's centre of mass.</figcaption>
+          of the spring hung; the diamond is the centre of mass of the spring and any
+          weight on it.</figcaption>
       </figure>
       <div class="side">
         <section class="readout-panel" aria-label="Numbers">
@@ -77,11 +92,20 @@
           the top coil has moved, and so on down. The news travels down the spring as the edge of
           the closing lump, and until it arrives the bottom coil feels exactly the forces it felt
           before: they still cancel, so it stays put.</p>
-        <p>The spring as a whole still falls the way anything falls. Its centre of mass, the
+        <p>The spring as a whole, with anything hung on it, still falls the way anything falls. Its centre of mass, the
           diamond, drops at the same rate as the ball. The top makes up for the waiting bottom by
           falling much faster than the ball.</p>
       </div>
     </div>
+
+    <h2>A weight on the bottom</h2>
+    <p>Hang a tennis ball on the bottom and it waits in the air too, and for longer. It stretches
+      every coil a little more, so the lump has further to travel, and the lump carries all the
+      momentum gravity gives the waiting spring and ball. With nothing on the bottom the wait is
+      √(M / 3k), for a spring of mass M and stiffness k. A weight w makes it
+      √(M (M + 3w) / (3k (M + w))), which climbs towards √(M / k), √3 times the bare spring's,
+      as the weight grows. Until the lump arrives, the tennis ball hangs from the bottom coil,
+      held up by the same pull it felt before the hand let go.</p>
 
     <h2>Depth against time</h2>
     <figure class="chart">
