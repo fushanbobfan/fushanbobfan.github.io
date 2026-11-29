@@ -29,6 +29,9 @@ test('pooling gives the weighted least-squares non-decreasing fit and keeps the 
     const cand = values.map(() => rand() * 6 - 1).sort((a, b) => a - b);
     assert.ok(cost(cand) >= cost(fit) - 1e-12);
   }
+  // The exact fit of this fixture, worked by hand.
+  const expected = [5 / 3, 5 / 3, 2, 3, 3, 3, 3];
+  fit.forEach((v, i) => assert.ok(Math.abs(v - expected[i]) < 1e-12, `entry ${i}`));
   // Already ordered input comes back unchanged.
   assert.deepEqual([...nonDecreasing([1, 2, 3], [1, 1, 1])], [1, 2, 3]);
 });
@@ -150,6 +153,18 @@ test('the lump grows from the top and the spring ends fully closed', () => {
   // The kinetic energy lost to the coils closing makes the top's start speed
   // finite: just after release it is near g sqrt(M / k).
   assert.ok(Math.abs(c.kick - G * Math.sqrt(0.2)) < 1e-12);
+});
+
+test("the chain's top coil reaches the rope's starting speed within a few hundredths of a second", () => {
+  for (const opts of [{}, { mass: 0.4, stiffness: 0.5 }, { mass: 0.1, stiffness: 3 }]) {
+    const sp = makeSpring(opts);
+    const c = continuum(sp);
+    let reached = null;
+    drop(sp, 0.06, (s) => {
+      if (reached === null && s.v[0] >= 0.85 * c.kick) reached = s.t;
+    });
+    assert.ok(reached !== null && reached < 0.05, `${JSON.stringify(opts)}: ${reached}`);
+  }
 });
 
 test('the toy defaults and bad input', () => {

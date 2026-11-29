@@ -77,8 +77,10 @@ export function nonDecreasing(values, weights) {
 // One step of free fall after release. Spring forces and gravity change the
 // velocities; then the smallest change in velocity, measured by kinetic
 // energy, that stops any two neighbouring coils from passing closer than
-// their closed gap during the step is applied. Coils that meet stick
-// together, as in a perfectly inelastic collision, and momentum is kept.
+// their closed gap during the step is applied. Coils that meet lose their
+// closing speed, as in a perfectly inelastic collision, and momentum is kept.
+// Nothing holds them together afterwards: the spring below may pull a coil
+// away again.
 export function step(state, h, spring) {
   const { n, nodeMass, ks, gap } = spring;
   const { x } = state;
@@ -132,8 +134,8 @@ export function momentum(state, spring) {
 
 // How many coils from the top have closed up into the falling lump: a piece
 // counts as closed once it has lost more than half of its hanging stretch.
-// Coils that have just met can part again by a few micrometres before the
-// lump catches them up, so a strict test would flicker.
+// Coils that have just met can part again, early on by millimetres to centimetres, before
+// the lump catches them for good, so a test for touching would flicker.
 export function lumpSize(state, spring) {
   let i = 0;
   while (i < spring.n - 1 && state.x[i + 1] - state.x[i] - spring.gap < 0.5 * spring.stretch[i]) i++;
@@ -196,7 +198,8 @@ export function continuum(spring) {
     top,
     bottom,
     centre,
-    // The top's speed just after release, before the lump has any size.
+    // The rope's top speed just after release. A chain's top coil has mass
+    // and needs a few hundredths of a second to reach it.
     kick: (total * G) / Math.sqrt(k * M),
     // How far the top falls before the bottom moves.
     topDrop: length - L,

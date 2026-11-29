@@ -38,7 +38,7 @@ Run the tests with `npm test` (Node 20 or later).
   marks the centre of mass.
 - **Readouts**: the hanging length, how long the bottom hangs still (from the
   smooth-rope formula and as measured in the coil simulation), the top's speed
-  just after letting go, and how far the top falls in that time compared with
+  just after letting go in the smooth rope, and how far the top falls in that time compared with
   the ball.
 - **Depth against time** for the top, the bottom, the centre of mass and the
   ball, over the smooth-rope solution.
@@ -47,9 +47,13 @@ Run the tests with `npm test` (Node 20 or later).
 
 - The spring is 80 point masses joined by 79 pieces of spring. A piece pulls
   with k (n − 1) times its stretch past its closed length, so the whole spring
-  has stiffness k. A piece cannot be squeezed shorter than closed and does not
-  push back: coils that meet stick together, as in a perfectly inelastic
-  collision.
+  has stiffness k. A piece cannot be squeezed shorter than closed and has no
+  pull once closed. Coils that meet lose their closing speed, as in a
+  perfectly inelastic collision, without bouncing; nothing glues them, so the
+  spring below can pull a coil away again. Early in the fall, coils just
+  behind the lump's edge part again before the lump catches them for good: by
+  up to 4 mm for the page's starting spring and 17 mm for the heaviest,
+  softest one.
 - Hanging at rest, each piece carries the weight of everything below it, so it
   is stretched by that weight divided by its stiffness. The top pieces are
   stretched most and the bottom ones hardly at all.
@@ -63,7 +67,8 @@ Run the tests with `npm test` (Node 20 or later).
   momentum is kept exactly.
 - The step is a twentieth of the period scale √(m / k_piece) of one piece, and
   simulated time carries over between frames, so playback holds its speed at
-  any frame rate.
+  any frame rate down to two frames a second. A longer gap between frames,
+  such as a hidden browser tab, pauses the drop instead of jumping ahead.
 - The smooth rope: with ξ the mass between the top and a point, the hanging
   rope puts that point at depth x(ξ) = L ξ / M + g (M ξ − ξ² / 2) / (k M),
   where M is the mass, k the stiffness and L the closed length. After release,
@@ -72,7 +77,9 @@ Run the tests with `npm test` (Node 20 or later).
   M ξ_f² / 2 − ξ_f³ / 3 = k M² t² / 2. The lump reaches the bottom at
   t_c = √(M / 3k), about 0.26 s for the toy spring, whatever its closed
   length. In that time the top falls g M / (2k), three times as far as a ball.
-  The top starts at the speed g √(M / k) at once.
+  The rope's top jumps to the speed g √(M / k) at once. The chain's top
+  coil has mass, so it takes a few hundredths of a second to reach that
+  speed; the readout says which is which.
 - The page's spring is 200 g, 1 N/m and 6 cm closed unless changed, which
   hangs 1.04 m long.
 
@@ -99,7 +106,7 @@ Run the tests with `npm test` (Node 20 or later).
 ## What it leaves out
 
 Air drag; any pre-tension in the coils (a real coil spring often needs a small
-pull before its coils open at all, so its top part hangs closed); coils that
+pull before its coils open at all, so its bottom part, which carries the least weight, hangs closed); coils that
 bounce; the spring tilting or swinging; and the 3D shape of the coils.
 
 ## Files
