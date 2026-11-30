@@ -132,7 +132,16 @@ test('the page opens on a purple 207 nm soap film', () => {
 });
 
 test('each colour jump shows the colour its label names, for a soap film seen straight on', () => {
-  const expect = { Black: (c) => Math.max(...c) < 0.06, Purple: (c) => c[1] < c[0] && c[1] < c[2] };
+  const expect = {
+    Black: (c) => Math.max(...c) < 0.06,
+    First: (c) => Math.min(...c) > 0.85,
+    Yellow: (c) => c[0] > 0.7 && c[1] > 0.4 && c[2] < 0.2,
+    Purple: (c) => c[1] < c[0] && c[1] < c[2],
+    Blue: (c) => c[2] > c[1] && c[1] > c[0],
+    Green: (c) => c[1] > 3 * c[0] && c[1] > 3 * c[2],
+    Washed: (c) => Math.max(...c) - Math.min(...c) < 0.1 && Math.min(...c) > 0.4,
+  };
+  assert.deepEqual(jumps.map((b) => b.label.split(/[ ,]/)[0]).sort(), Object.keys(expect).sort());
   for (const b of jumps) {
     set('angle', 50);
     set('kind', 'oil', 'change');
@@ -144,7 +153,7 @@ test('each colour jump shows the colour its label names, for a soap film seen st
     assert.equal(text('r-thickness'), `${d} nm`);
     assert.equal(text('r-hex'), hex(filmColour(FILMS.soap, 0, d).rgb));
     const word = b.label.split(/[ ,]/)[0];
-    if (expect[word]) assert.ok(expect[word](filmColour(FILMS.soap, 0, d).linear), b.label);
+    assert.ok(expect[word](filmColour(FILMS.soap, 0, d).linear), b.label);
   }
 });
 
@@ -179,8 +188,18 @@ test('pointing at the film reads its thickness there as a soap film, and beside 
   assert.equal(byId.index.value, '1.33');
   assert.equal(byId.thickness.value, '3000');
   assert.equal(text('r-foot'), '3000 nm');
+  // A quarter of the way down the fresh film is half as thick as the foot.
+  pointFilm(0.25);
+  assert.equal(byId.thickness.value, '1500');
+  // Beside the film the probe lets go: playing no longer moves the thickness.
   pointFilm(0.5, 1);
-  assert.equal(byId.thickness.value, '3000');
+  assert.equal(byId.thickness.value, '1500');
+  byId.play.click();
+  runFrames(500);
+  runFrames(800);
+  assert.equal(byId.thickness.value, '1500');
+  byId.play.click();
+  byId.restart.click();
   frameEl.dispatch('pointerleave');
 });
 
