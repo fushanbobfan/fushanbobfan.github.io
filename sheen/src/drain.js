@@ -12,9 +12,10 @@
 
 export const REFERENCE_THICKNESS = 500; // nm
 // Where the drained film is thinner than this it has become black film,
-// which stops thinning at BLACK_THICKNESS.
-export const BLACK_ONSET = 40; // nm
-export const BLACK_THICKNESS = 30; // nm
+// which stops thinning at BLACK_THICKNESS: a few nanometres, two layers of
+// soap molecules with almost no water between them.
+export const BLACK_ONSET = 30; // nm
+export const BLACK_THICKNESS = 8; // nm
 
 // The water-viscosity similarity solution, in nm, for z in metres and t in
 // seconds, kept so tests can check that the page's profile has its shape.
