@@ -43,6 +43,12 @@ Run the tests with `npm test` (Node 20 or later).
 - **The reflectance spectrum**: the share of the light reflected at each
   wavelength, with the colours where the two reflections are opposite and
   those where they are in step marked.
+- **A film draining in a frame**: an upright soap film whose colour bands
+  slide down and spread as it thins, until black film spreads from the top.
+  A slider sets how fast it drains, a time-lapse plays it, and pointing at
+  the film sends the thickness at that height to the strip and spectrum,
+  following it while the film plays. Readouts give the film's age, the
+  thickness at its foot and how far down the black film reaches.
 
 ## The model
 
@@ -71,6 +77,21 @@ Run the tests with `npm test` (Node 20 or later).
   brightened until the brightest reflection the film can give at any
   thickness would be the display's white. A film several micrometres thick
   then shows as the pale grey it is, about half that brightness.
+- Draining: liquid flowing down between two faces that do not slip carries
+  q = ρ g h³ / (12 μ) per unit width. With mass conservation
+  ∂h/∂t + ∂q/∂z = 0 and z measured down from the top, the film has the
+  similarity solution h = 2 √(μ z / (ρ g t)). For water in a 5 cm frame the
+  foot would still be 2.4 µm thick after an hour; real films drain faster, by an amount
+  that depends on the soap, so the page keeps the shape h ∝ √(z / t) and sets
+  the rate by the time τ for the foot to thin to 500 nm:
+  h = 500 nm · √((z / Z) (τ / t)), with Z the frame's height.
+- Where that profile falls below 30 nm the film is black film, 8 nm thick (a
+  real black film is a few nanometres: two layers of soap molecules with
+  almost no water between). Its edge moves down in proportion to time.
+- A run starts when the foot is 3 µm thick and stops when the black film is
+  three quarters of the way down. The film thins ever more slowly, so the
+  time-lapse multiplies the film's age by the same factor each second; a gap
+  between frames longer than half a second pauses it.
 - Thin-film colours are often more saturated than a screen can show. A colour
   out of range is moved towards the grey of the same luminance only as far as
   needed.
@@ -91,21 +112,31 @@ Run the tests with `npm test` (Node 20 or later).
 - A soap film runs through Newton's sequence: black at 10 nm, white at 100,
   yellow at 150, purple at 207, blue at 250 and green at 500, and a 5 µm film
   is a neutral grey at half brightness.
-- The colour table, the strip's coordinates, the tick spacing and the
-  sentences shown.
+- The draining profile satisfies the drainage equation (by finite
+  differences) and has the water solution's ratios at any two heights and
+  times; the black film edge sits where the profile meets 30 nm and moves in
+  proportion to time; a band of one thickness moves down in proportion to
+  time; a run starts at a 3 µm foot, multiplies its time steadily, ignores
+  long gaps, stops at three quarters black and keeps its stage when the
+  rate changes.
+- The colour table, the strip's and frame's coordinates, the tick spacing,
+  durations and the sentences shown.
 
 ## What it leaves out
 
 Dispersion (the film's index is the same at every wavelength); the colour of
 real daylight or lamps, which is not equal-energy; light that reaches the
-film from behind; and the soap molecules' own layers at the faces.
+film from behind; the soap molecules' own layers at the faces; the swirls and thinner patches
+that rise through a real draining film; and the film's evaporation.
 
 ## Files
 
 - `src/optics.js` Fresnel coefficients, the Airy reflectance and the dark and
   bright wavelengths
 - `src/colour.js` colour matching, sRGB, exposure and the colour table
+- `src/drain.js` the draining film and its time-lapse
 - `src/draw.js` the colour strip and the spectrum chart
+- `src/frame.js` the film in its frame
 - `src/readout.js` labels and the sentence under the strip
 - `src/main.js` the page
 
