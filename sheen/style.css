@@ -116,6 +116,12 @@ figcaption { color: var(--muted); font-size: 0.93rem; margin-top: 6px; }
 
 .chart { max-width: 820px; }
 
+.film-pair { grid-template-columns: minmax(0, 9fr) minmax(0, 13fr); }
+.frame-figure { max-width: 380px; }
+#frame { cursor: crosshair; touch-action: none; }
+.side h3 { font-size: 1.05rem; margin: 18px 0 4px; }
+#drain-story { min-height: 3.2em; }
+
 footer { color: var(--muted); font-size: 0.93rem; padding-bottom: 32px; margin-top: 24px; }
 footer a, main a { color: var(--accent); }
 

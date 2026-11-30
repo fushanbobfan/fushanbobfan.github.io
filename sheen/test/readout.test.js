@@ -48,3 +48,22 @@ test('the story says unequal reflections only partly cancel', () => {
   assert.match(story(f), /partly cancel/);
   assert.doesNotMatch(story(fringeWavelengths(SOAP_FILM, 0, 300)), /partly/);
 });
+
+test('durations read in seconds, minutes and hours', async () => {
+  const { duration } = await import('../src/readout.js');
+  assert.equal(duration(0.83), '0.8 s');
+  assert.equal(duration(42.4), '42 s');
+  assert.equal(duration(125), '2 min 5 s');
+  assert.equal(duration(119.7), '2 min 0 s');
+  assert.equal(duration(6240), '1 h 44 min');
+});
+
+test('the draining story follows the film from thick to black', async () => {
+  const { drainStory } = await import('../src/readout.js');
+  assert.match(drainStory({ foot: 3000, black: 0, done: false }), /freshly drawn/);
+  assert.match(drainStory({ foot: 900, black: 0, done: false }), /slide down/);
+  assert.match(drainStory({ foot: 120, black: 0.3, done: false }), /black film/);
+  // A thin black strip at the top already gets the black-film sentence.
+  assert.match(drainStory({ foot: 250, black: 0.0144, done: false }), /black film/);
+  assert.match(drainStory({ foot: 35, black: 0.75, done: true }), /Three quarters/);
+});
