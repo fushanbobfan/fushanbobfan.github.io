@@ -22,7 +22,7 @@
     <section class="controls" aria-label="The film">
       <div class="field wide">
         <label for="thickness">Thickness of the film: <output id="thickness-value" for="thickness"></output></label>
-        <input id="thickness" type="range" min="0" max="1500" step="1" value="207">
+        <input id="thickness" type="range" min="0" max="3000" step="1" value="207">
       </div>
       <div class="field grow">
         <label for="angle">Looking at the film from: <output id="angle-value" for="angle"></output> off straight on</label>
@@ -49,8 +49,9 @@
     <h2>Colour against thickness</h2>
     <figure class="ladder-figure">
       <canvas id="ladder" width="1048" height="96" role="img" aria-label="Strip of the colours a film shows as its thickness grows from 0 to 1500 nanometres; the dark line marks the chosen thickness"></canvas>
-      <figcaption>The colour of the film at every thickness from 0 to 1500 nm, under white light.
-        Click or drag on the strip to pick a thickness.</figcaption>
+      <figcaption>The colour of the film at every thickness from 0 to 1500 nm, under white light;
+        a thicker film is marked by a pointer at the right end. Click or drag on the strip to pick
+        a thickness.</figcaption>
     </figure>
 
     <p id="story" aria-live="polite"></p>
@@ -75,7 +76,8 @@
 
     <h2>A film draining in a frame</h2>
     <p>Dip a wire frame in soap solution and hold it upright. Liquid runs down inside the film, so
-      the film thins, fastest at the top. Each colour is a band where the film has one thickness,
+      the film thins everywhere, and the top, which is thinnest from the start, is the first to
+      reach the colours and then black. Each colour is a band where the film has one thickness,
       so the bands lie level, and as the film thins they slide down and spread apart. When the top
       has drained to a few nanometres it turns black, and the black spreads down.</p>
 

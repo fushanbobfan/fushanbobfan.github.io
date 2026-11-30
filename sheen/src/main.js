@@ -9,10 +9,10 @@ const $ = (id) => document.getElementById(id);
 const controls = { thickness: $('thickness'), angle: $('angle'), index: $('index') };
 const ladder = $('ladder');
 const spectrumCanvas = $('spectrum');
-const MAX_THICKNESS = Number(controls.thickness.max);
-// The draining film starts 3000 nm thick at its foot, so its colours come
-// from a table twice as deep as the strip shows.
-const TABLE_THICKNESS = 3000;
+// The strip shows 0 to 1500 nm. The slider and the colour table run to
+// 3000 nm, the thickness of the draining film's foot when it is drawn.
+const STRIP_THICKNESS = 1500;
+const TABLE_THICKNESS = Number(controls.thickness.max);
 
 let table = null;
 let tableKey = '';
@@ -52,7 +52,7 @@ function update() {
     table = colourTable(film, theta, TABLE_THICKNESS, 1);
     tableKey = key;
   }
-  drawLadder(ladder.getContext('2d'), { table, maxThickness: MAX_THICKNESS, thickness, palette });
+  drawLadder(ladder.getContext('2d'), { table, maxThickness: STRIP_THICKNESS, thickness, palette });
 
   const colour = filmColour(film, theta, thickness);
   const fringes = fringeWavelengths(film, theta, thickness);
@@ -94,7 +94,7 @@ for (const button of document.querySelectorAll('[data-thickness]')) {
 function pick(event) {
   const rect = ladder.getBoundingClientRect();
   const x = ((event.clientX - rect.left) / rect.width) * ladder.width;
-  controls.thickness.value = String(Math.round(ladderThickness(x, ladder.width, MAX_THICKNESS)));
+  controls.thickness.value = String(Math.round(ladderThickness(x, ladder.width, STRIP_THICKNESS)));
   update();
 }
 ladder.addEventListener('pointerdown', (event) => {
@@ -114,6 +114,9 @@ let run = createRun(Number(drainControls.tau.value));
 let playing = false;
 let lastFrame = null;
 let probe = null;
+// The pending animation frame, so that pausing and resuming never leaves
+// two loops running.
+let frameRequest = null;
 const column = new Float64Array(filmRect(frame.width, frame.height).h);
 
 function drawDrain() {
@@ -132,20 +135,25 @@ function drawDrain() {
 }
 
 function tick(now) {
+  frameRequest = null;
   if (!playing) return;
   const gap = lastFrame == null ? 0 : (now - lastFrame) / 1000;
   lastFrame = now;
   run.advance(gap, Number(drainControls.pace.value));
   if (run.done) playing = false;
   followProbe();
-  if (playing) requestAnimationFrame(tick);
+  if (playing) frameRequest = requestAnimationFrame(tick);
 }
 
 function setPlaying(on) {
   playing = on;
   lastFrame = null;
+  if (!on && frameRequest != null) {
+    cancelAnimationFrame(frameRequest);
+    frameRequest = null;
+  }
   drawDrain();
-  if (on) requestAnimationFrame(tick);
+  if (on && frameRequest == null) frameRequest = requestAnimationFrame(tick);
 }
 
 $('play').addEventListener('click', () => {
@@ -172,15 +180,14 @@ function followProbe() {
     return;
   }
   const h = filmThickness(probe, run.t, Number(drainControls.tau.value));
-  controls.thickness.value = String(Math.min(MAX_THICKNESS, Math.round(h)));
+  controls.thickness.value = String(Math.min(TABLE_THICKNESS, Math.round(h)));
   update();
 }
 function pointFilm(event) {
   const rect = frame.getBoundingClientRect();
+  const x = ((event.clientX - rect.left) / rect.width) * frame.width;
   const y = ((event.clientY - rect.top) / rect.height) * frame.height;
-  const s = heightAt(y, frame.width, frame.height);
-  if (s == null) return;
-  probe = s;
+  probe = heightAt(x, y, frame.width, frame.height);
   followProbe();
 }
 frame.addEventListener('pointermove', pointFilm);

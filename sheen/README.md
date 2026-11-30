@@ -29,12 +29,13 @@ Run the tests with `npm test` (Node 20 or later).
 
 ## What is on the page
 
-- **Controls** for the film's thickness (0 to 1500 nm), the viewing angle
+- **Controls** for the film's thickness (0 to 3000 nm), the viewing angle
   (straight on to 70°) and the film's refractive index (1.25 to 1.60; soapy
   water is about 1.33), with jumps to seven thicknesses of a soap film seen
   straight on, from the black film to a washed-out one.
 - **Colour against thickness**: the colour of the film at every thickness from
-  0 to 1500 nm. Click or drag on it to pick a thickness.
+  0 to 1500 nm; a thicker film is marked by a pointer at its right end.
+  Click or drag on it to pick a thickness.
 - **The reason in words**: how far the light off the back face falls behind
   the light off the front, and which colours cancel and which add.
 - **The film's colour** as a swatch and an sRGB value, with that lag (the

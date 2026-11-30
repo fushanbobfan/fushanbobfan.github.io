@@ -54,7 +54,18 @@ export function drawLadder(ctx, { table, maxThickness, thickness, palette }) {
     ctx.fillText(d === 0 ? '0 nm' : String(d), x, bottom + 7);
   }
 
-  const mx = ladderX(thickness, width, maxThickness);
+  // A thickness past the end of the strip is marked by a pointer at its edge.
+  const beyond = thickness > maxThickness;
+  const mx = ladderX(Math.min(thickness, maxThickness), width, maxThickness);
+  if (beyond) {
+    ctx.fillStyle = palette.ink;
+    ctx.beginPath();
+    ctx.moveTo(mx + 2, top + (bottom - top) / 2 - 7);
+    ctx.lineTo(mx + 11, top + (bottom - top) / 2);
+    ctx.lineTo(mx + 2, top + (bottom - top) / 2 + 7);
+    ctx.closePath();
+    ctx.fill();
+  }
   ctx.lineWidth = 3;
   ctx.strokeStyle = palette.paper;
   ctx.beginPath();
