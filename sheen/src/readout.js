@@ -77,8 +77,8 @@ export function drainStory({ foot, black, done }) {
   if (foot > 1500) {
     return 'The film is freshly drawn and still thick near its foot, where it shows only pale, washed-out colours. Near the top it is already thin enough for strong colour.';
   }
-  if (black > 0.02) {
+  if (black > 0.005) {
     return 'The top has drained so thin that the two reflections cancel at every colour: black film. Its lower edge is sharp because a film this thin snaps to a steady black thickness instead of thinning smoothly.';
   }
-  return 'The colour bands slide down and spread apart as the film thins. The top has reached the first white and yellow, the colours just before black.';
+  return 'The colour bands slide down and spread apart as the film thins. Near the top the film is thin enough for the first white and yellow, the colours that come just before black.';
 }

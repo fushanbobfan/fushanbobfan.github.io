@@ -103,7 +103,8 @@ test('a run multiplies film time steadily, ignores long gaps and stops at three 
   assert.equal(run.advance(0, 4), false);
   while (!run.done) run.advance(0.4, 10);
   close(run.t, stopTime(tau), 1e-12);
-  close(blackDepth(run.t, tau), STOP_DEPTH, 1e-12);
+  close(blackDepth(run.t, tau), 0.75, 1e-12);
+  assert.equal(STOP_DEPTH, 0.75);
   run.restart();
   close(run.t, startTime(tau), 1e-12);
 });

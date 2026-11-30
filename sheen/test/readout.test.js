@@ -63,5 +63,7 @@ test('the draining story follows the film from thick to black', async () => {
   assert.match(drainStory({ foot: 3000, black: 0, done: false }), /freshly drawn/);
   assert.match(drainStory({ foot: 900, black: 0, done: false }), /slide down/);
   assert.match(drainStory({ foot: 120, black: 0.3, done: false }), /black film/);
+  // A thin black strip at the top already gets the black-film sentence.
+  assert.match(drainStory({ foot: 250, black: 0.0144, done: false }), /black film/);
   assert.match(drainStory({ foot: 35, black: 0.75, done: true }), /Three quarters/);
 });
