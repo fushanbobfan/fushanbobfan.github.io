@@ -18,7 +18,7 @@ test('hue names follow the spectrum', () => {
 
 test('the story names the cancelled colour of a purple film', () => {
   const s = story(fringeWavelengths(SOAP_FILM, 0, 207));
-  assert.match(s, /551 nm further/);
+  assert.match(s, /falls 551 nm behind/);
   assert.match(s, /cancel for green at 551 nm/);
   assert.match(s, /turned over/);
 });
@@ -39,4 +39,12 @@ test('a film with both reflections alike says so', () => {
   const f = fringeWavelengths(coating, 0, 100);
   assert.equal(f.flipped, false);
   assert.match(story(f), /turned over alike/);
+});
+
+test('the story says unequal reflections only partly cancel', () => {
+  const coating = { above: 1, film: 1.38, below: 1.33 };
+  const f = fringeWavelengths(coating, 0, 300);
+  assert.equal(f.flipped, true);
+  assert.match(story(f), /partly cancel/);
+  assert.doesNotMatch(story(fringeWavelengths(SOAP_FILM, 0, 300)), /partly/);
 });

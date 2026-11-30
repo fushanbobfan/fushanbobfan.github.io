@@ -31,17 +31,18 @@ Run the tests with `npm test` (Node 20 or later).
 
 - **Controls** for the film's thickness (0 to 1500 nm), the viewing angle
   (straight on to 70°) and the film's refractive index (1.25 to 1.60; soapy
-  water is about 1.33), with jumps to seven thicknesses from the black film to
-  a washed-out one.
+  water is about 1.33), with jumps to seven thicknesses of a soap film seen
+  straight on, from the black film to a washed-out one.
 - **Colour against thickness**: the colour of the film at every thickness from
   0 to 1500 nm. Click or drag on it to pick a thickness.
-- **The reason in words**: how much further the light off the back face
-  travels, and which colours cancel and which add.
-- **The film's colour** as a swatch and an sRGB value, with the extra path and
-  the most the film can reflect at any thickness.
+- **The reason in words**: how far the light off the back face falls behind
+  the light off the front, and which colours cancel and which add.
+- **The film's colour** as a swatch and an sRGB value, with that lag (the
+  optical path difference 2 n d cos θ₁) and the most the film can reflect at
+  any thickness.
 - **The reflectance spectrum**: the share of the light reflected at each
-  wavelength, with the colours that cancel completely and those that add fully
-  marked.
+  wavelength, with the colours where the two reflections are opposite and
+  those where they are in step marked.
 
 ## The model
 
@@ -56,7 +57,11 @@ Run the tests with `npm test` (Node 20 or later).
 - For a soap film in air r₁₂ = −r₀₁: one reflection is turned over and the
   other is not. A film much thinner than a wave reflects almost nothing, and
   wavelengths λ = 2 n d cos θ₁ / m, for whole m, are cancelled exactly. At
-  normal incidence the most a soap film can reflect is about 7.7%.
+  normal incidence the most a soap film can reflect is about 7.7%. When the
+  media on the two sides differ, the two reflections are unequal and the
+  darkest wavelengths still reflect a little; the most the film can reflect
+  is then found by searching the round-trip phase, since the s and p
+  polarizations need not peak together.
 - Colour: the reflectance at every wavelength from 380 to 780 nm in 1 nm steps
   is weighed by the CIE 1931 colour matching functions, using the fit of
   Wyman, Sloan and Shirley (2013), under white light of equal energy at every

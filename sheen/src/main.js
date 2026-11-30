@@ -70,9 +70,13 @@ function update() {
 
 for (const input of Object.values(controls)) input.addEventListener('input', update);
 
+// The jumps name the colour of a soap film seen straight on, so they also
+// set the angle and the index back to that.
 for (const button of document.querySelectorAll('[data-thickness]')) {
   button.addEventListener('click', () => {
     controls.thickness.value = button.dataset.thickness;
+    controls.angle.value = '0';
+    controls.index.value = '1.33';
     update();
   });
 }
@@ -85,6 +89,7 @@ function pick(event) {
   update();
 }
 ladder.addEventListener('pointerdown', (event) => {
+  if (event.button !== 0) return;
   ladder.setPointerCapture?.(event.pointerId);
   pick(event);
 });

@@ -33,7 +33,7 @@
         <input id="index" type="range" min="1.25" max="1.6" step="0.01" value="1.33">
       </div>
       <div class="field wide">
-        <span class="label" id="presets-label">Jump to</span>
+        <span class="label" id="presets-label">Jump to a soap film seen straight on</span>
         <div class="row" role="group" aria-labelledby="presets-label">
           <button type="button" data-thickness="10">Black film, 10 nm</button>
           <button type="button" data-thickness="100">First white, 100 nm</button>
@@ -60,7 +60,7 @@
         <div id="swatch" class="swatch" role="img" aria-label="The film's colour"></div>
         <dl class="readouts">
           <dt>Thickness</dt><dd id="r-thickness"></dd>
-          <dt>Extra path, there and back</dt><dd id="r-path"></dd>
+          <dt>Lag of the back reflection</dt><dd id="r-path"></dd>
           <dt>The most it can reflect, at any thickness</dt><dd id="r-peak"></dd>
           <dt>Colour on screen</dt><dd id="r-hex"></dd>
         </dl>
@@ -68,10 +68,17 @@
       <figure class="chart">
         <canvas id="spectrum" width="680" height="300" role="img" aria-label="Share of the light reflected at each wavelength by a film of the chosen thickness"></canvas>
         <figcaption>The share of the light the film reflects at each wavelength. Dashed lines
-          mark colours that cancel completely; the short purple marks at the top, colours that
-          add fully. The colour above is everything that is left, mixed.</figcaption>
+          mark the colours where the two reflections are opposite and the film reflects least;
+          the short purple marks at the top, the colours where they are in step. The colour above is everything that is left, mixed.</figcaption>
       </figure>
     </div>
+
+    <h2>How far behind</h2>
+    <p>Light reflected from the back face has crossed the film twice, and light moves 1.33 times
+      slower in soapy water than in air. So, seen straight on, it falls behind the front
+      reflection by twice the thickness times the refractive index: 551 nm for a 207 nm film,
+      measured as the distance light covers in air in the same time. Seen at a slant, the lag
+      shrinks, and the colours move towards those of a thinner film.</p>
 
     <h2>Why the thinnest film is black</h2>
     <p>Light reflecting off the front face, going from air into soapy water, is turned over: its
@@ -82,8 +89,8 @@
       tens of nanometres.</p>
 
     <h2>Why a thick film is white</h2>
-    <p>The colours that cancel are those whose waves fit a whole number of times into the extra
-      path through the film and back. A thin film cancels one colour, and what is left is
+    <p>The colours that cancel are those whose waves fit a whole number of times into the
+      lag. A thin film cancels one colour, and what is left is
       strongly tinted. A film a few micrometres thick cancels many narrow bands spread across the
       spectrum, and what is left mixes back to a pale grey, the way a windowpane looks.</p>
   </main>

@@ -19,10 +19,10 @@ test('tick steps leave room for labels', () => {
 
 test('spectral colours run from blue through green to red', () => {
   const [r1, , b1] = spectralColour(450);
-  const [, g2] = spectralColour(530);
+  const [r2, g2, b2] = spectralColour(530);
   const [r3, g3, b3] = spectralColour(650);
   assert.ok(b1 > r1);
-  assert.ok(g2 > 200);
+  assert.ok(g2 > 200 && g2 > r2 + 60 && g2 > b2 + 60);
   assert.ok(r3 > g3 && r3 > b3);
   assert.deepEqual(spectralColour(780).map((c) => c < 60), [true, true, true]);
 });
