@@ -1,13 +1,18 @@
 import { peakReflectance, fringeWavelengths } from './optics.js';
 import { WAVELENGTHS, filmColour, colourTable } from './colour.js';
 import { drawLadder, drawSpectrum, ladderThickness } from './draw.js';
-import { nm, degrees, percent, hex, story } from './readout.js';
+import { drawFrame, filmRect, heightAt } from './frame.js';
+import { createRun, profile, filmThickness, blackDepth } from './drain.js';
+import { nm, degrees, percent, hex, story, duration, drainStory } from './readout.js';
 
 const $ = (id) => document.getElementById(id);
 const controls = { thickness: $('thickness'), angle: $('angle'), index: $('index') };
 const ladder = $('ladder');
 const spectrumCanvas = $('spectrum');
 const MAX_THICKNESS = Number(controls.thickness.max);
+// The draining film starts 3000 nm thick at its foot, so its colours come
+// from a table twice as deep as the strip shows.
+const TABLE_THICKNESS = 3000;
 
 let table = null;
 let tableKey = '';
@@ -15,7 +20,10 @@ let tableKey = '';
 function colours() {
   const css = getComputedStyle(document.documentElement);
   const v = (name) => css.getPropertyValue(name).trim();
-  return { paper: v('--paper'), ink: v('--ink'), muted: v('--muted'), rule: v('--rule'), accent: v('--accent') };
+  return {
+    paper: v('--paper'), ink: v('--ink'), muted: v('--muted'), rule: v('--rule'), accent: v('--accent'),
+    frame: v('--film-edge'),
+  };
 }
 let palette = colours();
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
@@ -41,7 +49,7 @@ function update() {
   // angle changes, not the thickness.
   const key = `${film.film}|${theta}`;
   if (key !== tableKey) {
-    table = colourTable(film, theta, MAX_THICKNESS, 1);
+    table = colourTable(film, theta, TABLE_THICKNESS, 1);
     tableKey = key;
   }
   drawLadder(ladder.getContext('2d'), { table, maxThickness: MAX_THICKNESS, thickness, palette });
@@ -66,6 +74,7 @@ function update() {
   $('r-peak').textContent = percent(peak);
   $('r-hex').textContent = swatch;
   $('story').textContent = story(fringes);
+  drawDrain();
 }
 
 for (const input of Object.values(controls)) input.addEventListener('input', update);
@@ -95,6 +104,90 @@ ladder.addEventListener('pointerdown', (event) => {
 });
 ladder.addEventListener('pointermove', (event) => {
   if (event.buttons & 1) pick(event);
+});
+
+
+// The draining film.
+const frame = $('frame');
+const drainControls = { tau: $('tau'), pace: $('pace') };
+let run = createRun(Number(drainControls.tau.value));
+let playing = false;
+let lastFrame = null;
+let probe = null;
+const column = new Float64Array(filmRect(frame.width, frame.height).h);
+
+function drawDrain() {
+  const tau = Number(drainControls.tau.value);
+  $('tau-value').textContent = duration(tau);
+  profile(column.length, run.t, tau, column);
+  const labels = [0.1, 0.25, 0.5, 0.75, 1].map((s) => ({ s, text: nm(filmThickness(s, run.t, tau)) }));
+  drawFrame(frame.getContext('2d'), { table, column, probe, labels, palette });
+  const foot = filmThickness(1, run.t, tau);
+  const black = blackDepth(run.t, tau);
+  $('r-time').textContent = duration(run.t);
+  $('r-foot').textContent = nm(foot);
+  $('r-black').textContent = `${Math.round(black * 100)}% of the way`;
+  $('drain-story').textContent = drainStory({ foot, black, done: run.done });
+  $('play').textContent = playing ? 'Pause' : run.done ? 'Play again' : 'Play';
+}
+
+function tick(now) {
+  if (!playing) return;
+  const gap = lastFrame == null ? 0 : (now - lastFrame) / 1000;
+  lastFrame = now;
+  run.advance(gap, Number(drainControls.pace.value));
+  if (run.done) playing = false;
+  followProbe();
+  if (playing) requestAnimationFrame(tick);
+}
+
+function setPlaying(on) {
+  playing = on;
+  lastFrame = null;
+  drawDrain();
+  if (on) requestAnimationFrame(tick);
+}
+
+$('play').addEventListener('click', () => {
+  if (!playing && run.done) run.restart();
+  setPlaying(!playing);
+});
+$('restart').addEventListener('click', () => {
+  run.restart();
+  followProbe();
+});
+drainControls.tau.addEventListener('input', () => {
+  // Keep the film's stage: the same share of the run, on the new clock.
+  const share = run.share;
+  run = createRun(Number(drainControls.tau.value));
+  run.seek(share);
+  followProbe();
+});
+
+// Point at the film to read its thickness there. While the film plays, the
+// strip and spectrum follow the thickness at the pointed height.
+function followProbe() {
+  if (probe == null) {
+    drawDrain();
+    return;
+  }
+  const h = filmThickness(probe, run.t, Number(drainControls.tau.value));
+  controls.thickness.value = String(Math.min(MAX_THICKNESS, Math.round(h)));
+  update();
+}
+function pointFilm(event) {
+  const rect = frame.getBoundingClientRect();
+  const y = ((event.clientY - rect.top) / rect.height) * frame.height;
+  const s = heightAt(y, frame.width, frame.height);
+  if (s == null) return;
+  probe = s;
+  followProbe();
+}
+frame.addEventListener('pointermove', pointFilm);
+frame.addEventListener('pointerdown', pointFilm);
+frame.addEventListener('pointerleave', () => {
+  probe = null;
+  drawDrain();
 });
 
 update();

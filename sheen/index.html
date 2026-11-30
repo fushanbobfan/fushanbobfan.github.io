@@ -73,6 +73,61 @@
       </figure>
     </div>
 
+    <h2>A film draining in a frame</h2>
+    <p>Dip a wire frame in soap solution and hold it upright. Liquid runs down inside the film, so
+      the film thins, fastest at the top. Each colour is a band where the film has one thickness,
+      so the bands lie level, and as the film thins they slide down and spread apart. When the top
+      has drained to a few nanometres it turns black, and the black spreads down.</p>
+
+    <section class="controls" aria-label="The draining film">
+      <div class="field grow">
+        <label for="tau">The foot of the film thins to 500 nm after: <output id="tau-value" for="tau"></output></label>
+        <input id="tau" type="range" min="5" max="120" step="1" value="30">
+      </div>
+      <div class="field">
+        <label for="pace">Time-lapse</label>
+        <select id="pace">
+          <option value="0.2">slow</option>
+          <option value="0.4" selected>normal</option>
+          <option value="0.9">fast</option>
+        </select>
+      </div>
+      <div class="field">
+        <span class="label">Run</span>
+        <div class="row">
+          <button type="button" id="play">Play</button>
+          <button type="button" id="restart">Dip it again</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="pair film-pair">
+      <figure class="frame-figure">
+        <canvas id="frame" width="360" height="520" role="img" aria-label="A soap film standing upright in a wire frame, coloured by its thickness, which grows from the top down"></canvas>
+        <figcaption>The film in its frame, with its thickness at a few heights. Point at the film
+          to read the colour at that height in the strip and the spectrum above.</figcaption>
+      </figure>
+      <div class="side">
+        <section class="readout-panel" aria-label="Draining numbers">
+          <dl class="readouts">
+            <dt>Time since the film was drawn</dt><dd id="r-time"></dd>
+            <dt>Thickness at the foot</dt><dd id="r-foot"></dd>
+            <dt>Black film reaches down</dt><dd id="r-black"></dd>
+          </dl>
+        </section>
+        <p id="drain-story" aria-live="polite"></p>
+        <h3>Why the bands slide down</h3>
+        <p>Liquid flowing down between the film's two faces drags on both, so the amount that
+          flows grows as the cube of the thickness: a film twice as thick carries eight times as
+          much liquid down. Working
+          that through gives a film whose thickness grows as the square root of the depth below
+          the top and shrinks as the square root of the time. A band of one thickness therefore
+          sits at a depth that grows in proportion to time.</p>
+        <p>The film thins more and more slowly, so the time-lapse speeds up as it runs: every
+          second of playback multiplies the film's age by the same factor.</p>
+      </div>
+    </div>
+
     <h2>How far behind</h2>
     <p>Light reflected from the back face has crossed the film twice, and light moves 1.33 times
       slower in soapy water than in air. So, seen straight on, it falls behind the front
@@ -85,8 +140,8 @@
       wave flips, as a wave on a rope flips when it reflects from a fixed end. Light reflecting
       off the back face, going from water out into air, is not. So when the film is far thinner
       than a wave, the two reflections are almost exactly opposite and cancel at every colour.
-      Just before a soap film bursts, its top turns black for this reason: it has drained to a few
-      tens of nanometres.</p>
+      Before a draining soap film bursts, its top turns black for this reason: it has thinned to a
+      few nanometres.</p>
 
     <h2>Why a thick film is white</h2>
     <p>The colours that cancel are those whose waves fit a whole number of times into the
