@@ -24,6 +24,14 @@
         <label for="thickness">Thickness of the film: <output id="thickness-value" for="thickness"></output></label>
         <input id="thickness" type="range" min="0" max="3000" step="1" value="207">
       </div>
+      <div class="field">
+        <label for="kind">The film</label>
+        <select id="kind">
+          <option value="soap" selected>soap film in air</option>
+          <option value="oil">oil on water</option>
+          <option value="coating">coating on a glass lens</option>
+        </select>
+      </div>
       <div class="field grow">
         <label for="angle">Looking at the film from: <output id="angle-value" for="angle"></output> off straight on</label>
         <input id="angle" type="range" min="0" max="70" step="1" value="0">
@@ -144,6 +152,19 @@
       than a wave, the two reflections are almost exactly opposite and cancel at every colour.
       Before a draining soap film bursts, its top turns black for this reason: it has thinned to a
       few nanometres.</p>
+
+    <h2>Oil on water, and a coated lens</h2>
+    <p>A film of oil on a puddle shows the same sequence, paler. Its front face, air to oil,
+      reflects a little more strongly than a soap film's, but its back face, oil to water, reflects
+      weakly, because the two liquids bend light almost alike. Two unequal reflections never
+      cancel completely, and where there is no oil at all, the water itself reflects 2% of the
+      light.</p>
+    <p>A camera lens is coated with a layer of magnesium fluoride (index 1.38) about 100 nm thick.
+      Here both reflections are turned over, air to coating and coating to glass, so the layer
+      weakens most the colour whose wave is four times its thickness times its index: green. A bare glass
+      surface reflects 4.3% of green light; the coated one, 1.3%. The red and blue it still
+      reflects give coated lenses their faint purple glint. Choose the coating above and set
+      the thickness to 100 nm.</p>
 
     <h2>Why a thick film is white</h2>
     <p>The colours that cancel are those whose waves fit a whole number of times into the

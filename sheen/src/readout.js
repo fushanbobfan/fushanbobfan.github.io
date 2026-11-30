@@ -41,6 +41,12 @@ export function story(fringes) {
   const flip = flipped
     ? ', and one of the two reflections is turned over, which costs half a wave.'
     : ', and the two reflections are turned over alike.';
+  if (flipped && path < 40 && !complete) {
+    return `${head}${flip} That lag is a tiny fraction of any visible wave, but the two reflections are unequal in strength, so the weaker takes only part of the stronger away and the film shows a plain grey.`;
+  }
+  if (flipped && path < 190 && !complete) {
+    return `${head}${flip} That is less than half of any visible wave, so the two reflections work against each other at every colour, least for violet and blue, the shortest waves. The film shows a pale grey with a blue cast.`;
+  }
   if (flipped && path < 40) {
     return `${head}${flip} That lag is a tiny fraction of any visible wave, so the two reflections cancel at every colour and the film looks black.`;
   }
@@ -48,7 +54,8 @@ export function story(fringes) {
     return `${head}${flip} That is less than half of any visible wave, so the two reflections still mostly cancel. They cancel least for violet and blue, the shortest waves, so the film shows a grey with a blue cast that brightens as the film thickens.`;
   }
   if (dark.length >= 5) {
-    return `${head}${flip} So many narrow bands cancel (${dark.length} across the visible range) that what is left mixes back towards white.`;
+    const weakened = complete ? 'cancel' : 'are weakened';
+    return `${head}${flip} So many narrow bands ${weakened} (${dark.length} across the visible range) that what is left mixes back towards white.`;
   }
   let out = `${head}${flip}`;
   const cancel = complete ? 'cancel' : 'partly cancel, being unequal in strength,';

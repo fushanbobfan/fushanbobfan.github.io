@@ -67,3 +67,18 @@ test('the draining story follows the film from thick to black', async () => {
   assert.match(drainStory({ foot: 250, black: 0.0144, done: false }), /black film/);
   assert.match(drainStory({ foot: 35, black: 0.75, done: true }), /Three quarters/);
 });
+
+test('a vanishing oil film is grey, not black', async () => {
+  const { FILMS } = await import('../src/films.js');
+  const s = story(fringeWavelengths(FILMS.oil, 0, 0));
+  assert.match(s, /plain grey/);
+  assert.doesNotMatch(s, /black/);
+  assert.match(story(fringeWavelengths(FILMS.oil, 0, 50)), /pale grey with a blue cast/);
+});
+
+test('a thick oil film is weakened in bands, not cancelled', async () => {
+  const { FILMS } = await import('../src/films.js');
+  const s = story(fringeWavelengths(FILMS.oil, 0, 1500));
+  assert.match(s, /are weakened/);
+  assert.match(story(fringeWavelengths(SOAP_FILM, 0, 1500)), /bands cancel/);
+});
