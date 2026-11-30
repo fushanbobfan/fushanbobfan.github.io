@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>sheen · why soap films are coloured</title>
+  <meta name="description" content="Why a soap film shows bands of colour: light reflected from its front and back faces adds up for some colours and cancels for others, depending on how thick the film is.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>sheen</h1>
+    <p class="lede">A soap film is clear, yet it shows bands of colour. Light bounces off its front
+      face and off its back face, and the two reflections meet again. For some colours their
+      waves line up and add; for others one is half a wave behind and they cancel. Which colours
+      cancel depends on how thick the film is: a few hundred nanometres, hundreds of times
+      thinner than a hair. Pick a thickness below and see what is left of white light.</p>
+  </header>
+
+  <main>
+    <section class="controls" aria-label="The film">
+      <div class="field wide">
+        <label for="thickness">Thickness of the film: <output id="thickness-value" for="thickness"></output></label>
+        <input id="thickness" type="range" min="0" max="1500" step="1" value="207">
+      </div>
+      <div class="field grow">
+        <label for="angle">Looking at the film from: <output id="angle-value" for="angle"></output> off straight on</label>
+        <input id="angle" type="range" min="0" max="70" step="1" value="0">
+      </div>
+      <div class="field grow">
+        <label for="index">Refractive index of the film: <output id="index-value" for="index"></output></label>
+        <input id="index" type="range" min="1.25" max="1.6" step="0.01" value="1.33">
+      </div>
+      <div class="field wide">
+        <span class="label" id="presets-label">Jump to</span>
+        <div class="row" role="group" aria-labelledby="presets-label">
+          <button type="button" data-thickness="10">Black film, 10 nm</button>
+          <button type="button" data-thickness="100">First white, 100 nm</button>
+          <button type="button" data-thickness="150">Yellow, 150 nm</button>
+          <button type="button" data-thickness="207">Purple, 207 nm</button>
+          <button type="button" data-thickness="250">Blue, 250 nm</button>
+          <button type="button" data-thickness="500">Green, 500 nm</button>
+          <button type="button" data-thickness="1400">Washed out, 1400 nm</button>
+        </div>
+      </div>
+    </section>
+
+    <h2>Colour against thickness</h2>
+    <figure class="ladder-figure">
+      <canvas id="ladder" width="1048" height="96" role="img" aria-label="Strip of the colours a film shows as its thickness grows from 0 to 1500 nanometres; the dark line marks the chosen thickness"></canvas>
+      <figcaption>The colour of the film at every thickness from 0 to 1500 nm, under white light.
+        Click or drag on the strip to pick a thickness.</figcaption>
+    </figure>
+
+    <p id="story" aria-live="polite"></p>
+
+    <div class="pair">
+      <section class="readout-panel" aria-label="Numbers">
+        <div id="swatch" class="swatch" role="img" aria-label="The film's colour"></div>
+        <dl class="readouts">
+          <dt>Thickness</dt><dd id="r-thickness"></dd>
+          <dt>Extra path, there and back</dt><dd id="r-path"></dd>
+          <dt>The most it can reflect, at any thickness</dt><dd id="r-peak"></dd>
+          <dt>Colour on screen</dt><dd id="r-hex"></dd>
+        </dl>
+      </section>
+      <figure class="chart">
+        <canvas id="spectrum" width="680" height="300" role="img" aria-label="Share of the light reflected at each wavelength by a film of the chosen thickness"></canvas>
+        <figcaption>The share of the light the film reflects at each wavelength. Dashed lines
+          mark colours that cancel completely; the short purple marks at the top, colours that
+          add fully. The colour above is everything that is left, mixed.</figcaption>
+      </figure>
+    </div>
+
+    <h2>Why the thinnest film is black</h2>
+    <p>Light reflecting off the front face, going from air into soapy water, is turned over: its
+      wave flips, as a wave on a rope flips when it reflects from a fixed end. Light reflecting
+      off the back face, going from water out into air, is not. So when the film is far thinner
+      than a wave, the two reflections are almost exactly opposite and cancel at every colour.
+      Just before a soap film bursts, its top turns black for this reason: it has drained to a few
+      tens of nanometres.</p>
+
+    <h2>Why a thick film is white</h2>
+    <p>The colours that cancel are those whose waves fit a whole number of times into the extra
+      path through the film and back. A thin film cancels one colour, and what is left is
+      strongly tinted. A film a few micrometres thick cancels many narrow bands spread across the
+      spectrum, and what is left mixes back to a pale grey, the way a windowpane looks.</p>
+  </main>
+
+  <footer>
+    <p>The film's index is the same at every wavelength, and the white light has equal energy at
+      every wavelength. <a href="https://github.com/fushanbobfan/fushanbobfan.github.io/tree/main/sheen">Source and notes</a>.</p>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
