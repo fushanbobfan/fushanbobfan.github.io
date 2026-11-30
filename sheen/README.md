@@ -29,9 +29,10 @@ Run the tests with `npm test` (Node 20 or later).
 
 ## What is on the page
 
-- **Controls** for the film's thickness (0 to 3000 nm), the viewing angle
+- **Controls** for the kind of film (a soap film in air, oil on water, or a
+  coating on a glass lens), its thickness (0 to 3000 nm), the viewing angle
   (straight on to 70°) and the film's refractive index (1.25 to 1.60; soapy
-  water is about 1.33), with jumps to seven thicknesses of a soap film seen
+  water is about 1.33; each kind starts at its usual index), with jumps to seven thicknesses of a soap film seen
   straight on, from the black film to a washed-out one.
 - **Colour against thickness**: the colour of the film at every thickness from
   0 to 1500 nm; a thicker film is marked by a pointer at its right end.
@@ -44,11 +45,14 @@ Run the tests with `npm test` (Node 20 or later).
 - **The reflectance spectrum**: the share of the light reflected at each
   wavelength, with the colours where the two reflections are opposite and
   those where they are in step marked.
+- **Oil on water and a coated lens**: why oil colours are paler, and why a
+  quarter-wave magnesium fluoride coating gives a lens its purple glint.
 - **A film draining in a frame**: an upright soap film whose colour bands
   slide down and spread as it thins, until black film spreads from the top.
   A slider sets how fast it drains, a time-lapse plays it, and pointing at
   the film sends the thickness at that height to the strip and spectrum,
-  following it while the film plays. Readouts give the film's age, the
+  following it while the film plays (and switching the strip back to a soap
+  film). Readouts give the film's age, the
   thickness at its foot and how far down the black film reaches.
 
 ## The model
@@ -78,6 +82,12 @@ Run the tests with `npm test` (Node 20 or later).
   brightened until the brightest reflection the film can give at any
   thickness would be the display's white. A film several micrometres thick
   then shows as the pale grey it is, about half that brightness.
+- The three films: a soap film (index 1.33) with air on both sides; oil
+  (1.47) on water (1.33); and a magnesium fluoride coating (1.38) on glass
+  (1.52). Oil turns over its front reflection only, as a soap film does, but
+  its back reflection is weak; the coating turns over both, so at zero
+  thickness it shows bare glass. A quarter-wave coating, 100 nm, reflects
+  1.3% of 550 nm light where bare glass reflects 4.3%.
 - Draining: liquid flowing down between two faces that do not slip carries
   q = ρ g h³ / (12 μ) per unit width. With mass conservation
   ∂h/∂t + ∂q/∂z = 0 and z measured down from the top, the film has the
@@ -120,6 +130,17 @@ Run the tests with `npm test` (Node 20 or later).
   time; a run starts at a 3 µm foot, multiplies its time steadily, ignores
   long gaps, stops at three quarters black and keeps its stage when the
   rate changes.
+- Oil on water leaves the water's own reflection where there is no oil and
+  peaks below a soap film; the quarter-wave coating matches the textbook
+  formula ((n₀n₂ − n₁²) / (n₀n₂ + n₁²))² and glints purple.
+- The page script runs against a small stand-in for the browser: every
+  colour jump shows the colour of a soap film seen straight on, whatever was
+  set before; choosing a film sets its index and the sentence; the strip
+  answers only the main button; the probe reads the soap film's foot at
+  3000 nm and lets go beside the film; playback follows the probed height,
+  ignores long gaps and holds on Pause; quick pause and resume leave one
+  animation loop; a run ends three quarters black; a new rate keeps the
+  film's stage.
 - The colour table, the strip's and frame's coordinates, the tick spacing,
   durations and the sentences shown.
 
@@ -135,6 +156,7 @@ that rise through a real draining film; and the film's evaporation.
 - `src/optics.js` Fresnel coefficients, the Airy reflectance and the dark and
   bright wavelengths
 - `src/colour.js` colour matching, sRGB, exposure and the colour table
+- `src/films.js` the three kinds of film
 - `src/drain.js` the draining film and its time-lapse
 - `src/draw.js` the colour strip and the spectrum chart
 - `src/frame.js` the film in its frame
