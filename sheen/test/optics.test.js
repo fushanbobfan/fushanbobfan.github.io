@@ -114,3 +114,24 @@ test('reflectance stays between 0 and the peak over thickness and wavelength', (
     }
   }
 });
+
+test('the peak of an unequal film is reached by some phase, and only the equal film cancels fully', async () => {
+  const { cancelsCompletely, airy } = await import('../src/optics.js');
+  const coating = { above: 1, film: 1.38, below: 1.52 };
+  const theta = (65 * Math.PI) / 180;
+  const iface = interfaces(coating, theta);
+  const mean = (phi) => 0.5 * (airy(iface.s[0], iface.s[1], phi) + airy(iface.p[0], iface.p[1], phi));
+  let best = 0;
+  for (let i = 0; i <= 200000; i++) best = Math.max(best, mean((2 * Math.PI * i) / 200000));
+  const peak = peakReflectance(coating, theta);
+  close(peak, best, 1e-9);
+  // Averaging the two polarizations' separate peaks would overstate it.
+  const sep = ([a, b]) => ((Math.abs(a) + Math.abs(b)) / (1 + Math.abs(a * b))) ** 2;
+  assert.ok(0.5 * (sep(iface.s) + sep(iface.p)) > peak + 1e-3);
+
+  assert.equal(cancelsCompletely(SOAP_FILM, theta), true);
+  assert.equal(cancelsCompletely(coating, 0), false);
+  const f = fringeWavelengths(coating, 0, 100);
+  assert.equal(f.complete, false);
+  assert.ok(reflectance(coating, 0, 100, f.dark[0]) > 0.005);
+});

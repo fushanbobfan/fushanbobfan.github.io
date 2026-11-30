@@ -59,19 +59,53 @@ export function reflectance(film, theta, d, lambda, iface = interfaces(film, the
 }
 
 // The largest reflectance the film can reach at any thickness, for
-// unpolarized light: each polarization peaks when its two reflections add.
+// unpolarized light. Each polarization's reflectance is a function of
+// cos(phi) alone. When the two peak at the same phase (always for a film with
+// the same medium on both sides) the answer is the mean of their peaks;
+// otherwise the mean is searched over cos(phi).
 export function peakReflectance(film, theta) {
   const iface = interfaces(film, theta);
-  const peak = ([a, b]) => {
-    const m = (Math.abs(a) + Math.abs(b)) / (1 + Math.abs(a * b));
-    return m * m;
-  };
-  return 0.5 * (peak(iface.s) + peak(iface.p));
+  const at = (c) => 0.5 * (airy(iface.s[0], iface.s[1], Math.acos(c)) + airy(iface.p[0], iface.p[1], Math.acos(c)));
+  let best = Math.max(at(-1), at(1));
+  const n = 4000;
+  let bestC = 0;
+  for (let i = 0; i <= n; i++) {
+    const c = -1 + (2 * i) / n;
+    const r = at(c);
+    if (r > best) {
+      best = r;
+      bestC = c;
+    }
+  }
+  // Refine an interior peak by golden-section search around the best sample.
+  if (best > Math.max(at(-1), at(1))) {
+    let a = Math.max(-1, bestC - 2 / n);
+    let b = Math.min(1, bestC + 2 / n);
+    const k = (Math.sqrt(5) - 1) / 2;
+    for (let i = 0; i < 60; i++) {
+      const c1 = b - k * (b - a);
+      const c2 = a + k * (b - a);
+      if (at(c1) > at(c2)) b = c2;
+      else a = c1;
+    }
+    best = Math.max(best, at((a + b) / 2));
+  }
+  return best;
 }
 
-// Wavelengths in [lo, hi] that the film cancels (dark) and reinforces
-// (bright), in nm, from the round-trip optical path 2 n d cos(theta1) and
-// whether the two reflections already differ by half a wave.
+// True when the two reflections have equal strength in both polarizations,
+// so the film's darkest wavelengths reflect nothing at all.
+export function cancelsCompletely(film, theta) {
+  const { s, p } = interfaces(film, theta);
+  const eq = ([a, b]) => Math.abs(Math.abs(a) - Math.abs(b)) < 1e-12;
+  return eq(s) && eq(p);
+}
+
+// Wavelengths in [lo, hi] where the two reflections are opposite (dark) and
+// in step (bright), in nm, from the optical path difference 2 n d cos(theta1)
+// and whether one reflection is turned over. At a dark wavelength the
+// reflectance is at its least: zero only when the two reflections are equally
+// strong (`complete`).
 export function fringeWavelengths(film, theta, d, lo = 380, hi = 780) {
   const iface = interfaces(film, theta);
   const path = 2 * film.film * d * iface.cos1;
@@ -88,7 +122,7 @@ export function fringeWavelengths(film, theta, d, lo = 380, hi = 780) {
   }
   dark.sort((a, b) => a - b);
   bright.sort((a, b) => a - b);
-  return { path, flipped, dark, bright };
+  return { path, flipped, dark, bright, complete: cancelsCompletely(film, theta) };
 }
 
 export const SOAP_FILM = Object.freeze({ above: 1, film: 1.33, below: 1 });
