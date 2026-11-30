@@ -1,0 +1,21 @@
+{
+  "name": "sheen",
+  "version": "0.1.0",
+  "description": "Why soap films are coloured: thin-film interference from the Fresnel equations to the colour on screen.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "serve": "node scripts/serve.js"
+  },
+  "keywords": [
+    "thin-film-interference",
+    "soap-film",
+    "optics",
+    "colour",
+    "visualization",
+    "education"
+  ],
+  "license": "MIT",
+  "author": "Jiayi Fan",
+  "private": false
+}
