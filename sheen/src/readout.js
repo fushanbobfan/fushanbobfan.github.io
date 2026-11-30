@@ -48,7 +48,8 @@ export function story(fringes) {
     return `${head}${flip} That is less than half of any visible wave, so the two reflections still mostly cancel. They cancel least for violet and blue, the shortest waves, so the film shows a grey with a blue cast that brightens as the film thickens.`;
   }
   if (dark.length >= 5) {
-    return `${head}${flip} So many narrow bands cancel (${dark.length} across the visible range) that what is left mixes back towards white.`;
+    const weakened = complete ? 'cancel' : 'are weakened';
+    return `${head}${flip} So many narrow bands ${weakened} (${dark.length} across the visible range) that what is left mixes back towards white.`;
   }
   let out = `${head}${flip}`;
   const cancel = complete ? 'cancel' : 'partly cancel, being unequal in strength,';
