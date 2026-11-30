@@ -57,3 +57,28 @@ export function story(fringes) {
   if (bright.length) out += ` They add up for ${list(bright)}.`;
   return out;
 }
+
+export function duration(seconds) {
+  if (seconds < 60) return `${seconds.toFixed(seconds < 10 ? 1 : 0)} s`;
+  const m = Math.floor(seconds / 60);
+  const s = Math.round(seconds - 60 * m);
+  if (m < 60) return s === 60 ? `${m + 1} min 0 s` : `${m} min ${s} s`;
+  const h = Math.floor(m / 60);
+  return `${h} h ${m - 60 * h} min`;
+}
+
+// A sentence on the stage the draining film has reached.
+//   foot: thickness at the bottom of the frame (nm); black: fraction of the
+//   frame that is black film; done: the run has stopped
+export function drainStory({ foot, black, done }) {
+  if (done) {
+    return 'Three quarters of the film is black now, and the run stops here. Black film is the last stage a draining soap film reaches before it bursts.';
+  }
+  if (foot > 1500) {
+    return 'The film is freshly drawn and still thick near its foot, where it shows only pale, washed-out colours. Near the top it is already thin enough for strong colour.';
+  }
+  if (black > 0.02) {
+    return 'The top has drained so thin that the two reflections cancel at every colour: black film. Its lower edge is sharp because a film this thin snaps to a steady black thickness instead of thinning smoothly.';
+  }
+  return 'The colour bands slide down and spread apart as the film thins. The top has reached the first white and yellow, the colours just before black.';
+}
