@@ -15,9 +15,11 @@ export function filmRect(width, height) {
   };
 }
 
-// Height fraction (0 top, 1 bottom) of a canvas y, or null outside the film.
-export function heightAt(y, width, height) {
+// Height fraction (0 top, 1 bottom) of a canvas point, or null outside the
+// film.
+export function heightAt(x, y, width, height) {
   const r = filmRect(width, height);
+  if (x < r.x || x > r.x + r.w) return null;
   const s = (y - r.y) / r.h;
   return s >= 0 && s <= 1 ? s : null;
 }
