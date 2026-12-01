@@ -1,7 +1,7 @@
 import { BENCHMARK, stableRange } from './bike.js';
 import { BENCHMARK_PARAMS, bikeFromParams } from './geometry.js';
 import { startRide, step } from './ride.js';
-import { bandText, story, speedText } from './story.js';
+import { bandText, story, speedText, verdict } from './story.js';
 import { EIGEN_PAD, drawEigen, drawRear, drawTop, drawTraces, eigenCurves, linear } from './draw.js';
 
 const $ = (id) => document.getElementById(id);
@@ -39,9 +39,9 @@ function describe() {
   $('trail-value').textContent = `${trail.value} mm`;
   $('gyro-value').textContent = `${gyro.value}%`;
   const band = bandText(stableRange(bike));
-  $('band').textContent = band
-    ? `This bike rights itself after a push ${band}.`
-    : 'This bike rights itself at no speed: every push grows until it falls.';
+  if (locked.checked) $('band').textContent = 'With the handlebars locked this bike rights itself at no speed.';
+  else if (band) $('band').textContent = `This bike rights itself after a push ${band}.`;
+  else $('band').textContent = 'This bike rights itself at no speed: every push grows until it falls.';
 }
 
 // The benchmark bike with the chosen trail and wheel spin.
@@ -81,7 +81,14 @@ function frame(now) {
     if (last !== null) advance(Math.min(0.05, (now - last) / 1000));
     last = now;
     draw();
-    if (states.at(-1).fallen) setRunning(false);
+    if (states.at(-1).fallen) {
+      setRunning(false);
+      // A stable bike can still swing past the fall limits before a hard
+      // push dies away; say so rather than leave the verdict contradicted.
+      if (verdict(bike, v(), locked.checked) === 'stable') {
+        $('story').textContent += ' This push was too hard: the bike swung past the small angles these equations describe before the motion could die away. Try a gentler push.';
+      }
+    }
   }
   requestAnimationFrame(frame);
 }
