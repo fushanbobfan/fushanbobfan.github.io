@@ -1,5 +1,5 @@
 // The linearised Whipple bicycle: lean angle phi and steer angle delta of a
-// riderless bike rolling at forward speed v,
+// bike rolling at forward speed v, its rider rigid and hands-free,
 //
 //   M q'' + v C1 q' + (g K0 + v^2 K2) q = 0,   q = [phi, delta],
 //

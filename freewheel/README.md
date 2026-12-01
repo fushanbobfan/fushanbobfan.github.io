@@ -1,7 +1,8 @@
 # freewheel
 
-Why a moving bicycle stays up on its own. Roll a bicycle along without a rider,
-give it a shove sideways, and at the right speed it catches itself: as it starts
+Why a moving bicycle stays up on its own. Set a bicycle rolling with a rider
+who sits perfectly still, hands off the handlebars, give it a shove sideways,
+and at the right speed it catches itself: as it starts
 to lean, its front wheel turns the same way and steers the wheels back under it.
 Too slow and it overcorrects into a growing wobble; too fast and it barely
 steers, and slowly tips over.
@@ -45,9 +46,10 @@ Run the tests with `npm test` (Node 20 or later).
 
 ## The model
 
-- The bike is the Whipple model: two rigid frames (rear frame with rider seat,
-  front fork with handlebars) joined at a tilted steering axis, two knife-edge
-  wheels rolling without slipping on flat ground, and no rider input.
+- The bike is the Whipple model: two rigid frames (the rear frame with a rider
+  fixed rigidly to it, and the front fork with handlebars) joined at a tilted
+  steering axis, two knife-edge wheels rolling without slipping on flat ground,
+  and no steering or leaning by the rider.
 - For small lean φ and steer δ at forward speed v the motion obeys
 
   M q̈ + v C₁ q̇ + (g K₀ + v² K₂) q = 0,  q = (φ, δ),

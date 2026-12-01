@@ -18,12 +18,14 @@ export function linear(d0, d1, r0, r1) {
   return (x) => r0 + ((x - d0) * (r1 - r0)) / (d1 - d0);
 }
 
-// The bike from behind: the rear wheel and frame lean by phi about the
-// contact point; a turned front wheel shows beside it as an ellipse.
+// The bike and rider from behind: the rear wheel, frame and rider lean by
+// phi about the contact point; a turned front wheel shows as an ellipse.
 export function drawRear(ctx, w, h, state, colours) {
   ctx.clearRect(0, 0, w, h);
   const ground = h - 28;
-  const px = (h - 70) / 1.15; // pixels per metre: a 1.15 m tall bike fills the canvas
+  // Pixels per metre, small enough that the 1.8 m bike and rider still fit
+  // across the canvas when leaning 45 degrees.
+  const px = (h - 60) / 2.3;
   ctx.strokeStyle = colours.rule;
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -53,6 +55,19 @@ export function drawRear(ctx, w, h, state, colours) {
   ctx.stroke();
   ctx.fillStyle = colours.accent;
   ctx.fillRect(-0.09 * px, -0.99 * px, 0.18 * px, 0.05 * px);
+  // The rider, sitting rigidly with hands off the handlebars.
+  ctx.strokeStyle = colours.muted;
+  ctx.lineWidth = 0.13 * px;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, -1.03 * px);
+  ctx.lineTo(0, -1.55 * px);
+  ctx.stroke();
+  ctx.lineCap = 'butt';
+  ctx.fillStyle = colours.muted;
+  ctx.beginPath();
+  ctx.arc(0, -1.72 * px, 0.1 * px, 0, 2 * Math.PI);
+  ctx.fill();
   const bar = 0.3 * px * Math.cos(state.delta);
   const lift = 0.3 * px * Math.sin(state.delta) * Math.sin(Math.PI / 10);
   ctx.strokeStyle = colours.ink;
