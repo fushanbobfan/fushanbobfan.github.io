@@ -41,3 +41,20 @@ test('doubling the wheels\' spin moves the band to lower speeds', () => {
   const r = stableRange(withChange({ gyro: 2 }));
   assert.ok(r.weave < 4 && r.capsize < 4.5, `${r.weave}..${r.capsize}`);
 });
+
+test('the spin share scales the gyroscopic terms linearly', () => {
+  const at = (gyro) => withChange({ gyro });
+  const [b0, b1, b2] = [at(0), at(1), at(2)];
+  for (const [name, i, j] of [['C1', 0, 1], ['C1', 1, 0], ['K2', 0, 1], ['K2', 1, 1]]) {
+    const d1 = b1[name][i][j] - b0[name][i][j];
+    const d2 = b2[name][i][j] - b1[name][i][j];
+    assert.ok(Math.abs(d1) > 1e-6, `${name}[${i}][${j}] depends on spin`);
+    assert.ok(Math.abs(d2 - d1) < 1e-12, `${name}[${i}][${j}]`);
+  }
+  assert.deepEqual(b2.M, b0.M, 'spin leaves the mass matrix alone');
+});
+
+test('little spin gives a band whose top lies past 15 m/s but inside the search', () => {
+  const r = stableRange(withChange({ gyro: 0.1 }));
+  assert.ok(Math.abs(r.capsize - 19.0504) < 1e-3, `${r.capsize}`);
+});
