@@ -71,3 +71,25 @@ test('a fallen bike stays fallen', () => {
   const s = { ...startRide(0), phi: 1, fallen: true };
   assert.equal(step(BENCHMARK, 5, s, 0.01), s);
 });
+
+test('the integrator converges at fourth order', () => {
+  // Halving the step should shrink the error about 16 times for RK4, and
+  // only about 2 times for a first-order method. At these steps the ratio is
+  // still settling towards 16 from above (about 23).
+  const at = (dt) => ride(BENCHMARK, 4.5, 0.3, 2, dt).at(-1).phi;
+  const exact = at(0.0005);
+  const e1 = Math.abs(at(0.02) - exact);
+  const e2 = Math.abs(at(0.01) - exact);
+  const order = Math.log2(e1 / e2);
+  assert.ok(order > 3.5 && order < 5, `order ${order}`);
+});
+
+test('steering turns the heading through the trail even at walking pace', () => {
+  // At v = 0 the heading follows the steer alone: psi = c cos(lambda) delta / w.
+  const states = ride(BENCHMARK, 0, 0.01, 1);
+  const k = (BENCHMARK.trail * Math.cos(BENCHMARK.steerTilt)) / BENCHMARK.wheelbase;
+  for (const s of states.filter((_, i) => i % 40 === 0)) {
+    assert.ok(Math.abs(s.psi - k * s.delta) < 1e-9 + 1e-6 * Math.abs(s.delta), `t=${s.t}`);
+  }
+  assert.ok(Math.abs(states.at(-1).psi) > 1e-4, 'the heading did change');
+});
