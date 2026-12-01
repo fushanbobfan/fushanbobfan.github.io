@@ -42,7 +42,8 @@ test('the stories name the right numbers', () => {
 
 test('the stable band reads as between, above, or nowhere', () => {
   assert.equal(bandText({ weave: 4.29, capsize: 6.02 }), 'between 4.3 and 6.0 m/s');
-  assert.equal(bandText({ weave: 4.29, capsize: null }), 'above 4.3 m/s');
+  assert.equal(bandText({ weave: 4.29, capsize: null }), 'from 4.3 m/s to beyond 30 m/s');
+  assert.equal(bandText({ weave: 1.99174, capsize: 2.02638 }), 'between 1.99 and 2.03 m/s');
   assert.equal(bandText(null), null);
 });
 

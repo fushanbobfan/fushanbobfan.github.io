@@ -1,6 +1,6 @@
 // Puts what the bike does at a given speed into words, from its eigenvalues.
 
-import { G, eigenvalues, stableRange, steerPerLean } from './bike.js';
+import { G, SEARCH_TOP, eigenvalues, stableRange, steerPerLean } from './bike.js';
 
 export function duration(seconds) {
   if (!Number.isFinite(seconds) || seconds > 100) return 'more than 100 s';
@@ -23,10 +23,12 @@ export function dominant(bike, v, locked = false) {
 
 // The stable speeds in words: "between 4.3 and 6.0 m/s", "above 4.3 m/s",
 // or null when there are none.
+// A narrow band gets two decimals so its ends do not round together.
 export function bandText(range) {
   if (!range) return null;
-  if (range.capsize === null) return `above ${range.weave.toFixed(1)} m/s`;
-  return `between ${range.weave.toFixed(1)} and ${range.capsize.toFixed(1)} m/s`;
+  if (range.capsize === null) return `from ${range.weave.toFixed(1)} m/s to beyond ${SEARCH_TOP} m/s`;
+  const digits = range.capsize - range.weave < 0.2 ? 2 : 1;
+  return `between ${range.weave.toFixed(digits)} and ${range.capsize.toFixed(digits)} m/s`;
 }
 
 export function verdict(bike, v, locked = false) {

@@ -115,7 +115,9 @@ export function growthRate(bike, v) {
 // past vMax. Results are kept per bike, since the page asks often.
 const ranges = new WeakMap();
 
-export function stableRange(bike, vMax = 15) {
+export const SEARCH_TOP = 30;
+
+export function stableRange(bike, vMax = SEARCH_TOP) {
   if (!ranges.has(bike)) ranges.set(bike, new Map());
   const cache = ranges.get(bike);
   if (!cache.has(vMax)) cache.set(vMax, findRange(bike, vMax));
@@ -123,7 +125,7 @@ export function stableRange(bike, vMax = 15) {
 }
 
 function findRange(bike, vMax) {
-  const steps = 600;
+  const steps = Math.round(40 * vMax);
   let lo = null;
   let hi = null;
   let prev = growthRate(bike, 0);
