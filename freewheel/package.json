@@ -1,0 +1,21 @@
+{
+  "name": "freewheel",
+  "version": "0.1.0",
+  "description": "Why a moving bicycle stays up on its own: the benchmark Whipple bicycle, pushed sideways, at any speed.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "serve": "node scripts/serve.js"
+  },
+  "keywords": [
+    "bicycle",
+    "self-stability",
+    "dynamics",
+    "eigenvalues",
+    "simulation",
+    "education"
+  ],
+  "license": "MIT",
+  "author": "Jiayi Fan",
+  "private": false
+}
