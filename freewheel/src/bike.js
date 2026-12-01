@@ -103,7 +103,18 @@ export function growthRate(bike, v) {
 // The speeds between which every motion dies away: the weave speed, where
 // the wobbling motion stops growing, and the capsize speed, where the slow
 // fall begins to grow again. Found by bisection on the largest real part.
+// null if no speed up to vMax is stable; capsize is null if the band runs
+// past vMax. Results are kept per bike, since the page asks often.
+const ranges = new WeakMap();
+
 export function stableRange(bike, vMax = 15) {
+  if (!ranges.has(bike)) ranges.set(bike, new Map());
+  const cache = ranges.get(bike);
+  if (!cache.has(vMax)) cache.set(vMax, findRange(bike, vMax));
+  return cache.get(vMax);
+}
+
+function findRange(bike, vMax) {
   const steps = 600;
   let lo = null;
   let hi = null;

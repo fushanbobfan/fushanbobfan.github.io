@@ -21,12 +21,20 @@ export function dominant(bike, v, locked = false) {
   return eigenvalues(bike, v).reduce((a, b) => (b.re > a.re ? b : a));
 }
 
+// The stable speeds in words: "between 4.3 and 6.0 m/s", "above 4.3 m/s",
+// or null when there are none.
+export function bandText(range) {
+  if (!range) return null;
+  if (range.capsize === null) return `above ${range.weave.toFixed(1)} m/s`;
+  return `between ${range.weave.toFixed(1)} and ${range.capsize.toFixed(1)} m/s`;
+}
+
 export function verdict(bike, v, locked = false) {
   const mode = dominant(bike, v, locked);
   const range = stableRange(bike);
   if (locked) return 'locked';
   if (mode.re < 0) return 'stable';
-  if (range && v > range.capsize) return 'capsize';
+  if (range && range.capsize !== null && v > range.capsize) return 'capsize';
   // A wobble counts as a weave only if the bike lives through a few swings:
   // one that more than doubles two and a half times per swing (about six
   // times bigger each swing) falls before it is seen to swing.
@@ -37,8 +45,8 @@ export function verdict(bike, v, locked = false) {
 
 export function story(bike, v, locked = false) {
   const mode = dominant(bike, v, locked);
-  const range = stableRange(bike);
-  const band = range ? `${range.weave.toFixed(1)} and ${range.capsize.toFixed(1)} m/s` : '';
+  const band = bandText(stableRange(bike));
+  const settles = band ? `Only ${band} does it settle.` : 'This bike settles at no speed.';
   const doubling = duration(Math.LN2 / mode.re);
   switch (verdict(bike, v, locked)) {
     case 'locked':
@@ -48,8 +56,8 @@ export function story(bike, v, locked = false) {
     case 'capsize':
       return `At ${speedText(v)} the bike falls over, but slowly. The front wheel turns only a little at this speed, so the lean creeps up without a wobble, doubling every ${doubling}: slow enough for a rider to correct without noticing.`;
     case 'weave':
-      return `At ${speedText(v)} the bike weaves. It steers into each lean but overshoots, so it swings from side to side, once every ${duration((2 * Math.PI) / Math.abs(mode.im))}, and each swing is bigger than the last: the wobble doubles every ${doubling}. Only between ${band} does it settle.`;
+      return `At ${speedText(v)} the bike weaves. It steers into each lean but overshoots, so it swings from side to side, once every ${duration((2 * Math.PI) / Math.abs(mode.im))}, and each swing is bigger than the last: the wobble doubles every ${doubling}. ${settles}`;
     default:
-      return `At ${speedText(v)} the bike falls over. It is too slow to steer under itself, and the lean doubles every ${doubling}.`;
+      return `At ${speedText(v)} the bike falls over. It is too slow to steer under itself, and the lean doubles every ${doubling}.${band ? '' : ` ${settles}`}`;
   }
 }
