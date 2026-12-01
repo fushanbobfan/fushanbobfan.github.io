@@ -1,19 +1,22 @@
-import { BENCHMARK } from './bike.js';
+import { BENCHMARK, stableRange } from './bike.js';
+import { BENCHMARK_PARAMS, bikeFromParams } from './geometry.js';
 import { startRide, step } from './ride.js';
-import { story, speedText } from './story.js';
+import { bandText, story, speedText } from './story.js';
 import { EIGEN_PAD, drawEigen, drawRear, drawTop, drawTraces, eigenCurves, linear } from './draw.js';
 
 const $ = (id) => document.getElementById(id);
 const DT = 0.005;
 const KEEP = 12; // seconds of history kept for the traces and the track
 
-const bike = BENCHMARK;
+let bike = BENCHMARK;
 const speed = $('speed');
+const trail = $('trail');
+const gyro = $('gyro');
 const push = $('push');
 const locked = $('locked');
 const pauseButton = $('pause');
 const canvases = { rear: $('rear'), top: $('top'), traces: $('traces'), eigen: $('eigen') };
-const curves = eigenCurves(bike, 10, 400);
+let curves = eigenCurves(bike, 10, 400);
 
 let states = [startRide(0)];
 let running = true;
@@ -33,6 +36,22 @@ function describe() {
   $('speed-value').textContent = speedText(v());
   $('push-value').textContent = `sets it leaning at ${push.value}° per second`;
   $('story').textContent = story(bike, v(), locked.checked);
+  $('trail-value').textContent = `${trail.value} mm`;
+  $('gyro-value').textContent = `${gyro.value}%`;
+  const band = bandText(stableRange(bike));
+  $('band').textContent = band
+    ? `This bike rights itself after a push ${band}.`
+    : 'This bike rights itself at no speed: every push grows until it falls.';
+}
+
+// The benchmark bike with the chosen trail and wheel spin.
+function rebuild() {
+  const changed = Number(trail.value) !== 80 || Number(gyro.value) !== 100;
+  bike = changed
+    ? bikeFromParams({ ...BENCHMARK_PARAMS, trail: Number(trail.value) / 1000, gyro: Number(gyro.value) / 100 })
+    : BENCHMARK;
+  curves = eigenCurves(bike, 10, 400);
+  describe();
 }
 
 function draw() {
@@ -88,6 +107,18 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', dra
 speed.addEventListener('input', () => { describe(); draw(); });
 push.addEventListener('input', describe);
 locked.addEventListener('change', () => { describe(); pushBike(); });
+for (const slider of [trail, gyro]) {
+  slider.addEventListener('input', () => { rebuild(); draw(); });
+  slider.addEventListener('change', pushBike);
+}
+for (const button of document.querySelectorAll('[data-trail]')) {
+  button.addEventListener('click', () => {
+    trail.value = button.dataset.trail;
+    gyro.value = button.dataset.gyro;
+    rebuild();
+    pushBike();
+  });
+}
 $('go').addEventListener('click', pushBike);
 pauseButton.addEventListener('click', () => setRunning(!running));
 for (const button of document.querySelectorAll('[data-speed]')) {
