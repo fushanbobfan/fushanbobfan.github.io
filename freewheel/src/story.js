@@ -27,11 +27,12 @@ export function verdict(bike, v, locked = false) {
   if (locked) return 'locked';
   if (mode.re < 0) return 'stable';
   if (range && v > range.capsize) return 'capsize';
-  // A wobble counts as a weave only if the bike survives a swing or so: one
-  // that grows more than 2^8 times per swing just looks like a fall.
+  // A wobble counts as a weave only if the bike lives through a few swings:
+  // one that more than doubles two and a half times per swing (about six
+  // times bigger each swing) falls before it is seen to swing.
   if (mode.im === 0) return 'fall';
   const swingsPerDoubling = (Math.LN2 / mode.re) / ((2 * Math.PI) / Math.abs(mode.im));
-  return swingsPerDoubling > 1 / 8 ? 'weave' : 'fall';
+  return swingsPerDoubling >= 0.4 ? 'weave' : 'fall';
 }
 
 export function story(bike, v, locked = false) {

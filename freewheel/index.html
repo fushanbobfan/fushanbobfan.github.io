@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>freewheel · why a moving bicycle stays up</title>
+  <meta name="description" content="Push a riderless bicycle sideways and watch it steer into the fall: at the right speed it rights itself, too slow it wobbles over, too fast it slowly capsizes.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>freewheel</h1>
+    <p class="lede">A bicycle standing still falls over at once. Roll it along without a rider,
+      give it a shove sideways, and at the right speed it catches itself: as it starts to lean,
+      its front wheel turns the same way and steers the wheels back under it, the way you
+      balance a broom on your hand by moving your hand under it. Too slow and it overcorrects
+      into a growing wobble; too fast and it barely steers, and slowly tips over. Pick a speed,
+      push the bike, and watch.</p>
+  </header>
+
+  <main>
+    <section class="controls" aria-label="The ride">
+      <div class="field grow">
+        <label for="speed">Speed: <output id="speed-value" for="speed"></output></label>
+        <input id="speed" type="range" min="0" max="10" step="0.1" value="5">
+      </div>
+      <div class="field grow">
+        <label for="push">Push: <output id="push-value" for="push"></output></label>
+        <input id="push" type="range" min="5" max="60" step="1" value="30">
+      </div>
+      <div class="field">
+        <span class="label">The bike</span>
+        <div class="row">
+          <button type="button" id="go">Push it</button>
+          <button type="button" id="pause">Pause</button>
+          <label class="check"><input type="checkbox" id="locked"> Lock the handlebars</label>
+        </div>
+      </div>
+      <div class="field wide">
+        <span class="label" id="presets-label">Jump to a speed</span>
+        <div class="row" role="group" aria-labelledby="presets-label">
+          <button type="button" data-speed="1">Walking, 1 m/s</button>
+          <button type="button" data-speed="2">Slow, 2 m/s</button>
+          <button type="button" data-speed="4">Wobbly, 4 m/s</button>
+          <button type="button" data-speed="5">Self-stable, 5 m/s</button>
+          <button type="button" data-speed="8">Fast, 8 m/s</button>
+        </div>
+      </div>
+    </section>
+
+    <p id="story" aria-live="polite"></p>
+
+    <div class="pair">
+      <figure>
+        <canvas id="rear" width="360" height="330" role="img" aria-label="The bike seen from behind, leaning and steering"></canvas>
+        <figcaption>From behind. The front wheel shows beside the frame when it turns.</figcaption>
+      </figure>
+      <div>
+        <figure>
+          <canvas id="top" width="640" height="150" role="img" aria-label="The bike's track seen from above"></canvas>
+          <figcaption>From above, following the bike; grid lines every 2 m. The track bends
+            the way the bike leaned.</figcaption>
+        </figure>
+        <figure>
+          <canvas id="traces" width="640" height="170" role="img" aria-label="Lean and steer angles against time"></canvas>
+          <figcaption><span class="key lean"></span>lean and <span class="key steer"></span>steer
+            angle over the last 8 seconds; positive is to the rider's right.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <h2>Which speeds are self-stable</h2>
+    <figure class="chart">
+      <canvas id="eigen" width="820" height="300" role="img" aria-label="Growth rates of the bike's four motions against speed, with the self-stable speeds shaded"></canvas>
+      <figcaption>Each motion of the bike grows or dies like e<sup>λt</sup>. Coloured dots are
+        the growth rates λ (per second) of its four motions at each speed, grey dots how fast
+        the wobbling ones swing (radians per second). Where every coloured dot is below zero,
+        shaded, a push dies away. Click to pick a speed.</figcaption>
+    </figure>
+
+    <h2>How the bike catches itself</h2>
+    <p>Two things turn the front wheel into a lean. The front wheel touches the ground a little
+      behind where the steering axis meets it (the trail), so when the bike leans, the ground
+      pushes the wheel round towards the lean, the way a shopping-trolley caster swings round.
+      And the front assembly's mass sits ahead of the steering axis, so gravity pulls it round
+      the same way. Steering into the lean moves the wheels under the bike's weight and stands
+      it back up. The spinning front wheel helps too: as a gyroscope, it turns towards the lean.
+      None of these is needed on its own; a bicycle has been built that balances itself with
+      slightly negative trail and extra wheels spinning backwards to cancel the gyroscope
+      (Kooijman and others, <i>Science</i>, 2011).</p>
+    <p>The bike here is the benchmark bicycle that dynamicists use to compare their equations,
+      a plain upright bicycle with fixed numbers for every mass, length and moment of inertia.
+      For it, a push dies away only between 4.3 and 6.0 m/s, about 15 to 22 km/h, an easy
+      riding pace. Lock the handlebars and the bike can no longer steer under itself, so it falls at
+      every speed.</p>
+  </main>
+
+  <footer>
+    <p>The equations are the linearised Whipple bicycle with the benchmark parameters of
+      J. P. Meijaard, J. M. Papadopoulos, A. Ruina and A. L. Schwab, “Linearized dynamics
+      equations for the balance and steer of a bicycle: a benchmark and review”,
+      <i>Proc. R. Soc. A</i> 463 (2007). Small angles only: past about 45° of lean the bike
+      is shown as fallen.</p>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

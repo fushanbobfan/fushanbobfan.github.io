@@ -31,8 +31,8 @@ test('standing still it falls, at the rate of the largest eigenvalue', () => {
   assert.ok(Math.abs(rate - 5.5309) < 0.1, `rate ${rate}`);
 });
 
-test('at 3 m/s the bike weaves: the lean changes sign and grows', () => {
-  const states = ride(BENCHMARK, 3, 0.05, 20);
+test('at 4 m/s the bike weaves: the lean changes sign and grows', () => {
+  const states = ride(BENCHMARK, 4, 0.05, 30);
   const signs = states.slice(1).filter((s, i) => Math.sign(s.phi) !== Math.sign(states[i].phi)).length;
   assert.ok(signs >= 2, `sign changes ${signs}`);
   assert.equal(states.at(-1).fallen, true);

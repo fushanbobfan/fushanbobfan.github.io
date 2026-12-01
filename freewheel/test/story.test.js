@@ -17,8 +17,9 @@ test('speed is given in m/s and km/h', () => {
 
 test('each speed band gets its own verdict', () => {
   assert.equal(verdict(BENCHMARK, 0), 'fall');
-  assert.equal(verdict(BENCHMARK, 1), 'fall', 'a wobble that grows 2^14 times per swing is a fall');
-  assert.equal(verdict(BENCHMARK, 3), 'weave');
+  assert.equal(verdict(BENCHMARK, 1), 'fall');
+  assert.equal(verdict(BENCHMARK, 3), 'fall', 'a wobble that grows 100 times per swing is a fall');
+  assert.equal(verdict(BENCHMARK, 4), 'weave');
   assert.equal(verdict(BENCHMARK, 4.2), 'weave');
   assert.equal(verdict(BENCHMARK, 5), 'stable');
   assert.equal(verdict(BENCHMARK, 8), 'capsize');
@@ -33,7 +34,7 @@ test('the locked bike falls at the stick rate sqrt(g * 80.95 / 80.817)', () => {
 
 test('the stories name the right numbers', () => {
   assert.match(story(BENCHMARK, 5), /rights itself.*halving every 2\.1 s/);
-  assert.match(story(BENCHMARK, 3), /weaves.*Only between 4\.3 and 6\.0 m\/s/);
+  assert.match(story(BENCHMARK, 4), /weaves.*Only between 4\.3 and 6\.0 m\/s/);
   assert.match(story(BENCHMARK, 0), /falls over\. It is too slow/);
   assert.match(story(BENCHMARK, 8), /falls over, but slowly/);
 });
