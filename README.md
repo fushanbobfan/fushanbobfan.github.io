@@ -7,6 +7,7 @@ Gallery: https://fushanbobfan.github.io/
 
 | Project | What it shows | Folder |
 |---|---|---|
+| [freewheel](https://fushanbobfan.github.io/freewheel/) | Why a moving bicycle stays up on its own: push a hands-free bike sideways and watch it steer into the fall, wobble over when too slow, or right itself between 4.3 and 6.0 m/s. | [`freewheel/`](freewheel/) |
 | [sheen](https://fushanbobfan.github.io/sheen/) | Why soap films are coloured: pick a film's thickness and see which colours its two reflections cancel, from the black film to a washed-out grey. | [`sheen/`](sheen/) |
 | [levity](https://fushanbobfan.github.io/levity/) | Why a dropped spring's bottom hangs in the air: let go of a hanging coil spring and watch the coils close from the top while the bottom waits for the news. | [`levity/`](levity/) |
 | [whirligig](https://fushanbobfan.github.io/whirligig/) | Why a spinning top does not fall: give a tilted top a spin and a push, watch its axle swing round and nod in cusps, waves or loops, and let friction spin it down until it falls. | [`whirligig/`](whirligig/) |
