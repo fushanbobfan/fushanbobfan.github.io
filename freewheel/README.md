@@ -94,7 +94,7 @@ Run the tests with `npm test` (Node 20 or later).
 - The wording of the verdict in each speed band, and for bikes that are
   never self-stable.
 - That the benchmark parameters give the benchmark matrices; that without the
-  gyroscopic effect no speed up to 15 m/s is self-stable; that with no trail
+  gyroscopic effect no speed up to 30 m/s is self-stable; that with no trail
   only 2.9 to 3.1 m/s is left and 40 mm of negative trail leaves nothing; that
   more trail moves the band up and widens it, and more spin moves it down.
 
