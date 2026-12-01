@@ -14,7 +14,8 @@ that decide its fate at every speed.
 **Live demo:** https://fushanbobfan.github.io/freewheel/
 
 No build step and no dependencies. The mechanics and the wording are plain ES
-modules covered by a Node test suite; only `src/main.js` touches the page.
+modules covered by a Node test suite; only `src/main.js` touches the page, and
+the tests run it too against a stand-in for the DOM.
 
 ## Quick start
 
@@ -97,6 +98,13 @@ Run the tests with `npm test` (Node 20 or later).
   gyroscopic effect no speed up to 30 m/s is self-stable; that with no trail
   only 2.9 to 3.1 m/s is left and 40 mm of negative trail leaves nothing; that
   more trail moves the band up and widens it, and more spin moves it down.
+- The page script itself, run against a stand-in for the DOM: every element it
+  looks up exists, sliders and jumps sit on their steps, the bike settles at
+  5 m/s and falls at walking pace, pause freezes it and a theme change still
+  redraws it, the simulated time is the same at 50, 60 and 144 frames a
+  second, locking the handlebars and changing the bike update the words, a
+  click on the chart picks the speed under it, and a push too hard for a
+  stable bike is called out.
 
 ## Reference
 
