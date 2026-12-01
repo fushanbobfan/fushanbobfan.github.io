@@ -58,3 +58,11 @@ test('stableRange leaves capsize empty when the band runs past the top speed', (
   assert.ok(Math.abs(r.weave - 4.2924) < 1e-3);
   assert.equal(r.capsize, null);
 });
+
+test('only a slow bike is called too slow, and the capsize wording follows the mode', () => {
+  const noGyro = bikeFromParams({ ...BENCHMARK_PARAMS, gyro: 0 });
+  assert.doesNotMatch(story(noGyro, 4.8), /too slow/);
+  assert.match(story(BENCHMARK, 1), /too slow/);
+  // At 8 m/s the benchmark's capsize motion steers 0.16 degrees per degree of lean.
+  assert.match(story(BENCHMARK, 8), /turns only a little/);
+});

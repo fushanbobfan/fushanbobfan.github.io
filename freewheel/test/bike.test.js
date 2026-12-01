@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BENCHMARK, characteristic, eigenvalues, growthRate, polyRoots, stableRange } from '../src/bike.js';
+import { BENCHMARK, characteristic, eigenvalues, growthRate, polyRoots, stableRange, steerPerLean } from '../src/bike.js';
 
 const close = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg ?? ''} ${a} vs ${b}`);
 
@@ -48,4 +48,9 @@ test('self-stable between the weave and capsize speeds, 4.292 and 6.024 m/s', ()
   close(r.capsize, 6.02426201538837, 1e-8, 'capsize');
   assert.ok(growthRate(BENCHMARK, 4.0) > 0);
   assert.ok(growthRate(BENCHMARK, 6.5) > 0);
+});
+
+test('the capsize motion at 8 m/s steers about 0.16 per unit lean', () => {
+  const s = growthRate(BENCHMARK, 8);
+  assert.ok(Math.abs(steerPerLean(BENCHMARK, 8, s) - 0.16121352) < 1e-6);
 });

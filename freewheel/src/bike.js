@@ -96,6 +96,14 @@ export function eigenvalues(bike, v) {
   return polyRoots(characteristic(bike, v));
 }
 
+// Steer per unit lean in the motion that grows or decays at the real rate s:
+// the first row of (M s^2 + C s + K) q = 0 gives delta / phi.
+export function steerPerLean(bike, v, s) {
+  const { M, C, K } = matricesAt(bike, v);
+  const a = (i, j) => M[i][j] * s * s + C[i][j] * s + K[i][j];
+  return -a(0, 0) / a(0, 1);
+}
+
 export function growthRate(bike, v) {
   return Math.max(...eigenvalues(bike, v).map((e) => e.re));
 }

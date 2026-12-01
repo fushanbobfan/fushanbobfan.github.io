@@ -1,6 +1,6 @@
 // Puts what the bike does at a given speed into words, from its eigenvalues.
 
-import { G, eigenvalues, stableRange } from './bike.js';
+import { G, eigenvalues, stableRange, steerPerLean } from './bike.js';
 
 export function duration(seconds) {
   if (!Number.isFinite(seconds) || seconds > 100) return 'more than 100 s';
@@ -45,7 +45,8 @@ export function verdict(bike, v, locked = false) {
 
 export function story(bike, v, locked = false) {
   const mode = dominant(bike, v, locked);
-  const band = bandText(stableRange(bike));
+  const range = stableRange(bike);
+  const band = bandText(range);
   const settles = band ? `Only ${band} does it settle.` : 'This bike settles at no speed.';
   const doubling = duration(Math.LN2 / mode.re);
   switch (verdict(bike, v, locked)) {
@@ -54,10 +55,13 @@ export function story(bike, v, locked = false) {
     case 'stable':
       return `At ${speedText(v)} the bike rights itself. As it starts to lean, its front wheel turns the same way and steers the wheels back under it. A push dies away, halving every ${duration(-Math.LN2 / mode.re)}.`;
     case 'capsize':
-      return `At ${speedText(v)} the bike falls over, but slowly. The front wheel turns only a little at this speed, so the lean creeps up without a wobble, doubling every ${doubling}: slow enough for a rider to correct without noticing.`;
+      return `At ${speedText(v)} the bike falls over, but slowly. ${Math.abs(steerPerLean(bike, v, mode.re)) < 0.5 ? 'The front wheel turns only a little at this speed, so the lean' : 'The lean'} creeps up without a wobble, doubling every ${doubling}${Math.LN2 / mode.re > 3 ? ': slow enough for a rider to correct without noticing' : ''}.`;
     case 'weave':
       return `At ${speedText(v)} the bike weaves. It steers into each lean but overshoots, so it swings from side to side, once every ${duration((2 * Math.PI) / Math.abs(mode.im))}, and each swing is bigger than the last: the wobble doubles every ${doubling}. ${settles}`;
     default:
-      return `At ${speedText(v)} the bike falls over. It is too slow to steer under itself, and the lean doubles every ${doubling}.${band ? '' : ` ${settles}`}`;
+      if (range && v < range.weave) {
+        return `At ${speedText(v)} the bike falls over. It is too slow to steer under itself, and the lean doubles every ${doubling}.`;
+      }
+      return `At ${speedText(v)} the bike falls over: its steering does not catch the lean, which doubles every ${doubling}. ${settles}`;
   }
 }
