@@ -43,6 +43,11 @@ Run the tests with `npm test` (Node 20 or later).
 - **Which speeds are self-stable**: the real parts of the four eigenvalues
   against speed, with the band where all are negative shaded, and the swing
   rates of the wobbling motions. Click to pick a speed.
+- **Change the bike**: sliders for the trail (−40 to 200 mm) and for the
+  wheels' spin as a share of a real wheel's (0 to 200%, which scales the
+  gyroscopic effect), with jumps to the benchmark bike, no trail, wheels with
+  no gyroscopic effect and a 150 mm trail. The stable band, the chart and the
+  verdict follow.
 
 ## The model
 
@@ -56,6 +61,12 @@ Run the tests with `npm test` (Node 20 or later).
 
   with the 2 × 2 benchmark matrices M, C₁, K₀ and K₂ from the paper and
   g = 9.81 m/s². Positive lean and steer are to the rider's right.
+- The matrices are built from the bike's masses, lengths and inertias by the
+  formulas of the paper's Appendix A (`src/geometry.js`); the benchmark values
+  reproduce the paper's matrices to 1e-11. Changing the trail moves the steering
+  axis with the front tyre's contact point fixed; the spin share multiplies
+  both wheels' spin angular momentum and leaves their masses and other
+  inertias alone.
 - Trying q = q₀ e^{λt} gives det(M λ² + v C₁ λ + g K₀ + v² K₂) = 0, a quartic in
   λ whose roots are found by the Durand–Kerner iteration. The bike is
   self-stable where all four roots have negative real part.
@@ -80,7 +91,12 @@ Run the tests with `npm test` (Node 20 or later).
   at the rate of the largest eigenvalue, decays at 5 m/s at the rate of the
   slowest, steers the way it leans, and falls at any speed with the
   handlebars locked.
-- The wording of the verdict in each speed band.
+- The wording of the verdict in each speed band, and for bikes that are
+  never self-stable.
+- That the benchmark parameters give the benchmark matrices; that without the
+  gyroscopic effect no speed up to 30 m/s is self-stable; that with no trail
+  only 2.9 to 3.1 m/s is left and 40 mm of negative trail leaves nothing; that
+  more trail moves the band up and widens it, and more spin moves it down.
 
 ## Reference
 

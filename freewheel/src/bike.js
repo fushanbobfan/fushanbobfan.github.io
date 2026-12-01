@@ -96,6 +96,14 @@ export function eigenvalues(bike, v) {
   return polyRoots(characteristic(bike, v));
 }
 
+// Steer per unit lean in the motion that grows or decays at the real rate s:
+// the first row of (M s^2 + C s + K) q = 0 gives delta / phi.
+export function steerPerLean(bike, v, s) {
+  const { M, C, K } = matricesAt(bike, v);
+  const a = (i, j) => M[i][j] * s * s + C[i][j] * s + K[i][j];
+  return -a(0, 0) / a(0, 1);
+}
+
 export function growthRate(bike, v) {
   return Math.max(...eigenvalues(bike, v).map((e) => e.re));
 }
@@ -103,8 +111,21 @@ export function growthRate(bike, v) {
 // The speeds between which every motion dies away: the weave speed, where
 // the wobbling motion stops growing, and the capsize speed, where the slow
 // fall begins to grow again. Found by bisection on the largest real part.
-export function stableRange(bike, vMax = 15) {
-  const steps = 600;
+// null if no speed up to vMax is stable; capsize is null if the band runs
+// past vMax. Results are kept per bike, since the page asks often.
+const ranges = new WeakMap();
+
+export const SEARCH_TOP = 30;
+
+export function stableRange(bike, vMax = SEARCH_TOP) {
+  if (!ranges.has(bike)) ranges.set(bike, new Map());
+  const cache = ranges.get(bike);
+  if (!cache.has(vMax)) cache.set(vMax, findRange(bike, vMax));
+  return cache.get(vMax);
+}
+
+function findRange(bike, vMax) {
+  const steps = Math.round(40 * vMax);
   let lo = null;
   let hi = null;
   let prev = growthRate(bike, 0);

@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BENCHMARK } from '../src/bike.js';
-import { dominant, duration, speedText, story, verdict } from '../src/story.js';
+import { BENCHMARK, stableRange } from '../src/bike.js';
+import { BENCHMARK_PARAMS, bikeFromParams } from '../src/geometry.js';
+import { bandText, dominant, duration, speedText, story, verdict } from '../src/story.js';
 
 test('durations read at a sensible precision', () => {
   assert.equal(duration(0.2213), '0.22 s');
@@ -37,4 +38,32 @@ test('the stories name the right numbers', () => {
   assert.match(story(BENCHMARK, 4), /weaves.*Only between 4\.3 and 6\.0 m\/s/);
   assert.match(story(BENCHMARK, 0), /falls over\. It is too slow/);
   assert.match(story(BENCHMARK, 8), /falls over, but slowly/);
+});
+
+test('the stable band reads as between, above, or nowhere', () => {
+  assert.equal(bandText({ weave: 4.29, capsize: 6.02 }), 'between 4.3 and 6.0 m/s');
+  assert.equal(bandText({ weave: 4.29, capsize: null }), 'from 4.3 m/s to beyond 30 m/s');
+  assert.equal(bandText({ weave: 1.99174, capsize: 2.02638 }), 'between 1.99 and 2.03 m/s');
+  assert.equal(bandText(null), null);
+});
+
+test('a bike with no stable speed says so instead of naming a band', () => {
+  const noGyro = bikeFromParams({ ...BENCHMARK_PARAMS, gyro: 0 });
+  assert.match(story(noGyro, 4), /This bike settles at no speed\./);
+  assert.match(story(noGyro, 8), /This bike settles at no speed\./);
+  assert.doesNotMatch(story(BENCHMARK, 2), /no speed/);
+});
+
+test('stableRange leaves capsize empty when the band runs past the top speed', () => {
+  const r = stableRange(BENCHMARK, 5);
+  assert.ok(Math.abs(r.weave - 4.2924) < 1e-3);
+  assert.equal(r.capsize, null);
+});
+
+test('only a slow bike is called too slow, and the capsize wording follows the mode', () => {
+  const noGyro = bikeFromParams({ ...BENCHMARK_PARAMS, gyro: 0 });
+  assert.doesNotMatch(story(noGyro, 4.8), /too slow/);
+  assert.match(story(BENCHMARK, 1), /too slow/);
+  // At 8 m/s the benchmark's capsize motion steers 0.16 degrees per degree of lean.
+  assert.match(story(BENCHMARK, 8), /turns only a little/);
 });

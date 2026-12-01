@@ -72,6 +72,26 @@
     </div>
 
     <h2>Which speeds are self-stable</h2>
+    <section class="controls" aria-label="Change the bike">
+      <div class="field grow">
+        <label for="trail">Trail, how far the front tyre touches the ground behind the steering axis: <output id="trail-value" for="trail"></output></label>
+        <input id="trail" type="range" min="-40" max="200" step="5" value="80">
+      </div>
+      <div class="field grow">
+        <label for="gyro">Spin of the wheels, as a share of a real wheel's (the gyroscopic effect): <output id="gyro-value" for="gyro"></output></label>
+        <input id="gyro" type="range" min="0" max="200" step="5" value="100">
+      </div>
+      <div class="field wide">
+        <span class="label" id="bikes-label">Try a different bike</span>
+        <div class="row" role="group" aria-labelledby="bikes-label">
+          <button type="button" data-trail="80" data-gyro="100">The benchmark bike</button>
+          <button type="button" data-trail="0" data-gyro="100">No trail</button>
+          <button type="button" data-trail="80" data-gyro="0">Wheels without gyroscopic effect</button>
+          <button type="button" data-trail="150" data-gyro="100">Long trail, 150 mm</button>
+        </div>
+      </div>
+    </section>
+    <p id="band" aria-live="polite"></p>
     <figure class="chart">
       <canvas id="eigen" width="820" height="300" role="img" aria-label="Growth rates of the bike's four motions against speed, with the self-stable speeds shaded"></canvas>
       <figcaption>Each motion of the bike grows or dies like e<sup>λt</sup>. Coloured dots are
@@ -84,10 +104,12 @@
     <p>Two things turn the front wheel into a lean. The front wheel touches the ground a little
       behind where the steering axis meets it (the trail), so when the bike leans, the ground
       pushes the wheel round towards the lean, the way a shopping-trolley caster swings round.
-      And the front assembly's mass sits ahead of the steering axis, so gravity pulls it round
+      And on the benchmark bike the front assembly's mass sits ahead of the steering axis, so gravity pulls it round
       the same way. Steering into the lean moves the wheels under the bike's weight and stands
       it back up. The spinning front wheel helps too: as a gyroscope, it turns towards the lean.
-      None of these is needed on its own; a bicycle has been built that balances itself with
+      On the benchmark bike that help is not optional: switch the gyroscopic effect off above and no
+      speed is self-stable, and with no trail only a narrow band near 3 m/s is left. Yet none
+      of these is needed in general; a bicycle has been built that balances itself with
       slightly negative trail and extra wheels spinning backwards to cancel the gyroscope
       (Kooijman and others, <i>Science</i>, 2011).</p>
     <p>The bike here is the benchmark bicycle that dynamicists use to compare their equations,

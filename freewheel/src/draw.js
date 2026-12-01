@@ -212,9 +212,10 @@ export function drawEigen(ctx, w, h, curves, bike, v, colours) {
   const Y = linear(-10, 10, h - pad.b, pad.t);
   const range = stableRange(bike);
 
-  if (range) {
+  if (range && range.weave < vMax) {
+    const top = Math.min(range.capsize ?? vMax, vMax);
     ctx.fillStyle = colours.band;
-    ctx.fillRect(X(range.weave), pad.t, X(range.capsize) - X(range.weave), h - pad.b - pad.t);
+    ctx.fillRect(X(range.weave), pad.t, X(top) - X(range.weave), h - pad.b - pad.t);
   }
   ctx.strokeStyle = colours.rule;
   ctx.fillStyle = colours.muted;
