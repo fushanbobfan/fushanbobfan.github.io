@@ -18,6 +18,7 @@ const curves = eigenCurves(bike, 10, 400);
 let states = [startRide(0)];
 let running = true;
 let last = null;
+let owed = 0; // wall-clock seconds not yet simulated, carried between frames
 
 function colours() {
   const css = getComputedStyle(document.documentElement);
@@ -45,7 +46,9 @@ function draw() {
 
 function advance(seconds) {
   let s = states.at(-1);
-  const n = Math.round(seconds / DT);
+  owed += seconds;
+  const n = Math.floor(owed / DT);
+  owed -= n * DT;
   for (let i = 0; i < n && !s.fallen; i++) {
     s = step(bike, v(), s, DT, locked.checked);
     states.push(s);
@@ -67,6 +70,7 @@ function frame(now) {
 function setRunning(on) {
   running = on;
   last = null;
+  owed = 0;
   pauseButton.textContent = on ? 'Pause' : 'Play';
   pauseButton.disabled = states.at(-1).fallen;
 }
@@ -76,6 +80,10 @@ function pushBike() {
   setRunning(true);
   draw();
 }
+
+// Paused or fallen, the canvases are not redrawn each frame, so redraw them
+// when the colour scheme changes.
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
 
 speed.addEventListener('input', () => { describe(); draw(); });
 push.addEventListener('input', describe);
