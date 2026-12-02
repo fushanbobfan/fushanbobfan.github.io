@@ -18,7 +18,7 @@ export const RPM = (2 * Math.PI) / 60; // rad/s per rev/min
 
 // Lift coefficient against the spin parameter S = rω⊥/v, the speed of the
 // ball's surface relative to its flight: the fit of Sawicki, Hubbard and
-// Stronge (2003) to wind-tunnel and pitching-machine data.
+// Stronge (2003), built on Alaways' measurements of pitched baseballs.
 export function liftCoefficient(S) {
   return S <= 0.1 ? 1.5 * S : 0.09 + 0.6 * S;
 }
