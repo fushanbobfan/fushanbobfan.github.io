@@ -37,6 +37,11 @@ Run the tests with `npm test` (Node 20 or later).
   spinless throw beside the real one, and a dial for the push.
 - **From the side and from above**, with the short axis stretched so a few
   centimetres show, the launch line and the strike zone at the plate.
+- **Why the break looks late**: the gap between the two balls against time,
+  with the last 0.15 s shaded, roughly the length of a big-league swing, and
+  how much of the break opens after the batter has to commit. For the
+  fastball it is about 60%: 18 cm apart when the swing starts, 46 cm at the
+  plate.
 - Replays at full speed, a quarter or a tenth, looping.
 
 ## The model
@@ -60,6 +65,9 @@ Run the tests with `npm test` (Node 20 or later).
   crosses the plate 0.75 m up, the middle of the zone; the spinning throw
   leaves along the same line. Both are flown with a fourth-order Runge–Kutta
   step of 1 ms, and the crossing is interpolated onto the plate.
+- The gap between the two balls is measured where each passes the same
+  distance from the release, so a slower or faster arrival does not count as
+  break.
 - Left out: drag that changes with speed, spin that slows in flight, wind,
   and the seams' own effects that make a knuckleball flutter.
 
@@ -70,6 +78,7 @@ index.html        page and controls
 style.css
 src/ball.js       forces on a spinning ball, the spin vector
 src/flight.js     integration, aiming, the paired pitch
+src/late.js       the gap between the two balls and how late it opens
 src/story.js      readouts and the description of each pitch
 src/draw.js       catcher's view, side and top profiles
 src/main.js       wires the page together and loops the replay
