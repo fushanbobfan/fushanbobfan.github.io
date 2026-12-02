@@ -1,0 +1,63 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { FIELD, pitch } from '../src/flight.js';
+import { clockText, clockTime, lengthText, pushWords, speedText, story, zoneCall } from '../src/story.js';
+
+test('readouts give both unit systems', () => {
+  assert.equal(speedText(95), '95 mph (153 km/h)');
+  assert.equal(lengthText(0.508), '51 cm (20 in)');
+  assert.equal(lengthText(-0.254), '25 cm (10 in)');
+});
+
+test('clock positions read like a clock and name the push', () => {
+  assert.equal(clockTime(12), '12:00');
+  assert.equal(clockTime(0), '12:00');
+  assert.equal(clockTime(1.5), '1:30');
+  assert.equal(clockTime(9.25), '9:15');
+  assert.equal(clockText(12), '12:00, straight up: backspin');
+  assert.equal(clockText(6), '6:00, straight down: topspin');
+  assert.equal(pushWords(3), "to the catcher's right");
+  assert.equal(pushWords(1.5), "up and to the catcher's right");
+  assert.equal(pushWords(7), "down and to the catcher's left");
+  assert.equal(pushWords(10.5), "up and to the catcher's left");
+});
+
+test('the zone call counts a ball that clips the edge as a strike', () => {
+  const r = 0.0366;
+  assert.equal(zoneCall([0, 0, FIELD.target]), 'a strike');
+  assert.equal(zoneCall([0, FIELD.plateWidth / 2 + r - 0.001, FIELD.target]), 'a strike');
+  assert.equal(zoneCall([0, FIELD.plateWidth / 2 + r + 0.001, FIELD.target]), "a ball, wide to the catcher's right");
+  assert.equal(zoneCall([0, -0.5, 1.5]), "a ball, high and wide to the catcher's left");
+  assert.equal(zoneCall([0, 0, 0.2]), 'a ball, low');
+});
+
+test('a backspinning fastball is held up but does not rise', () => {
+  const s = { mph: 95, rpm: 2300, clock: 12, efficiency: 0.9 };
+  const text = story(s, pitch(s));
+  assert.match(text, /^Thrown at 95 mph \(153 km\/h\), the ball reaches the plate in 0\.42 s at \d+ mph, a ball, high\./);
+  assert.match(text, /crosses \d+ cm \(\d+ in\) higher than the same throw without spin/);
+  assert.match(text, /It does not rise/);
+});
+
+test('a curveball crosses lower, and a sideways spin names the side', () => {
+  const curve = { mph: 79, rpm: 2500, clock: 6, efficiency: 0.7 };
+  assert.match(story(curve, pitch(curve)), /crosses \d+ cm \(\d+ in\) lower/);
+  const slider = { mph: 85, rpm: 2400, clock: 9, efficiency: 0.4 };
+  assert.match(story(slider, pitch(slider)), /further to the catcher's left/);
+});
+
+test('no spin and pure gyro spin each say why the ball goes where it was aimed', () => {
+  const none = { mph: 85, rpm: 0, clock: 12, efficiency: 1 };
+  assert.match(story(none, pitch(none)), /a strike\. With no spin, only gravity and drag act on it/);
+  const gyro = { mph: 85, rpm: 2400, clock: 12, efficiency: 0 };
+  const text = story(gyro, pitch(gyro));
+  assert.match(text, /\d cm \(1 in\) further to the catcher's (left|right)/);
+  assert.match(text, /starts as gyro spin about the flight path, which pushes nowhere/);
+  const weak = { mph: 85, rpm: 20, clock: 12, efficiency: 1 };
+  assert.match(story(weak, pitch(weak)), /spins at 20 rpm, but it is not enough to push the ball more than a centimetre/);
+});
+
+test('a ball that dives into the dirt says how far short it landed', () => {
+  const s = { mph: 55, rpm: 3500, clock: 6, efficiency: 1 };
+  assert.match(story(s, pitch(s)), /dives into the ground \d+\.\d m short of the plate/);
+});
