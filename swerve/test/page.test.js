@@ -16,6 +16,7 @@ function element(attrs = {}) {
     style: {},
     dataset: attrs.dataset || {},
     drawn: [],
+    arcs: [],
     addEventListener(type, fn) {
       (listeners[type] ||= []).push(fn);
     },
@@ -28,8 +29,9 @@ function element(attrs = {}) {
     getContext() {
       return new Proxy({ canvas: el }, {
         get: (target, key) => {
-          if (key === 'clearRect') return () => { el.drawn = []; };
+          if (key === 'clearRect') return () => { el.drawn = []; el.arcs = []; };
           if (key === 'fillText') return (s) => { el.drawn.push(s); };
+          if (key === 'arc') return (x, y) => { el.arcs.push([x, y]); };
           return key in target ? target[key] : () => {};
         },
         set: (target, key, value) => {
@@ -97,6 +99,8 @@ const set = (id, value) => {
   byId[id].dispatch('input');
 };
 const arrived = () => byId.catcher.drawn.some((s) => s.startsWith('moved'));
+// The last dot drawn on the side view is the ball.
+const ball = () => byId.side.arcs.at(-1);
 const replay = (value) => {
   byId.slow.value = String(value);
   byId.slow.dispatch('change');
@@ -136,14 +140,18 @@ test('the page opens on a four-seam fastball replayed at a tenth of the speed', 
   assert.ok(byId.gap.drawn.includes('18 cm (7.2 in)'));
 });
 
-test('the finished pitch holds, then is thrown again', () => {
+test('the finished pitch holds for 1.5 s, then is thrown again', () => {
   replay(1);
   press('Four-seam');
-  play(0.6);
-  assert.ok(arrived());
-  play(1.0);
-  assert.ok(arrived(), 'still holding 1.2 s after arriving');
-  play(0.4);
+  let frames = 0;
+  while (!arrived() && frames < 120) {
+    play(1 / 60);
+    frames++;
+  }
+  assert.ok(arrived() && frames < 40, `arrived after ${frames} frames`);
+  play(1.4);
+  assert.ok(arrived(), 'still holding 1.4 s after arriving');
+  play(0.15);
   assert.ok(!arrived(), 'thrown again once 1.5 s have passed');
   replay(10);
 });
@@ -161,23 +169,34 @@ test('the replay keeps time at any refresh rate', () => {
   replay(10);
 });
 
-test('pausing freezes the replay, and a theme change still redraws it', () => {
+test('pausing freezes the replay where it is, and a theme change redraws it there', () => {
   press('Four-seam');
   play(1);
   byId.pause.click();
   assert.equal(byId.pause.textContent, 'Play');
+  const held = ball();
   play(5);
   assert.ok(!arrived(), 'no time passes while paused');
+  assert.deepEqual(ball(), held);
   byId.catcher.drawn = [];
+  byId.side.arcs = [];
   themeListener();
   assert.ok(byId.catcher.drawn.includes('release'), 'redrawn');
+  assert.deepEqual(ball(), held, 'redrawn in the same place');
   byId.pause.click();
   assert.equal(byId.pause.textContent, 'Pause');
-  play(4);
+  play(0.2);
+  assert.ok(ball()[0] > held[0], 'resumes from where it stopped, not from the release');
+  play(3);
   assert.ok(arrived());
 });
 
 test('a pitch button sets every slider and throws it from the start', () => {
+  for (const b of pitches) {
+    b.click();
+    for (const key of ['mph', 'rpm', 'clock', 'efficiency']) assert.equal(byId[key].value, b.dataset[key], `${b.label} ${key}`);
+    assert.equal(text('rpm-value').split(' ')[0], b.dataset.rpm, b.label);
+  }
   press('Curveball');
   assert.equal(byId.clock.value, '6');
   assert.equal(text('clock-value'), '6:00, straight down: topspin');
