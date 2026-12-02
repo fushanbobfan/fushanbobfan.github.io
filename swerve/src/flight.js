@@ -108,5 +108,7 @@ export function pitch({ mph, rpm, clock, efficiency }, ball = BASEBALL, field = 
     drop: lineHeight - at.p[2],
     ghostDrop: lineHeight - ghost.end.p[2],
     lineHeight,
+    // Whether the ball ever gains height on its way to the plate.
+    climbs: real.samples.some((s) => s.v[2] > 0),
   };
 }

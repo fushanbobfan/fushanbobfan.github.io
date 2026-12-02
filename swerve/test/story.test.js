@@ -30,6 +30,11 @@ test('the zone call counts a ball that clips the edge as a strike', () => {
   assert.equal(zoneCall([0, FIELD.plateWidth / 2 + r + 0.001, FIELD.target]), "a ball, wide to the catcher's right");
   assert.equal(zoneCall([0, -0.5, 1.5]), "a ball, high and wide to the catcher's left");
   assert.equal(zoneCall([0, 0, 0.2]), 'a ball, low');
+  // Near a corner the ball must reach the corner itself, not just each edge's line.
+  const w = FIELD.plateWidth / 2;
+  const top = FIELD.zoneTop;
+  assert.equal(zoneCall([0, w + 0.03, top + 0.03]), "a ball, high and wide to the catcher's right");
+  assert.equal(zoneCall([0, w + 0.02, top + 0.02]), 'a strike');
 });
 
 test('a backspinning fastball is held up but does not rise', () => {
@@ -37,7 +42,11 @@ test('a backspinning fastball is held up but does not rise', () => {
   const text = story(s, pitch(s));
   assert.match(text, /^Thrown at 95 mph \(153 km\/h\), the ball reaches the plate in 0\.40 s at \d+ mph, a ball, high\./);
   assert.match(text, /crosses \d+ cm \(\d+ in\) higher than the same throw without spin/);
-  assert.match(text, /It does not rise/);
+  assert.match(text, /It does not rise: it loses height all the way to the plate/);
+  const floater = { mph: 50, rpm: 3500, clock: 12, efficiency: 1 };
+  const slow = story(floater, pitch(floater));
+  assert.doesNotMatch(slow, /does not rise/);
+  assert.match(slow, /below the line it was thrown along|above the line it was thrown along/);
 });
 
 test('a curveball crosses lower, and a sideways spin names the side', () => {

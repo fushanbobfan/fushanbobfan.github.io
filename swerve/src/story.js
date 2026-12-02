@@ -37,10 +37,13 @@ export function clockText(clock) {
 // touches the zone, the way an umpire calls it.
 export function zoneCall(p, field = FIELD, r = BASEBALL.radius) {
   const [, y, z] = p;
-  const wide = Math.abs(y) > field.plateWidth / 2 + r;
-  const high = z > field.zoneTop + r;
-  const low = z < field.zoneBottom - r;
-  if (!wide && !high && !low) return 'a strike';
+  // How far the centre is outside the zone's rectangle, sideways and up or down.
+  const dy = Math.max(0, Math.abs(y) - field.plateWidth / 2);
+  const dz = Math.max(0, field.zoneBottom - z, z - field.zoneTop);
+  if (Math.hypot(dy, dz) <= r) return 'a strike';
+  const wide = dy > 0;
+  const high = z > field.zoneTop;
+  const low = z < field.zoneBottom;
   const parts = [];
   if (high) parts.push('high');
   if (low) parts.push('low');
@@ -78,9 +81,14 @@ export function story(settings, result) {
     second += ' All of the spin starts as gyro spin about the flight path, which pushes nowhere, but the spin keeps pointing the same way while gravity bends the path down, so by the plate a little of it pushes sideways.';
   }
   if (result.up > 0.01) {
-    second += result.drop > 0
-      ? ` It does not rise. It still falls ${lengthText(result.drop)} below the line it was thrown along; the spin only keeps it from falling the ${lengthText(result.ghostDrop)} it would without spin.`
-      : ` It ends ${lengthText(result.drop)} above the line it was thrown along: at this speed and spin the push upwards beats gravity.`;
+    const below = `It still ends ${lengthText(result.drop)} below the line it was thrown along; the spin only keeps it from falling the ${lengthText(result.ghostDrop)} it would without spin.`;
+    if (result.drop <= 0) {
+      second += ` It ends ${lengthText(result.drop)} above the line it was thrown along: at this speed and spin the push upwards beats gravity.`;
+    } else if (!result.climbs) {
+      second += ` It does not rise: it loses height all the way to the plate. ${below}`;
+    } else {
+      second += ` ${below}`;
+    }
   }
   return `${first} ${second}`;
 }

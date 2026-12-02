@@ -53,9 +53,16 @@ test('backspin holds a fastball up but it still falls: it never rises', () => {
   assert.ok(p.up > 0.35 && p.up < 0.6, String(p.up));
   assert.ok(p.drop > 0, 'still below its launch line');
   assert.ok(p.drop < p.ghostDrop);
+  assert.equal(p.climbs, false, 'loses height the whole way');
   // The tenth of the spin that is gyro spin stays fixed in space while the
   // path bends down, so it ends up pushing a little sideways: under a centimetre.
   assert.ok(Math.abs(p.right) < 0.01, String(p.right));
+});
+
+test('a slow pitch with heavy backspin does gain height', () => {
+  const p = pitch({ mph: 50, rpm: 3500, clock: 12, efficiency: 1 });
+  assert.equal(p.climbs, true);
+  assert.ok(Math.max(...p.real.samples.map((s) => s.p[2])) > FIELD.releaseHeight);
 });
 
 test('the break grows with spin and with the share of it that pushes', () => {

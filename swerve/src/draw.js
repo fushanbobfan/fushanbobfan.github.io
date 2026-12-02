@@ -40,11 +40,20 @@ function path(ctx, points, project) {
 }
 
 // Perspective from the catcher's eye, looking back at the pitcher.
-export function catcherProjection(w, h, field = FIELD) {
-  const f = 0.6 * w;
+// `keep` lists points that must stay inside the picture; the view widens
+// (a shorter focal length) until they do.
+export function catcherProjection(w, h, field = FIELD, keep = []) {
   const eyeX = field.plateDistance + EYE.back;
   const cx = w / 2;
   const cy = h * 0.42;
+  const margin = 16;
+  let f = 0.6 * w;
+  for (const p of keep) {
+    const d = Math.max(0.2, eyeX - p[0]);
+    if (p[1] !== 0) f = Math.min(f, ((cx - margin) * d) / Math.abs(p[1]));
+    if (p[2] > EYE.height) f = Math.min(f, ((cy - margin) * d) / (p[2] - EYE.height));
+    if (p[2] < EYE.height) f = Math.min(f, ((h - cy - margin) * d) / (EYE.height - p[2]));
+  }
   return (p) => {
     const d = Math.max(0.2, eyeX - p[0]);
     return [cx + (f * p[1]) / d, cy - (f * (p[2] - EYE.height)) / d, f / d];
@@ -53,7 +62,7 @@ export function catcherProjection(w, h, field = FIELD) {
 
 export function drawCatcher(ctx, w, h, result, t, settings, colours) {
   ctx.clearRect(0, 0, w, h);
-  const project = catcherProjection(w, h);
+  const project = catcherProjection(w, h, FIELD, [...result.real.samples, ...result.ghost.samples].map((s) => s.p));
   const D = FIELD.plateDistance;
   // The ground at the plate and far away, and the plate itself.
   const horizon = project([-1e4, 0, 0])[1];
@@ -126,7 +135,7 @@ export function drawCatcher(ctx, w, h, result, t, settings, colours) {
       ctx.fillStyle = colours.ink;
       ctx.font = '13px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`moved ${lengthText(gap)}`, (gx + bx) / 2, Math.max(gy, by) + 24);
+      ctx.fillText(`moved ${lengthText(gap)}`, (gx + bx) / 2, Math.max(gy, by) + 32);
     }
   }
   drawDial(ctx, w - 46, 46, 30, settings, colours);
@@ -167,8 +176,19 @@ export const SIDE_PAD = { l: 40, r: 16, t: 14, b: 26 };
 
 // Height or sideways offset against distance from the release, with the
 // short axis stretched so a few tens of centimetres show.
-function drawProfile(ctx, w, h, result, t, colours, { axis, lo, hi, label, zone }) {
+export function profileRange(result, axis, lo, hi, pad) {
+  for (const s of [...result.real.samples, ...result.ghost.samples]) {
+    lo = Math.min(lo, s.p[axis] - pad);
+    hi = Math.max(hi, s.p[axis] + pad);
+  }
+  return [lo, hi];
+}
+
+function drawProfile(ctx, w, h, result, t, colours, { axis, lo: lo0, hi: hi0, label, zone }) {
   ctx.clearRect(0, 0, w, h);
+  const [lo, hi1] = profileRange(result, axis, lo0, hi0, 0.1);
+  // Keep the launch line in view on the height chart too.
+  const hi = axis === 2 ? Math.max(hi1, result.lineHeight + 0.1) : hi1;
   const D = FIELD.plateDistance;
   const X = linear(0, D, SIDE_PAD.l, w - SIDE_PAD.r);
   const Y = linear(lo, hi, h - SIDE_PAD.b, SIDE_PAD.t);
