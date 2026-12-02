@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>swerve · why a spinning ball curves</title>
+  <meta name="description" content="Throw a pitch with spin and the same pitch without, and see how far the Magnus force moved the ball by the time it reaches home plate.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>swerve</h1>
+    <p class="lede">A spinning ball drags a thin layer of air round with it. On the side
+      where the surface moves the same way as the air streaming past, the air clings on
+      and leaves the ball late; on the side where it moves against the stream, the air
+      breaks away early. The wake behind the ball is thrown to one
+      side, and the air pushes the ball the other way: the Magnus force. Here a pitcher
+      throws the same pitch twice, aimed at the middle of the strike zone, once with
+      spin and once without. Set the speed and the spin, and see how far the spin moved
+      the ball by the time it reaches the plate.</p>
+  </header>
+
+  <main>
+    <section class="controls" aria-label="The pitch">
+      <div class="field grow">
+        <label for="mph">Speed: <output id="mph-value" for="mph"></output></label>
+        <input id="mph" type="range" min="50" max="105" step="1" value="95">
+      </div>
+      <div class="field grow">
+        <label for="rpm">Spin: <output id="rpm-value" for="rpm"></output></label>
+        <input id="rpm" type="range" min="0" max="3500" step="50" value="2300">
+      </div>
+      <div class="field grow">
+        <label for="clock">The spin pushes the ball towards: <output id="clock-value" for="clock"></output></label>
+        <input id="clock" type="range" min="0" max="12" step="0.25" value="12">
+      </div>
+      <div class="field grow">
+        <label for="efficiency">Share of the spin that pushes (the rest is gyro spin about the flight path): <output id="efficiency-value" for="efficiency"></output></label>
+        <input id="efficiency" type="range" min="0" max="100" step="5" value="90">
+      </div>
+      <div class="field wide">
+        <span class="label" id="pitches-label">Throw a typical pitch</span>
+        <div class="row" role="group" aria-labelledby="pitches-label">
+          <button type="button" data-mph="95" data-rpm="2300" data-clock="12" data-efficiency="90">Four-seam fastball</button>
+          <button type="button" data-mph="79" data-rpm="2500" data-clock="6" data-efficiency="70">Curveball</button>
+          <button type="button" data-mph="85" data-rpm="2400" data-clock="9" data-efficiency="35">Slider</button>
+          <button type="button" data-mph="85" data-rpm="1750" data-clock="1.5" data-efficiency="90">Changeup</button>
+          <button type="button" data-mph="85" data-rpm="2400" data-clock="12" data-efficiency="0">Gyro spin only</button>
+          <button type="button" data-mph="85" data-rpm="0" data-clock="12" data-efficiency="90">No spin</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="slow">Replay</label>
+        <div class="row">
+          <select id="slow">
+            <option value="1">at full speed</option>
+            <option value="4">at quarter speed</option>
+            <option value="10" selected>at a tenth of the speed</option>
+          </select>
+          <button type="button" id="pause">Pause</button>
+        </div>
+      </div>
+    </section>
+
+    <p id="story" aria-live="polite"></p>
+
+    <div class="pair">
+      <figure>
+        <canvas id="catcher" width="380" height="380" role="img" aria-label="The pitch as the catcher sees it, with the same throw without spin"></canvas>
+        <figcaption>As the catcher sees it. <span class="key real"></span>the pitch,
+          <span class="key ghost"></span>the same throw without spin; the box is the strike zone.</figcaption>
+      </figure>
+      <div>
+        <figure>
+          <canvas id="side" width="640" height="210" role="img" aria-label="Height of the pitch against distance from the release"></canvas>
+          <figcaption>From the side. The dotted line is the line the ball was thrown along,
+            the thick bar the strike zone at the plate.</figcaption>
+        </figure>
+        <figure>
+          <canvas id="top" width="640" height="150" role="img" aria-label="Sideways drift of the pitch against distance from the release"></canvas>
+          <figcaption>From above, pitcher on the left; the thick bar is the width of the plate.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <h2>Why spin moves the ball</h2>
+    <p>Air in contact with the ball moves with its surface. On a ball with backspin the top
+      surface moves backwards, the same way the air streams past the ball, so the air over
+      the top is carried along and leaves the ball late, low behind it; the bottom surface
+      moves forwards, against the stream, and the air there breaks away early. The wake is thrown downwards,
+      and pushing air down pushes the ball up. Topspin throws the wake up and the ball
+      down; spin about a vertical axis pushes it sideways. How hard depends on how fast the
+      surface turns compared with how fast the ball flies.</p>
+    <p>Only spin across the flight path counts. Spin about the path itself, gyro spin,
+      turns the ball like a rifle bullet and throws the wake nowhere. That is why two
+      pitches with the same spin rate can move very differently: much of a slider's spin is
+      gyro spin.</p>
+    <p>A big-league fastball with backspin seems to rise, but the push from its spin is
+      smaller than its weight, so it never climbs. It falls less than a batter expects, and the batter, who has a fraction of a second to judge where it
+      will be, swings under it.</p>
+  </main>
+
+  <footer>
+    <p>The lift coefficient is the fit of G. S. Sawicki, M. Hubbard and W. J. Stronge,
+      “How to hit home runs: Optimum baseball bat swing parameters for maximum range
+      trajectories”, <i>Am. J. Phys.</i> 71 (2003): 1.5<i>S</i> below a spin parameter
+      <i>S</i> = <i>rω</i>/<i>v</i> of 0.1 and 0.09 + 0.6<i>S</i> above it. The drag
+      coefficient is held at 0.35, the spin does not slow down in flight, and the
+      seams' own effects, which make a knuckleball flutter, are left out.</p>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
