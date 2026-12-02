@@ -1,0 +1,21 @@
+{
+  "name": "swerve",
+  "version": "0.1.0",
+  "description": "Why a spinning ball curves: the Magnus force on a pitched baseball, against the same throw without spin.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "serve": "node scripts/serve.js"
+  },
+  "keywords": [
+    "magnus effect",
+    "baseball",
+    "aerodynamics",
+    "trajectory",
+    "simulation",
+    "education"
+  ],
+  "license": "MIT",
+  "author": "Jiayi Fan",
+  "private": false
+}
