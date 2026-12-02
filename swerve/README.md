@@ -9,7 +9,9 @@ moved the ball by the time it reaches home plate.
 **Live demo:** https://fushanbobfan.github.io/swerve/
 
 No build step and no dependencies. The flight and the wording are plain ES
-modules covered by a Node test suite; only `src/main.js` touches the page.
+modules covered by a Node test suite; only `src/main.js` touches the page, and
+the tests run it too against a stand-in for the DOM, driving the replay frame
+by frame at different refresh rates.
 
 ## Quick start
 
