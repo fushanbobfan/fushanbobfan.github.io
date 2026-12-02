@@ -1,6 +1,7 @@
 import { pitch } from './flight.js';
-import { clockText, speedText, story } from './story.js';
-import { drawCatcher, drawSide, drawTop } from './draw.js';
+import { lateShare } from './late.js';
+import { clockText, lateText, speedText, story } from './story.js';
+import { drawCatcher, drawGap, drawSide, drawTop } from './draw.js';
 
 const $ = (id) => document.getElementById(id);
 const HOLD = 1.5; // wall-clock seconds the finished pitch stays on screen before it is thrown again
@@ -8,10 +9,11 @@ const HOLD = 1.5; // wall-clock seconds the finished pitch stays on screen befor
 const sliders = { mph: $('mph'), rpm: $('rpm'), clock: $('clock'), efficiency: $('efficiency') };
 const slow = $('slow');
 const pauseButton = $('pause');
-const canvases = { catcher: $('catcher'), side: $('side'), top: $('top') };
+const canvases = { catcher: $('catcher'), side: $('side'), top: $('top'), gap: $('gap') };
 
 let settings = null;
 let result = null;
+let late = null;
 let t = 0; // flight time shown, in seconds
 let held = 0; // wall-clock seconds the finished pitch has been shown
 let running = true;
@@ -41,20 +43,23 @@ function describe() {
   $('clock-value').textContent = clockText(settings.clock);
   $('efficiency-value').textContent = `${Math.round(settings.efficiency * 100)}%`;
   $('story').textContent = story(settings, result);
+  $('late').textContent = lateText(result, late);
 }
 
 function draw() {
   const c = colours();
-  const { catcher, side, top } = canvases;
+  const { catcher, side, top, gap } = canvases;
   drawCatcher(catcher.getContext('2d'), catcher.width, catcher.height, result, t, settings, c);
   drawSide(side.getContext('2d'), side.width, side.height, result, t, c);
   drawTop(top.getContext('2d'), top.width, top.height, result, t, c);
+  drawGap(gap.getContext('2d'), gap.width, gap.height, late, t, c);
 }
 
 // Recompute the pitch from the controls and throw it from the start.
 function rethrow() {
   settings = read();
   result = pitch(settings);
+  late = lateShare(result);
   t = 0;
   held = 0;
   last = null;

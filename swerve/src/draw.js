@@ -4,6 +4,7 @@
 import { BASEBALL } from './ball.js';
 import { FIELD } from './flight.js';
 import { lengthText } from './story.js';
+import { SWING, curveAt } from './late.js';
 
 export const EYE = { back: 1.2, height: 0.85 }; // the catcher's eye, behind the front of the plate
 
@@ -255,4 +256,64 @@ export function drawTop(ctx, w, h, result, t, colours) {
   drawProfile(ctx, w, h, result, t, colours, {
     axis: 1, lo: -0.6, hi: 0.6, label: "towards the catcher's right (m)", zone: [-FIELD.plateWidth / 2, FIELD.plateWidth / 2],
   });
+}
+
+export const GAP_PAD = { l: 48, r: 16, t: 16, b: 30 };
+
+// The gap between the two balls against time since the release, with the
+// last swing-length of the flight shaded.
+export function drawGap(ctx, w, h, late, t, colours) {
+  ctx.clearRect(0, 0, w, h);
+  const curve = late.curve;
+  const T = curve.at(-1).t;
+  const top = Math.max(0.05, late.total * 1.15) * 100;
+  const X = linear(0, T, GAP_PAD.l, w - GAP_PAD.r);
+  const Y = linear(0, top, h - GAP_PAD.b, GAP_PAD.t);
+  ctx.fillStyle = colours.band;
+  ctx.fillRect(X(late.start), GAP_PAD.t, X(T) - X(late.start), h - GAP_PAD.t - GAP_PAD.b);
+  ctx.font = '11px sans-serif';
+  ctx.strokeStyle = colours.rule;
+  ctx.fillStyle = colours.muted;
+  ctx.lineWidth = 1;
+  ctx.textAlign = 'center';
+  for (let s = 0; s <= T + 1e-9; s += 0.05) {
+    ctx.beginPath();
+    ctx.moveTo(X(s), h - GAP_PAD.b);
+    ctx.lineTo(X(s), h - GAP_PAD.b + 4);
+    ctx.stroke();
+    ctx.fillText(`${s.toFixed(2)} s`, X(s), h - 10);
+  }
+  const step = top > 60 ? 20 : top > 24 ? 10 : 5;
+  ctx.textAlign = 'right';
+  for (let cm = 0; cm <= top; cm += step) {
+    ctx.beginPath();
+    ctx.moveTo(GAP_PAD.l - 4, Y(cm));
+    ctx.lineTo(w - GAP_PAD.r, Y(cm));
+    ctx.stroke();
+    ctx.fillText(`${cm} cm`, GAP_PAD.l - 6, Y(cm) + 4);
+  }
+  ctx.textAlign = 'center';
+  ctx.fillStyle = colours.ink;
+  ctx.fillText(`last ${SWING} s: the swing`, (X(late.start) + X(T)) / 2, GAP_PAD.t + 12);
+
+  ctx.strokeStyle = colours.accent;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  curve.filter((c) => c.t <= t).forEach((c, i) => {
+    if (i === 0) ctx.moveTo(X(c.t), Y(c.gap * 100));
+    else ctx.lineTo(X(c.t), Y(c.gap * 100));
+  });
+  ctx.stroke();
+  const now = Math.min(t, T);
+  ctx.fillStyle = colours.ink;
+  ctx.beginPath();
+  ctx.arc(X(now), Y(curveAt(curve, now, 'gap') * 100), 4, 0, 2 * Math.PI);
+  ctx.fill();
+  if (late.total < 0.01) {
+    ctx.textAlign = 'center';
+    ctx.fillText('the two balls fly together: the spin opens no gap', (GAP_PAD.l + w - GAP_PAD.r) / 2, h / 2);
+  } else if (t >= late.start) {
+    ctx.textAlign = 'right';
+    ctx.fillText(lengthText(late.before), X(late.start) - 6, Y(late.before * 100) - 6);
+  }
 }
