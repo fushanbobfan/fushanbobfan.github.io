@@ -23,7 +23,7 @@ test('the gap starts at zero, only grows, and ends at the break measured at the 
   assert.ok(close(curve.at(-1).gap, Math.hypot(fastball.up, fastball.right), 1e-9));
 });
 
-test('the gap grows roughly with the square of the time', () => {
+test('on a fastball the gap grows roughly with the square of the time', () => {
   const curve = gapCurve(fastball);
   const T = curve.at(-1).t;
   const ratio = curveAt(curve, T / 2, 'gap') / curve.at(-1).gap;
@@ -49,4 +49,11 @@ test('a window longer than the flight covers the whole break', () => {
   const late = lateShare(fastball, 5);
   assert.equal(late.start, 0);
   assert.ok(close(late.share, 1, 1e-12));
+});
+
+test('on a pitch of gyro spin alone the gap opens later than a steady push would', () => {
+  const gyro = pitch({ mph: 85, rpm: 2400, clock: 12, efficiency: 0 });
+  const curve = gapCurve(gyro);
+  const ratio = curveAt(curve, curve.at(-1).t / 2, 'gap') / curve.at(-1).gap;
+  assert.ok(ratio < 0.2, String(ratio));
 });

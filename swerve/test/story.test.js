@@ -84,4 +84,12 @@ test('the late-break line gives the share, the distance left and both gaps', () 
   assert.equal(lateText(none, lateShare(none)), '');
   const dirt = pitch({ mph: 55, rpm: 3500, clock: 6, efficiency: 1 });
   assert.equal(lateText(dirt, lateShare(dirt)), '', 'nothing to swing at once the ball is in the dirt');
+  // Mostly gyro spin, slowly thrown: the push fades as the path bends, and
+  // the gap narrows a little at the end.
+  const fading = pitch({ mph: 50, rpm: 2400, clock: 9, efficiency: 0.15 });
+  const late = lateShare(fading);
+  assert.ok(late.share < 0, String(late.share));
+  const words = lateText(fading, late);
+  assert.match(words, /the gap no longer grows: it opened earlier/);
+  assert.doesNotMatch(words, /-\d+%/);
 });

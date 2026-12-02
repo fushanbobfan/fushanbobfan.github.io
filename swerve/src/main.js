@@ -52,7 +52,7 @@ function draw() {
   drawCatcher(catcher.getContext('2d'), catcher.width, catcher.height, result, t, settings, c);
   drawSide(side.getContext('2d'), side.width, side.height, result, t, c);
   drawTop(top.getContext('2d'), top.width, top.height, result, t, c);
-  drawGap(gap.getContext('2d'), gap.width, gap.height, late, t, c);
+  drawGap(gap.getContext('2d'), gap.width, gap.height, late, t, c, result.reached);
 }
 
 // Recompute the pitch from the controls and throw it from the start.

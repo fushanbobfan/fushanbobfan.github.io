@@ -64,8 +64,11 @@ function moved(result) {
 // How much of the break opens while the batter is already swinging.
 export function lateText(result, late) {
   if (!result.reached || late.total < 0.01) return '';
+  const lead = `In the last ${SWING} s, about as long as a big-league swing takes, the ball covers its last ${late.distanceLeft.toFixed(1)} m`;
+  const gaps = `When the batter has to start the swing, the two balls are ${lengthText(late.before)} apart; at the plate, ${lengthText(late.total)}.`;
   const pct = Math.round(late.share * 100);
-  return `In the last ${SWING} s, about as long as a big-league swing takes, the ball covers its last ${late.distanceLeft.toFixed(1)} m and ${pct}% of the gap opens. When the batter has to start the swing, the two balls are ${lengthText(late.before)} apart; at the plate, ${lengthText(late.total)}.`;
+  if (pct <= 0) return `${lead}, and the gap no longer grows: it opened earlier. ${gaps}`;
+  return `${lead} and ${pct}% of the gap opens. ${gaps}`;
 }
 
 export function story(settings, result) {

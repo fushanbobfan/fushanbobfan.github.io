@@ -262,15 +262,18 @@ export const GAP_PAD = { l: 48, r: 16, t: 16, b: 30 };
 
 // The gap between the two balls against time since the release, with the
 // last swing-length of the flight shaded.
-export function drawGap(ctx, w, h, late, t, colours) {
+export function drawGap(ctx, w, h, late, t, colours, reached = true) {
   ctx.clearRect(0, 0, w, h);
   const curve = late.curve;
   const T = curve.at(-1).t;
   const top = Math.max(0.05, late.total * 1.15) * 100;
   const X = linear(0, T, GAP_PAD.l, w - GAP_PAD.r);
   const Y = linear(0, top, h - GAP_PAD.b, GAP_PAD.t);
-  ctx.fillStyle = colours.band;
-  ctx.fillRect(X(late.start), GAP_PAD.t, X(T) - X(late.start), h - GAP_PAD.t - GAP_PAD.b);
+  // A pitch that lands short leaves nothing to swing at.
+  if (reached) {
+    ctx.fillStyle = colours.band;
+    ctx.fillRect(X(late.start), GAP_PAD.t, X(T) - X(late.start), h - GAP_PAD.t - GAP_PAD.b);
+  }
   ctx.font = '11px sans-serif';
   ctx.strokeStyle = colours.rule;
   ctx.fillStyle = colours.muted;
@@ -294,7 +297,8 @@ export function drawGap(ctx, w, h, late, t, colours) {
   }
   ctx.textAlign = 'center';
   ctx.fillStyle = colours.ink;
-  ctx.fillText(`last ${SWING} s: the swing`, (X(late.start) + X(T)) / 2, GAP_PAD.t + 12);
+  if (reached) ctx.fillText(`last ${SWING} s: the swing`, (X(late.start) + X(T)) / 2, GAP_PAD.t + 12);
+  else ctx.fillText('the ball lands short of the plate', (GAP_PAD.l + w - GAP_PAD.r) / 2, GAP_PAD.t + 12);
 
   ctx.strokeStyle = colours.accent;
   ctx.lineWidth = 2.5;
@@ -312,7 +316,7 @@ export function drawGap(ctx, w, h, late, t, colours) {
   if (late.total < 0.01) {
     ctx.textAlign = 'center';
     ctx.fillText('the two balls fly together: the spin opens no gap', (GAP_PAD.l + w - GAP_PAD.r) / 2, h / 2);
-  } else if (t >= late.start) {
+  } else if (reached && t >= late.start) {
     ctx.textAlign = 'right';
     ctx.fillText(lengthText(late.before), X(late.start) - 6, Y(late.before * 100) - 6);
   }
