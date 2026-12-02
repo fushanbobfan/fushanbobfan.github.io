@@ -7,6 +7,7 @@ test('readouts give both unit systems', () => {
   assert.equal(speedText(95), '95 mph (153 km/h)');
   assert.equal(lengthText(0.508), '51 cm (20 in)');
   assert.equal(lengthText(-0.254), '25 cm (10 in)');
+  assert.equal(lengthText(0.01), '1 cm (0.4 in)');
 });
 
 test('clock positions read like a clock and name the push', () => {
@@ -51,7 +52,7 @@ test('no spin and pure gyro spin each say why the ball goes where it was aimed',
   assert.match(story(none, pitch(none)), /a strike\. With no spin, only gravity and drag act on it/);
   const gyro = { mph: 85, rpm: 2400, clock: 12, efficiency: 0 };
   const text = story(gyro, pitch(gyro));
-  assert.match(text, /\d cm \(1 in\) further to the catcher's (left|right)/);
+  assert.match(text, /\d cm \(1\.\d in\) further to the catcher's (left|right)/);
   assert.match(text, /starts as gyro spin about the flight path, which pushes nowhere/);
   const weak = { mph: 85, rpm: 20, clock: 12, efficiency: 1 };
   assert.match(story(weak, pitch(weak)), /spins at 20 rpm, but it is not enough to push the ball more than a centimetre/);

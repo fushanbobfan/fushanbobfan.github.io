@@ -9,7 +9,8 @@ export function speedText(mph) {
 
 export function lengthText(m) {
   const cm = Math.abs(m) * 100;
-  return `${Math.round(cm)} cm (${Math.round(cm / 2.54)} in)`;
+  const inches = cm / 2.54;
+  return `${Math.round(cm)} cm (${inches < 9.95 ? inches.toFixed(1) : Math.round(inches)} in)`;
 }
 
 export function clockTime(clock) {
