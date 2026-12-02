@@ -2,6 +2,7 @@
 
 import { BASEBALL } from './ball.js';
 import { FIELD, MPH } from './flight.js';
+import { SWING } from './late.js';
 
 export function speedText(mph) {
   return `${Math.round(mph)} mph (${Math.round(mph * MPH * 3.6)} km/h)`;
@@ -58,6 +59,16 @@ function moved(result) {
     parts.push(`${lengthText(result.right)} further to the catcher's ${result.right > 0 ? 'right' : 'left'}`);
   }
   return parts;
+}
+
+// How much of the break opens while the batter is already swinging.
+export function lateText(result, late) {
+  if (!result.reached || late.total < 0.01) return '';
+  const lead = `In the last ${SWING} s, about as long as a big-league swing takes, the ball covers its last ${late.distanceLeft.toFixed(1)} m`;
+  const gaps = `When the batter has to start the swing, the two balls are ${lengthText(late.before)} apart; at the plate, ${lengthText(late.total)}.`;
+  const pct = Math.round(late.share * 100);
+  if (pct <= 0) return `${lead}, and the gap no longer grows: it opened earlier. ${gaps}`;
+  return `${lead} and ${pct}% of the gap opens. ${gaps}`;
 }
 
 export function story(settings, result) {

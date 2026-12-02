@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FIELD, pitch } from '../src/flight.js';
-import { clockText, clockTime, lengthText, pushWords, speedText, story, zoneCall } from '../src/story.js';
+import { lateShare } from '../src/late.js';
+import { clockText, clockTime, lateText, lengthText, pushWords, speedText, story, zoneCall } from '../src/story.js';
 
 test('readouts give both unit systems', () => {
   assert.equal(speedText(95), '95 mph (153 km/h)');
@@ -70,4 +71,25 @@ test('no spin and pure gyro spin each say why the ball goes where it was aimed',
 test('a ball that dives into the dirt says how far short it landed', () => {
   const s = { mph: 55, rpm: 3500, clock: 6, efficiency: 1 };
   assert.match(story(s, pitch(s)), /dives into the ground \d+\.\d m short of the plate/);
+});
+
+test('the late-break line gives the share, the distance left and both gaps', () => {
+  const s = { mph: 95, rpm: 2300, clock: 12, efficiency: 0.9 };
+  const p = pitch(s);
+  assert.equal(
+    lateText(p, lateShare(p)),
+    'In the last 0.15 s, about as long as a big-league swing takes, the ball covers its last 5.9 m and 60% of the gap opens. When the batter has to start the swing, the two balls are 18 cm (7.2 in) apart; at the plate, 46 cm (18 in).',
+  );
+  const none = pitch({ mph: 85, rpm: 0, clock: 12, efficiency: 1 });
+  assert.equal(lateText(none, lateShare(none)), '');
+  const dirt = pitch({ mph: 55, rpm: 3500, clock: 6, efficiency: 1 });
+  assert.equal(lateText(dirt, lateShare(dirt)), '', 'nothing to swing at once the ball is in the dirt');
+  // Mostly gyro spin, slowly thrown: the push fades as the path bends, and
+  // the gap narrows a little at the end.
+  const fading = pitch({ mph: 50, rpm: 2400, clock: 9, efficiency: 0.15 });
+  const late = lateShare(fading);
+  assert.ok(late.share < 0, String(late.share));
+  const words = lateText(fading, late);
+  assert.match(words, /the gap no longer grows: it opened earlier/);
+  assert.doesNotMatch(words, /-\d+%/);
 });

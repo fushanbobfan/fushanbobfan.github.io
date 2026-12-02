@@ -96,6 +96,8 @@ figcaption { color: var(--muted); font-size: 0.93rem; margin-top: 6px; }
   margin-bottom: 12px;
 }
 .pair figure + figure { margin-top: 14px; }
+.chart { max-width: 820px; }
+#late { min-height: 3.2em; }
 .check { display: inline-flex; gap: 6px; align-items: center; color: var(--ink); }
 .key { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin-right: 5px; border-top: 3px solid var(--accent); }
 .key.ghost { border-top: 3px dashed var(--muted); }
