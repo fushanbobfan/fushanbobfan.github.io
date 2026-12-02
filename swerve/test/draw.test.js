@@ -4,9 +4,9 @@ import { FIELD, pitch } from '../src/flight.js';
 import { EYE, catcherProjection, linear, positionAt } from '../src/draw.js';
 
 test('linear maps one interval onto another', () => {
-  const f = linear(0, 16.8, 40, 624);
+  const f = linear(0, 16, 40, 624);
   assert.equal(f(0), 40);
-  assert.equal(f(16.8), 624);
+  assert.equal(f(16), 624);
 });
 
 test('positionAt follows the flight and holds at either end', () => {

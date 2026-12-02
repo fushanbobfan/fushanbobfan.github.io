@@ -35,7 +35,7 @@ test('the zone call counts a ball that clips the edge as a strike', () => {
 test('a backspinning fastball is held up but does not rise', () => {
   const s = { mph: 95, rpm: 2300, clock: 12, efficiency: 0.9 };
   const text = story(s, pitch(s));
-  assert.match(text, /^Thrown at 95 mph \(153 km\/h\), the ball reaches the plate in 0\.42 s at \d+ mph, a ball, high\./);
+  assert.match(text, /^Thrown at 95 mph \(153 km\/h\), the ball reaches the plate in 0\.40 s at \d+ mph, a ball, high\./);
   assert.match(text, /crosses \d+ cm \(\d+ in\) higher than the same throw without spin/);
   assert.match(text, /It does not rise/);
 });

@@ -8,7 +8,7 @@ export const MPH = 0.44704; // m/s per mile per hour
 
 export const FIELD = {
   releaseHeight: 1.8, // m above the ground, a typical overhand release
-  plateDistance: 16.8, // m from the release point to the front of home plate
+  plateDistance: 16.0, // m from the release point to the front of home plate, 18.0 m from the rubber less about 2 m the hand reaches in front of it
   target: 0.75, // m, the middle of the strike zone
   zoneBottom: 0.46,
   zoneTop: 1.07,

@@ -43,7 +43,7 @@ test('a slower pitch has to be thrown upwards more and drops further', () => {
 test('a fastball takes about 0.4 s and loses about a tenth of its speed', () => {
   const p = pitch({ mph: 95, rpm: 2300, clock: 12, efficiency: 0.9 });
   assert.ok(p.reached);
-  assert.ok(close(p.time, 0.42, 0.02), String(p.time));
+  assert.ok(close(p.time, 0.40, 0.02), String(p.time));
   const lost = 1 - p.plateSpeed / (95 * MPH);
   assert.ok(lost > 0.07 && lost < 0.13, String(lost));
 });

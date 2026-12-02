@@ -42,7 +42,9 @@ Run the tests with `npm test` (Node 20 or later).
 ## The model
 
 - The ball is a baseball (145 g, radius 36.6 mm) released 1.8 m above the
-  ground and 16.8 m from the front of home plate.
+  ground and 16.0 m from the front of home plate (the front of the plate is
+  18.0 m from the pitching rubber, and the ball leaves the hand about 2 m in
+  front of the rubber).
 - Three forces act on it: gravity, drag ½ρAC<sub>D</sub>v² against the
   motion with C<sub>D</sub> = 0.35, and the Magnus force ½ρAC<sub>L</sub>v²
   along ω × v.
