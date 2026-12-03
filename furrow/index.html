@@ -62,6 +62,30 @@
         3°, where the waves cross the track square on, are left out.</figcaption>
     </figure>
 
+    <h2>Where 19.47° comes from</h2>
+    <p>Take a point P on the track that the boat passed a while ago. Every wave P sent out
+      that the boat left behind in step with itself has its crest on the dotted circle through
+      P and the boat, whatever its direction. Its energy has gone only half as far, so it
+      sits on the small circle, whose radius is a quarter of the distance from the boat to P
+      and whose centre is three quarters of the way back. Points the boat passed earlier have bigger
+      circles further back, all the same shape, and every one of them fits between the same
+      two lines from the boat. They touch the circles where the sine of their angle is
+      ¼ ÷ ¾ = ⅓.</p>
+    <section class="controls" aria-label="The wave sent from P">
+      <div class="field grow">
+        <label for="theta">Turn of the wave's crests from square across the track: <output id="theta-value" for="theta"></output></label>
+        <input id="theta" type="range" min="0" max="88" step="1" value="35">
+      </div>
+    </section>
+    <figure class="chart">
+      <canvas id="construction" width="820" height="440" role="img" aria-label="The circle construction: the crests and the energy of waves sent from points the boat passed, and the two lines from the boat that touch every energy circle"></canvas>
+      <figcaption>The boat, sailing left, and four points it passed, with their energy circles.
+        For the farthest, P, the dotted circle holds the crests of its waves; one wave is
+        followed, its crest marked by a short bar and its energy by the dot. Dashed, the two
+        lines at 19.47°; in colour, the line from the boat through the energy.</figcaption>
+    </figure>
+    <p id="construction-text" aria-live="polite"></p>
+
     <h2>Why the angle does not change</h2>
     <p>Every wave in the wake must keep pace with the boat, or it would slide out from
       under it and be replaced. The wave that lies square across the track has to run at

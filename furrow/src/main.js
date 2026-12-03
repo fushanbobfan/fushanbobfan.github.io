@@ -1,7 +1,7 @@
 import { fillRows, transverseWavelength, viewLength, waveSamples } from './wave.js';
 import { ridgeProfile } from './ridge.js';
-import { froudeText, lengthText, speedOf, speedText, story } from './story.js';
-import { drawOverlay, drawProfile, heightScale, shade } from './draw.js';
+import { constructionText, froudeText, lengthText, speedOf, speedText, story } from './story.js';
+import { drawConstruction, drawOverlay, drawProfile, heightScale, shade } from './draw.js';
 
 const $ = (id) => document.getElementById(id);
 const BUDGET = 12; // milliseconds of wave sums per animation frame
@@ -126,11 +126,26 @@ for (const button of document.querySelectorAll('[data-length]')) {
   });
 }
 
+const thetaInput = $('theta');
+const constructionCanvas = $('construction');
+
+function paintConstruction() {
+  const deg = Number(thetaInput.value);
+  const { seen } = drawConstruction(constructionCanvas.getContext('2d'), constructionCanvas.width,
+    constructionCanvas.height, (deg * Math.PI) / 180, colours());
+  $('theta-value').textContent = `${deg}°`;
+  $('construction-text').textContent = constructionText(deg, (seen * 180) / Math.PI);
+}
+
+thetaInput.addEventListener('input', paintConstruction);
+
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
   if (grid) {
     paintWater();
     paintLines();
   }
+  paintConstruction();
 });
 
 rebuild();
+paintConstruction();

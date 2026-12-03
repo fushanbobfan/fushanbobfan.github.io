@@ -46,3 +46,16 @@ export function story(settings, brightest) {
   }
   return `${lead}, but the tallest waves now lie only ${round(brightest, 1)}° out, so seen from the air the wake looks narrower than that.`;
 }
+
+// One sentence on the wave followed in the circle construction.
+export function constructionText(thetaDeg, seenDeg) {
+  const theta = (thetaDeg * Math.PI) / 180;
+  const share = Math.cos(theta);
+  const start = thetaDeg === 0
+    ? "Square across the track, the wave runs at the boat's own speed and its crest has kept up with the boat"
+    : `Turned by ${round(thetaDeg)}°, the wave runs at ${round(share, 2)} of the boat's speed`;
+  const edge = Math.abs(seenDeg - KELVIN_DEG) < 0.05
+    ? ', on the edge of the wedge: waves turned about 35° are the ones whose energy gets furthest out.'
+    : '.';
+  return `${start}. Its energy, at half that speed, is seen from the boat ${round(seenDeg, 1)}° off the track${edge}`;
+}

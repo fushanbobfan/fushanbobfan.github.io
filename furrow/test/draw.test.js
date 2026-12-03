@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { drawOverlay, drawProfile, frame, heightScale, hex, shade } from '../src/draw.js';
+import { drawConstruction, drawOverlay, drawProfile, frame, heightScale, hex, shade } from '../src/draw.js';
+import { rayAngle } from '../src/wave.js';
 
 // A 2D context that records calls and accepts any property.
 function recorder() {
@@ -72,4 +73,43 @@ test('the profile marks its brightest angle', () => {
   const x = 44 + (18 / 30) * (820 - 44 - 14);
   assert.ok(Math.abs(dot[1] - x) < 1e-9);
   assert.equal(dot[2], 12); // the tallest point sits at the top of the plot
+});
+
+test('the construction puts the energy dot on the line it reports, at the ray angle', () => {
+  for (const deg of [0, 35, 70]) {
+    const theta = (deg * Math.PI) / 180;
+    const ctx = recorder();
+    const { seen, energy } = drawConstruction(ctx, 820, 440, theta, colours);
+    assert.ok(Math.abs(seen - rayAngle(theta)) < 1e-12);
+    // The energy dot is the arc of radius 5; it must sit on the line from the boat at angle seen.
+    const dot = ctx.calls.find((c) => c[0] === 'arc' && c[3] === 5);
+    const x0 = 60;
+    const y0 = 220;
+    assert.ok(Math.abs((y0 - dot[2]) - (dot[1] - x0) * Math.tan(seen)) < 1e-9);
+    assert.ok(dot[1] > x0 && energy[0] > 0);
+    // The coloured ray from the boat reaches the right edge at the angle seen.
+    assert.ok(ctx.calls.some((c) => c[0] === 'lineTo' && c[1] === 820 && Math.abs((y0 - c[2]) - (820 - x0) * Math.tan(seen)) < 1e-9));
+  }
+});
+
+test('the construction draws the four energy circles and both Kelvin lines', () => {
+  const ctx = recorder();
+  drawConstruction(ctx, 820, 440, 0.6, colours);
+  const d = Math.min(820 - 120, 2 * (220 - 34)) * 0.95;
+  const circles = ctx.calls.filter((c) => c[0] === 'arc' && c[3] > 5);
+  const has = (cx, r) => circles.some((c) => Math.abs(c[1] - cx) < 1e-9 && Math.abs(c[2] - 220) < 1e-9 && Math.abs(c[3] - r) < 1e-9);
+  for (const f of [0.25, 0.5, 0.75, 1]) assert.ok(has(60 + 0.75 * f * d, 0.25 * f * d), `energy circle for ${f}`);
+  assert.ok(has(60 + 0.5 * d, 0.5 * d), 'the crest circle');
+  const ends = ctx.calls.filter((c) => c[0] === 'lineTo' && c[1] === 820).map((c) => c[2]);
+  const off = (820 - 60) * Math.tan(Math.asin(1 / 3));
+  for (const y of [220 - off, 220 + off]) assert.ok(ends.some((e) => Math.abs(e - y) < 1e-6));
+});
+
+test('the crest label stays on the canvas for every slider value', () => {
+  for (let deg = 0; deg <= 88; deg += 1) {
+    const ctx = recorder();
+    drawConstruction(ctx, 820, 440, (deg * Math.PI) / 180, colours);
+    const label = ctx.calls.find((c) => c[0] === 'fillText' && c[1] === 'crest');
+    assert.ok(label[2] >= 20 && label[2] <= 800 && label[3] >= 8 && label[3] <= 432, `at ${deg} degrees the label is at ${label[2]}, ${label[3]}`);
+  }
 });
