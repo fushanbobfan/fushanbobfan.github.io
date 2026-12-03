@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { KELVIN_DEG, metres, speedOf, speedText, story } from '../src/story.js';
+import { KELVIN_DEG, constructionText, metres, speedOf, speedText, story } from '../src/story.js';
 import { G } from '../src/wave.js';
 
 test('the speed comes from the length and the Froude number', () => {
@@ -35,4 +35,15 @@ test('a fast boat looks narrower than the wedge', () => {
 
 test('the Kelvin angle in degrees', () => {
   assert.ok(Math.abs(KELVIN_DEG - 19.4712) < 1e-4);
+});
+
+test('the followed wave is described, and flagged only right at the edge', () => {
+  assert.match(constructionText(0, 0), /boat's own speed/);
+  const edge = constructionText(35, 19.47);
+  assert.match(edge, /0\.82 of the boat's speed/);
+  assert.match(edge, /on the edge of the wedge/);
+  const inside = constructionText(60, 15.2);
+  assert.match(inside, /0\.5 of the boat's speed/);
+  assert.match(inside, /15\.2° off the track\.$/);
+  assert.doesNotMatch(constructionText(40, 19.3), /edge/);
 });
