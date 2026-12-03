@@ -1,4 +1,5 @@
 import { KELVIN_DEG, metres } from './story.js';
+import { wavePoints } from './construction.js';
 
 // '#rrggbb' to [r, g, b].
 export function hex(colour) {
@@ -150,4 +151,108 @@ export function drawProfile(ctx, W, H, profile, c) {
   ctx.beginPath();
   ctx.arc(x(profile.brightest), y(profile.energy[b]), 4, 0, 2 * Math.PI);
   ctx.fill();
+}
+
+// The circle construction for points the boat passed at distances d/4, d/2,
+// 3d/4 and d behind it, with the wave sent from the farthest one at angle theta
+// worked out in full: its crest on the circle through the boat, its energy half
+// way along, and the line from the boat through the energy point.
+export function drawConstruction(ctx, W, H, theta, c) {
+  ctx.clearRect(0, 0, W, H);
+  const x0 = 60;
+  const y0 = H / 2;
+  const d = Math.min(W - 2 * x0, 2 * (H / 2 - 16)) * 0.95; // pixels from the boat to the farthest point
+  const X = (x) => x0 + x * d;
+  const Y = (y) => y0 - y * d; // y measured upwards on screen
+  const kelvin = (KELVIN_DEG * Math.PI) / 180;
+
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = c.rule;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(W, y0);
+  ctx.stroke();
+
+  ctx.strokeStyle = c.ink;
+  ctx.setLineDash([6, 6]);
+  for (const side of [1, -1]) {
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(W, y0 - side * (W - x0) * Math.tan(kelvin));
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  ctx.strokeStyle = c.muted;
+  ctx.fillStyle = c.muted;
+  for (const f of [0.25, 0.5, 0.75, 1]) {
+    ctx.beginPath();
+    ctx.arc(X(0.75 * f), y0, 0.25 * f * d, 0, 2 * Math.PI);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(X(f), y0, 3, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+
+  // The crest circle of the farthest point, through the boat.
+  ctx.setLineDash([2, 4]);
+  ctx.beginPath();
+  ctx.arc(X(0.5), y0, 0.5 * d, 0, 2 * Math.PI);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const { crest, energy } = wavePoints(1, theta);
+
+  // The crest itself: a short line square to the direction the wave runs.
+  ctx.strokeStyle = c.ink;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(X(1), Y(0));
+  ctx.lineTo(X(crest[0]), Y(crest[1]));
+  ctx.stroke();
+  const half = 0.06;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(X(crest[0] - half * Math.sin(theta)), Y(crest[1] - half * Math.cos(theta)));
+  ctx.lineTo(X(crest[0] + half * Math.sin(theta)), Y(crest[1] + half * Math.cos(theta)));
+  ctx.stroke();
+
+  // The line from the boat through the energy point.
+  ctx.strokeStyle = c.accent;
+  ctx.lineWidth = 1.5;
+  const seen = Math.atan2(energy[1], energy[0]);
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(W, y0 - (W - x0) * Math.tan(seen));
+  ctx.stroke();
+  ctx.fillStyle = c.accent;
+  ctx.beginPath();
+  ctx.arc(X(energy[0]), Y(energy[1]), 5, 0, 2 * Math.PI);
+  ctx.fill();
+
+  // The boat.
+  ctx.fillStyle = c.ink;
+  ctx.beginPath();
+  ctx.moveTo(x0 - 14, y0);
+  ctx.lineTo(x0 - 4, y0 - 5);
+  ctx.lineTo(x0 + 10, y0 - 4);
+  ctx.lineTo(x0 + 10, y0 + 4);
+  ctx.lineTo(x0 - 4, y0 + 5);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.font = '13px Georgia, serif';
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = c.ink;
+  ctx.fillText('boat', x0 - 16, y0 + 10);
+  ctx.fillText('P', X(1) + 6, y0 + 6);
+  // The crest's label sits a little beyond it, in the direction the wave runs.
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('crest', X(crest[0] - 0.1 * Math.cos(theta)), Y(crest[1] + 0.1 * Math.sin(theta)) - (theta < 0.2 ? 12 : 0));
+  ctx.textAlign = 'start';
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = c.accent;
+  ctx.fillText('energy', X(energy[0]) + 8, Y(energy[1]) + 4);
+  return { seen, crest, energy };
 }
