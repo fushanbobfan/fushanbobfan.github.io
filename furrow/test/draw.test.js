@@ -53,8 +53,10 @@ test('the overlay draws both edges, both arms, the hull and the scale bar', () =
   assert.equal(strokes, 5);
   assert.ok(ctx.calls.some((c) => c[0] === 'fillText' && c[1] === '30 m, crest to crest'));
   const ends = ctx.calls.filter((c) => c[0] === 'lineTo' && c[1] > 900).map((c) => c[2]);
-  const kelvinY = 384 + 960 * Math.tan((19.4712 * Math.PI) / 180);
-  assert.ok(ends.some((y) => Math.abs(y - kelvinY) < 0.5), 'an edge reaches the right side at the Kelvin angle');
+  const off = (deg) => 960 * Math.tan((deg * Math.PI) / 180);
+  for (const y of [384 + off(19.4712), 384 - off(19.4712), 384 + off(12), 384 - off(12)]) {
+    assert.ok(ends.some((e) => Math.abs(e - y) < 0.5), `a line should reach the right side at y = ${y}`);
+  }
 });
 
 test('without a brightest angle only the edges are drawn', () => {

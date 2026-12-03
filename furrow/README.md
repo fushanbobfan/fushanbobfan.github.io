@@ -32,11 +32,12 @@ Run the tests with `npm test` (Node 20 or later).
   and a jet ski.
 - **The wake in words**: the speed, the length of the waves square across the
   track, the edge of the wedge and where the waves stand tallest.
-- **The wake from above**, ten transverse wavelengths long, light for crests
+- **The wake from above**, ten transverse wavelengths long (closer up for fast
+  boats, so that waves as long as the hull still span six cells), light for crests
   and dark for troughs, with the Kelvin edge dashed and the brightest arms in
   colour. It fills in from the track outwards.
 - **A profile across the wake**: how much the water moves along each straight
-  line out from the boat, 8 to 12 wavelengths behind it.
+  line out from the boat, over the far part of the picture.
 
 ## The model
 
@@ -53,16 +54,17 @@ Run the tests with `npm test` (Node 20 or later).
   for every cell. Waves under four cells long are faded out so they blur
   rather than draw false patterns.
 - The brightest arms are the ray, between 3° and 30° off the track, along
-  which the mean square height from 8 to 12 transverse wavelengths behind the
-  boat is largest. Below a Froude number of about 0.5 the waves square across
+  which the mean square height over the far part of the picture, from 60% of
+  its length to its end, is largest, computed from the same faded waves as the
+  picture so the marked arms are the ones drawn. Below a Froude number of about 0.5 the waves square across
   the track outweigh everything else for so smooth a bump, so the page starts
   there.
 - Everything depends on the length and speed only through the Froude number:
   the same Froude number gives the same picture at a different scale.
 
-In this model the arms stay at about 18°, just inside the Kelvin angle, up to
-a Froude number of about 1.3, then close in roughly as 1/Fr: 11° at 1.5, 8° at
-2 and 5.5° at 3.
+In this model the arms stay between 16.5° and 18°, just inside the Kelvin
+angle, up to a Froude number of about 1.2, then close in roughly as 1/Fr: 12°
+at 1.5, 8.5° at 2 and 5.5° at 3.
 
 ## References
 
