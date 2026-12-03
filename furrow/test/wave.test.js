@@ -77,3 +77,12 @@ test('fillRows fills the grid and mirrors it about the track', () => {
   const y = view.width * (1.5 / view.rows - 0.5);
   close(grid[1 * view.cols + 2], heightAt(S, s, y), 1e-5);
 });
+
+test('waves too short for the picture are faded out and long ones are kept', () => {
+  const sharp = waveSamples(5, 10, 801);
+  const blurred = waveSamples(5, 10, 801, { pixel: 0.5 });
+  const mid = (sharp.t.length - 1) / 2; // t = 0, the transverse wave, 16 m long
+  close(blurred.w[mid] / sharp.w[mid], 1, 0.02); // 32 cells long
+  const edge = sharp.t.length - 2; // t near 2.5: waves 2.2 m long, 4.4 cells, keep exp(-(4/4.4)^2)
+  close(blurred.w[edge] / sharp.w[edge], Math.exp(-((4 / 4.4) ** 2)), 0.01);
+});

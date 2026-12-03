@@ -40,7 +40,11 @@ export const hullFilter = (k, L) => Math.exp(-(((k * L) / 4) ** 2));
 // falls off as exp(-(k L / 4)^2) with k = k0 (1 + t^2); the sum stops where it is
 // below 1e-4 of the transverse wave, but always reaches t = 2.5 so the Kelvin ray
 // (t = 1/sqrt 2) and the waves beyond it are in even for slow boats.
-export function waveSamples(U, L, count = 1200) {
+//
+// Given `pixel`, the size of one cell of a picture in metres, waves too short
+// for the picture to show are faded out, so they blur to still water instead of
+// drawing false patterns; a wave four cells long keeps 1/e of its weight.
+export function waveSamples(U, L, count = 1200, { pixel = 0 } = {}) {
   const k0 = G / (U * U);
   const cut = (4 * Math.sqrt(Math.log(1e4))) / (k0 * L); // 1 + t^2 at the cut-off
   const tMax = Math.max(2.5, Math.sqrt(Math.max(cut - 1, 0)));
@@ -50,6 +54,7 @@ export function waveSamples(U, L, count = 1200) {
   const k = new Float64Array(n);
   const w = new Float64Array(n);
   const base = hullFilter(k0, L);
+  const shortest = pixel > 0 ? Math.PI / (2 * pixel) : Infinity; // half the picture's Nyquist wavenumber
   for (let i = 0; i < n; i += 1) {
     const ti = -tMax + i * dt;
     const q = 1 + ti * ti;
@@ -57,7 +62,8 @@ export function waveSamples(U, L, count = 1200) {
     k[i] = k0 * Math.sqrt(q); // wavenumber times cos(theta), for the phase
     // A(theta) d(theta) with A = sec^4(theta) * filter, written in t: (1 + t^2) dt.
     const end = i === 0 || i === n - 1 ? 0.5 : 1;
-    w[i] = (end * dt * q * hullFilter(k0 * q, L)) / base;
+    const blur = Math.exp(-(((k0 * q) / shortest) ** 2));
+    w[i] = (end * dt * q * hullFilter(k0 * q, L) * blur) / base;
   }
   return { t, k, w, tMax, k0 };
 }
@@ -80,17 +86,37 @@ export function heightAt(samples, s, y) {
 // Fill rows [row0, row1) of a grid of heights. The grid covers s from 0 to
 // `length` behind the boat (columns) and y from -width/2 to width/2 (rows).
 // The field is symmetric in y, so each row is computed once and mirrored.
+// Along a row each wave's phase grows by the same step from one cell to the
+// next, so the sines are carried along by rotating a unit vector rather than
+// calling Math.sin for every cell.
 export function fillRows(grid, samples, view, row0, row1) {
   const { cols, rows, length, width } = view;
+  const { t, k, w } = samples;
+  const ds = length / cols;
+  const line = new Float64Array(cols);
   for (let r = row0; r < row1; r += 1) {
     const mirror = rows - 1 - r;
     if (mirror < r) continue; // already filled from its mirror
     const y = width * ((r + 0.5) / rows - 0.5);
+    line.fill(0);
+    for (let i = 0; i < t.length; i += 1) {
+      const wi = w[i];
+      if (wi === 0) continue;
+      const phase = k[i] * (0.5 * ds + y * t[i]);
+      let re = Math.cos(phase);
+      let im = Math.sin(phase);
+      const cr = Math.cos(k[i] * ds);
+      const ci = Math.sin(k[i] * ds);
+      for (let c = 0; c < cols; c += 1) {
+        line[c] += wi * im;
+        const nr = re * cr - im * ci;
+        im = re * ci + im * cr;
+        re = nr;
+      }
+    }
     for (let c = 0; c < cols; c += 1) {
-      const s = length * ((c + 0.5) / cols);
-      const h = heightAt(samples, s, y);
-      grid[r * cols + c] = h;
-      grid[mirror * cols + c] = h;
+      grid[r * cols + c] = line[c];
+      grid[mirror * cols + c] = line[c];
     }
   }
 }
