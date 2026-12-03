@@ -62,9 +62,9 @@ Run the tests with `npm test` (Node 20 or later).
 - Everything depends on the length and speed only through the Froude number:
   the same Froude number gives the same picture at a different scale.
 
-In this model the arms stay between 16.5° and 18°, just inside the Kelvin
-angle, up to a Froude number of about 1.2, then close in roughly as 1/Fr: 12°
-at 1.5, 8.5° at 2 and 5.5° at 3.
+In this model the arms stay between 17° and 18°, just inside the Kelvin
+angle, up to a Froude number of about 1.3, then close in roughly as 1/Fr:
+12.5° at 1.5, 8.5° at 2 and 5.5° at 3.
 
 ## References
 

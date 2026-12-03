@@ -1,14 +1,16 @@
 import { heightAt, viewLength, waveSamples } from './wave.js';
 
 // How much the water moves along a ray at angle phi (radians) from the track:
-// the mean square height between distances `near` and `far` behind the boat.
+// the mean square height between `near` and `far` behind the boat, measured
+// along the track as the picture's columns are.
 export function rayEnergy(samples, phi, near, far) {
   let sum = 0;
   let n = 0;
   const step = (far - near) / 80;
+  const slope = Math.tan(phi);
   for (let i = 0; i <= 80; i += 1) {
-    const R = near + i * step;
-    const h = heightAt(samples, R * Math.cos(phi), R * Math.sin(phi));
+    const s = near + i * step;
+    const h = heightAt(samples, s, s * slope);
     sum += h * h;
     n += 1;
   }
