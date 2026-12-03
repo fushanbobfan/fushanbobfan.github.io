@@ -259,3 +259,77 @@ export function drawConstruction(ctx, W, H, theta, c) {
   ctx.fillText('energy', X(energy[0]) + 8, Y(energy[1]) + 4);
   return { seen, crest, energy };
 }
+
+// The angle of the brightest arms against the Froude number: the points worked
+// out so far, the Kelvin angle, the a/Fr curve fitted to the fast end, and the
+// boat now on screen.
+export function drawArms(ctx, W, H, points, fit, current, c) {
+  ctx.clearRect(0, 0, W, H);
+  const pad = { l: 44, r: 14, t: 12, b: 34 };
+  const x = (fr) => pad.l + ((fr - 0.5) / 2.5) * (W - pad.l - pad.r);
+  const y = (deg) => H - pad.b - (deg / 21) * (H - pad.t - pad.b);
+
+  ctx.strokeStyle = c.rule;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(pad.l, pad.t);
+  ctx.lineTo(pad.l, H - pad.b);
+  ctx.lineTo(W - pad.r, H - pad.b);
+  ctx.stroke();
+
+  ctx.fillStyle = c.muted;
+  ctx.font = '12px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  for (let fr = 0.5; fr <= 3.001; fr += 0.5) ctx.fillText(fr.toFixed(1), x(fr), H - pad.b + 4);
+  ctx.fillText('Froude number', (pad.l + W - pad.r) / 2, H - 16);
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for (let d = 0; d <= 20; d += 5) ctx.fillText(`${d}°`, pad.l - 6, y(d));
+
+  ctx.strokeStyle = c.ink;
+  ctx.setLineDash([5, 5]);
+  ctx.beginPath();
+  ctx.moveTo(pad.l, y(KELVIN_DEG));
+  ctx.lineTo(W - pad.r, y(KELVIN_DEG));
+  ctx.stroke();
+
+  if (Number.isFinite(fit)) {
+    // Drawn only where a / Fr is inside the wedge.
+    const start = Math.max(0.5, fit / KELVIN_DEG);
+    ctx.strokeStyle = c.muted;
+    ctx.setLineDash([2, 4]);
+    ctx.beginPath();
+    ctx.moveTo(x(start), y(fit / start));
+    for (let fr = start; fr <= 3.001; fr += 0.02) ctx.lineTo(x(fr), y(fit / fr));
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  ctx.strokeStyle = c.accent;
+  ctx.fillStyle = c.accent;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  points.forEach((p, i) => (i === 0 ? ctx.moveTo(x(p.froude), y(p.angle)) : ctx.lineTo(x(p.froude), y(p.angle))));
+  ctx.stroke();
+  for (const p of points) {
+    ctx.beginPath();
+    ctx.arc(x(p.froude), y(p.angle), 2.5, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+
+  if (current) {
+    ctx.strokeStyle = c.ink;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x(current.froude), pad.t);
+    ctx.lineTo(x(current.froude), H - pad.b);
+    ctx.stroke();
+    ctx.fillStyle = c.ink;
+    ctx.beginPath();
+    ctx.arc(x(current.froude), y(current.angle), 5, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+  ctx.textAlign = 'start';
+  ctx.textBaseline = 'alphabetic';
+}
