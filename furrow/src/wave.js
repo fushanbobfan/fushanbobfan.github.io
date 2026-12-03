@@ -29,6 +29,12 @@ export function rayAngle(theta) {
   return Math.atan(t / (1 + 2 * t * t));
 }
 
+// How far behind the boat a picture `cols` cells wide reaches: ten transverse
+// wavelengths, unless that would make waves as long as the hull, which are the
+// ones it makes most strongly, shorter than six cells. Fast boats are shown
+// closer up so their bright arms are not blurred away.
+export const viewLength = (U, L, cols) => Math.min(10 * transverseWavelength(U), (cols * L) / 6);
+
 // The hull length Froude number U / sqrt(g L).
 export const froude = (U, L) => U / Math.sqrt(G * L);
 

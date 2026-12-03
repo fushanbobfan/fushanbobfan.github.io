@@ -1,4 +1,4 @@
-import { fillRows, transverseWavelength, waveSamples } from './wave.js';
+import { fillRows, transverseWavelength, viewLength, waveSamples } from './wave.js';
 import { ridgeProfile } from './ridge.js';
 import { froudeText, lengthText, speedOf, speedText, story } from './story.js';
 import { drawOverlay, drawProfile, heightScale, shade } from './draw.js';
@@ -84,26 +84,32 @@ function work() {
 }
 
 function rebuild() {
+  if (pending) clearTimeout(pending);
   pending = null;
   settings = read();
   const U = speedOf(settings);
   lambda = transverseWavelength(U);
-  view = { cols: water.width, rows: water.height, length: 10 * lambda, width: (10 * lambda * water.height) / water.width };
-  samples = waveSamples(U, settings.length, 1201, { pixel: view.length / view.cols });
+  const length = viewLength(U, settings.length, water.width);
+  view = { cols: water.width, rows: water.height, length, width: (length * water.height) / water.width };
+  const pixel = view.length / view.cols;
+  samples = waveSamples(U, settings.length, 1201, { pixel });
   grid = new Float32Array(view.cols * view.rows).fill(NaN);
   order = [];
   for (let r = Math.ceil(view.rows / 2) - 1; r >= 0; r -= 1) order.push(r); // each row fills its mirror too
   next = 0;
   scaledAt = -Infinity;
-  profile = ridgeProfile(U, settings.length);
+  profile = ridgeProfile(U, settings.length, { cols: view.cols, pixel });
   describe();
   paintLines();
   if (job) cancelAnimationFrame(job);
   job = requestAnimationFrame(work);
 }
 
+// While a slider moves only its readouts follow; the wake and the sentence
+// about it wait until the slider rests, so they never describe another boat.
 function schedule() {
   settings = read();
+  profile = null;
   describe();
   if (pending) clearTimeout(pending);
   pending = setTimeout(rebuild, 120);
