@@ -7,6 +7,7 @@ Gallery: https://fushanbobfan.github.io/
 
 | Project | What it shows | Folder |
 |---|---|---|
+| [furrow](https://fushanbobfan.github.io/furrow/) | Why a boat's wake keeps the same angle at any speed: choose a hull and a speed, watch the V of waves it leaves on deep water, and see why fast boats still look narrower. | [`furrow/`](furrow/) |
 | [swerve](https://fushanbobfan.github.io/swerve/) | Why a spinning ball curves: throw a pitch with spin and the same pitch without, and see how far the Magnus force moved it by the time it reaches home plate. | [`swerve/`](swerve/) |
 | [freewheel](https://fushanbobfan.github.io/freewheel/) | Why a moving bicycle stays up on its own: push a hands-free bike sideways and watch it steer into the fall, wobble over when too slow, or right itself between 4.3 and 6.0 m/s. | [`freewheel/`](freewheel/) |
 | [sheen](https://fushanbobfan.github.io/sheen/) | Why soap films are coloured: pick a film's thickness and see which colours its two reflections cancel, from the black film to a washed-out grey. | [`sheen/`](sheen/) |

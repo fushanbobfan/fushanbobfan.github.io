@@ -1,0 +1,21 @@
+{
+  "name": "furrow",
+  "version": "0.1.0",
+  "description": "Why a boat's wake keeps the same angle at any speed: the Kelvin wedge on deep water.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "serve": "node scripts/serve.js"
+  },
+  "keywords": [
+    "kelvin wake",
+    "water waves",
+    "dispersion",
+    "ship wake",
+    "simulation",
+    "education"
+  ],
+  "license": "MIT",
+  "author": "Jiayi Fan",
+  "private": false
+}
