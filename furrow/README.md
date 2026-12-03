@@ -38,6 +38,10 @@ Run the tests with `npm test` (Node 20 or later).
   colour. It fills in from the track outwards.
 - **A profile across the wake**: how much the water moves along each straight
   line out from the boat, over the far part of the picture.
+- **Faster boats, narrower arms**: the angle of the brightest arms against
+  the Froude number from 0.5 to 3, with the Kelvin angle, the curve a/Fr
+  fitted from 1.5 up, and the boat now on screen. It is worked out once, in a
+  web worker when the browser has one, since it is the same for every hull.
 - **Where 19.47° comes from**: the circle construction. For a point P the
   boat passed, the crests of every wave P sent out lie on the circle through P
   and the boat, and their energy, at half the speed, on a circle whose radius
@@ -68,9 +72,14 @@ Run the tests with `npm test` (Node 20 or later).
 - Everything depends on the length and speed only through the Froude number:
   the same Froude number gives the same picture at a different scale.
 
-In this model the arms stay between 17° and 18°, just inside the Kelvin
-angle, up to a Froude number of about 1.3, then close in roughly as 1/Fr:
-12.5° at 1.5, 8.5° at 2 and 5.5° at 3.
+In this model the arms stay between about 17° and 18°, just inside the Kelvin
+angle, up to a Froude number of 1.3. Between 1.3 and 1.4 they jump in by about
+4°, where a ridge nearer the track overtakes the one at the edge, and from
+there on they close in roughly as 18°/Fr: about 12.4° at 1.5, 8.5° at 2 and
+5.7° at 3, with small wiggles where neighbouring ridges trade places. The
+angles on the chart are the tops of parabolas through the brightest sample and
+its neighbours; the sentence above the picture gives the brightest sample
+itself, on a half-degree grid.
 
 ## References
 

@@ -37,5 +37,16 @@ export function ridgeProfile(U, L, {
   }
   let best = 0;
   for (let i = 1; i < energy.length; i += 1) if (energy[i] > energy[best]) best = i;
-  return { angles, energy, brightest: angles[best], near, far };
+  return { angles, energy, brightest: angles[best], peak: refinePeak(angles, energy, best), near, far };
+}
+
+// The top of the parabola through the brightest sample and its two neighbours,
+// so a curve of the angle against speed is not stepped by the sampling.
+export function refinePeak(angles, energy, i) {
+  if (i <= 0 || i >= energy.length - 1) return angles[i];
+  const [a, b, c] = [energy[i - 1], energy[i], energy[i + 1]];
+  const bend = a - 2 * b + c;
+  if (bend >= 0) return angles[i];
+  const shift = (0.5 * (a - c)) / bend;
+  return angles[i] + shift * (angles[i + 1] - angles[i]);
 }

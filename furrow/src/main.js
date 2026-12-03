@@ -1,7 +1,8 @@
 import { fillRows, transverseWavelength, viewLength, waveSamples } from './wave.js';
 import { ridgeProfile } from './ridge.js';
-import { constructionText, froudeText, lengthText, speedOf, speedText, story } from './story.js';
-import { drawConstruction, drawOverlay, drawProfile, heightScale, shade } from './draw.js';
+import { ARM_FROUDES, armAngle, biggestDrop, inverseFit } from './arms.js';
+import { armsText, constructionText, froudeText, lengthText, speedOf, speedText, story } from './story.js';
+import { drawArms, drawConstruction, drawOverlay, drawProfile, heightScale, shade } from './draw.js';
 
 const $ = (id) => document.getElementById(id);
 const BUDGET = 12; // milliseconds of wave sums per animation frame
@@ -101,6 +102,7 @@ function rebuild() {
   profile = ridgeProfile(U, settings.length, { cols: view.cols, pixel });
   describe();
   paintLines();
+  paintArms();
   if (job) cancelAnimationFrame(job);
   job = requestAnimationFrame(work);
 }
@@ -139,13 +141,61 @@ function paintConstruction() {
 
 thetaInput.addEventListener('input', paintConstruction);
 
+// The chart of arm angle against speed is the same for every boat, so it is
+// worked out once, in a worker when the browser has one, a point at a time.
+const armsCanvas = $('arms');
+const armPoints = [];
+
+function paintArms() {
+  const done = armPoints.length === ARM_FROUDES.length;
+  const fit = done ? inverseFit(armPoints) : NaN;
+  const current = profile && settings ? { froude: settings.froude, angle: profile.peak } : null;
+  drawArms(armsCanvas.getContext('2d'), armsCanvas.width, armsCanvas.height, armPoints, fit, current, colours());
+  $('arms-text').textContent = done ? armsText(armPoints, fit, biggestDrop(armPoints)) : `Working out the chart: ${armPoints.length} of ${ARM_FROUDES.length} speeds.`;
+}
+
+function addArmPoint(point) {
+  armPoints.push(point);
+  armPoints.sort((a, b) => a.froude - b.froude);
+  paintArms();
+}
+
+function startArms() {
+  try {
+    const worker = new Worker(new URL('./arms-worker.js', import.meta.url), { type: 'module' });
+    worker.onmessage = (event) => addArmPoint(event.data);
+    worker.onerror = () => {
+      worker.terminate();
+      armsOnPage();
+    };
+    worker.postMessage({ cols: water.width });
+  } catch {
+    armsOnPage();
+  }
+}
+
+// Without a worker, one speed at a time between the page's own work.
+function armsOnPage() {
+  armPoints.length = 0;
+  let i = 0;
+  const step = () => {
+    if (i >= ARM_FROUDES.length) return;
+    addArmPoint({ froude: ARM_FROUDES[i], angle: armAngle(ARM_FROUDES[i], water.width) });
+    i += 1;
+    setTimeout(step, 30);
+  };
+  setTimeout(step, 30);
+}
+
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
   if (grid) {
     paintWater();
     paintLines();
   }
   paintConstruction();
+  paintArms();
 });
 
 rebuild();
 paintConstruction();
+startArms();

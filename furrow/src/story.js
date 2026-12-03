@@ -59,3 +59,14 @@ export function constructionText(thetaDeg, seenDeg) {
     : '.';
   return `${start}. Its energy, at half that speed, is seen from the boat ${round(seenDeg, 1)}° off the track${edge}`;
 }
+
+// What the chart of arm angle against speed shows, once all its points are in.
+export function armsText(points, fit, drop) {
+  if (points.length === 0) return '';
+  const slow = points.filter((p) => p.froude < drop.to);
+  const lo = Math.min(...slow.map((p) => p.angle));
+  const hi = Math.max(...slow.map((p) => p.angle));
+  return `Up to a Froude number of ${drop.from.toFixed(1)} the bright arms stay between ${round(lo, 1)}° and ${round(hi, 1)}°, just inside the edge of the wedge. `
+    + `Between ${drop.from.toFixed(1)} and ${drop.to.toFixed(1)} they jump in by ${round(drop.drop, 1)}°, where a ridge nearer the track grows taller than the one at the edge, `
+    + `and from there on they close in roughly as ${round(fit)}° divided by the Froude number.`;
+}
