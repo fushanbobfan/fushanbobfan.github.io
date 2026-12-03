@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { drawConstruction, drawOverlay, drawProfile, frame, heightScale, hex, shade } from '../src/draw.js';
+import { drawArms, drawConstruction, drawOverlay, drawProfile, frame, heightScale, hex, shade } from '../src/draw.js';
 import { rayAngle } from '../src/wave.js';
 
 // A 2D context that records calls and accepts any property.
@@ -112,4 +112,25 @@ test('the crest label stays on the canvas for every slider value', () => {
     const label = ctx.calls.find((c) => c[0] === 'fillText' && c[1] === 'crest');
     assert.ok(label[2] >= 20 && label[2] <= 800 && label[3] >= 8 && label[3] <= 432, `at ${deg} degrees the label is at ${label[2]}, ${label[3]}`);
   }
+});
+
+test('the arms chart puts each point, the Kelvin line and the current boat in place', () => {
+  const ctx = recorder();
+  const points = [{ froude: 0.5, angle: 17.5 }, { froude: 2, angle: 9 }, { froude: 3, angle: 6 }];
+  drawArms(ctx, 820, 260, points, 18, { froude: 1, angle: 17.6 }, colours);
+  const x = (fr) => 44 + ((fr - 0.5) / 2.5) * (820 - 44 - 14);
+  const y = (deg) => 260 - 34 - (deg / 21) * (260 - 12 - 34);
+  const dots = ctx.calls.filter((c) => c[0] === 'arc');
+  for (const p of points) assert.ok(dots.some((d) => Math.abs(d[1] - x(p.froude)) < 1e-9 && Math.abs(d[2] - y(p.angle)) < 1e-9 && d[3] === 2.5));
+  assert.ok(dots.some((d) => Math.abs(d[1] - x(1)) < 1e-9 && Math.abs(d[2] - y(17.6)) < 1e-9 && d[3] === 5), 'the boat on screen');
+  assert.ok(ctx.calls.some((c) => c[0] === 'lineTo' && c[1] === 820 - 14 && Math.abs(c[2] - y(19.4712)) < 0.01), 'the Kelvin line');
+  // The fitted curve ends at Froude number 3 at 18 / 3 = 6 degrees.
+  assert.ok(ctx.calls.some((c) => c[0] === 'lineTo' && Math.abs(c[1] - x(3)) < 3 && Math.abs(c[2] - y(6)) < 0.5), 'the fitted curve');
+});
+
+test('the arms chart leaves out the fit and the marker until they exist', () => {
+  const ctx = recorder();
+  drawArms(ctx, 820, 260, [], NaN, null, colours);
+  assert.equal(ctx.calls.filter((c) => c[0] === 'arc').length, 0);
+  assert.equal(ctx.calls.filter((c) => c[0] === 'stroke').length, 3); // axes, Kelvin line, empty points path
 });
