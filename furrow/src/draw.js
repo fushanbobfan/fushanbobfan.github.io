@@ -161,7 +161,9 @@ export function drawConstruction(ctx, W, H, theta, c) {
   ctx.clearRect(0, 0, W, H);
   const x0 = 60;
   const y0 = H / 2;
-  const d = Math.min(W - 2 * x0, 2 * (H / 2 - 16)) * 0.95; // pixels from the boat to the farthest point
+  // Pixels from the boat to the farthest point; the crest circle, d/2 across each
+  // way from its centre, leaves room above it for the crest's bar and label.
+  const d = Math.min(W - 2 * x0, 2 * (H / 2 - 34)) * 0.95;
   const X = (x) => x0 + x * d;
   const Y = (y) => y0 - y * d; // y measured upwards on screen
   const kelvin = (KELVIN_DEG * Math.PI) / 180;
@@ -249,7 +251,8 @@ export function drawConstruction(ctx, W, H, theta, c) {
   // The crest's label sits a little beyond it, in the direction the wave runs.
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('crest', X(crest[0] - 0.1 * Math.cos(theta)), Y(crest[1] + 0.1 * Math.sin(theta)) - (theta < 0.2 ? 12 : 0));
+  const labelY = Y(crest[1] + 0.1 * Math.sin(theta)) - (theta < 0.2 ? 12 : 0);
+  ctx.fillText('crest', X(crest[0] - 0.1 * Math.cos(theta)), Math.max(10, labelY));
   ctx.textAlign = 'start';
   ctx.textBaseline = 'top';
   ctx.fillStyle = c.accent;

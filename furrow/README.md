@@ -40,8 +40,8 @@ Run the tests with `npm test` (Node 20 or later).
   line out from the boat, over the far part of the picture.
 - **Where 19.47° comes from**: the circle construction. For a point P the
   boat passed, the crests of every wave P sent out lie on the circle through P
-  and the boat, and their energy, at half the speed, on a circle a quarter as
-  wide centred three quarters of the way back. Every such circle fits between
+  and the boat, and their energy, at half the speed, on a circle whose radius
+  is a quarter of the distance to P, centred three quarters of the way back. Every such circle fits between
   the same two lines from the boat, at sin⁻¹(1/3). A slider turns one wave's
   crests and follows it from P to its crest and its energy.
 
