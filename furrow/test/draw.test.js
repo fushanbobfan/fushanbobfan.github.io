@@ -124,8 +124,9 @@ test('the arms chart puts each point, the Kelvin line and the current boat in pl
   for (const p of points) assert.ok(dots.some((d) => Math.abs(d[1] - x(p.froude)) < 1e-9 && Math.abs(d[2] - y(p.angle)) < 1e-9 && d[3] === 2.5));
   assert.ok(dots.some((d) => Math.abs(d[1] - x(1)) < 1e-9 && Math.abs(d[2] - y(17.6)) < 1e-9 && d[3] === 5), 'the boat on screen');
   assert.ok(ctx.calls.some((c) => c[0] === 'lineTo' && c[1] === 820 - 14 && Math.abs(c[2] - y(19.4712)) < 0.01), 'the Kelvin line');
-  // The fitted curve ends at Froude number 3 at 18 / 3 = 6 degrees.
-  assert.ok(ctx.calls.some((c) => c[0] === 'lineTo' && Math.abs(c[1] - x(3)) < 3 && Math.abs(c[2] - y(6)) < 0.5), 'the fitted curve');
+  // The fitted curve passes 18 / 1.5 = 12 degrees at Froude number 1.5, where
+  // the measured points have no vertex.
+  assert.ok(ctx.calls.some((c) => c[0] === 'lineTo' && Math.abs(c[1] - x(1.5)) < 3 && Math.abs(c[2] - y(12)) < 0.5), 'the fitted curve');
 });
 
 test('the arms chart leaves out the fit and the marker until they exist', () => {

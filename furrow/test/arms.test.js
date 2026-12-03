@@ -37,6 +37,8 @@ test('the arm angle is the same for any hull at the same Froude number', () => {
 test('the fit uses only the fast points and recovers a / Fr exactly', () => {
   const points = [0.5, 1, 1.5, 2, 3].map((froude) => ({ froude, angle: froude < 1.5 ? 18 : 18 / froude }));
   close(inverseFit(points), 18, 1e-12);
+  // Off the curve it is the least-squares a: sum(angle/Fr) / sum(1/Fr^2) = 9 / (5/9) = 16.2.
+  close(inverseFit([{ froude: 1.5, angle: 12 }, { froude: 3, angle: 3 }]), 16.2, 1e-12);
   assert.ok(Number.isNaN(inverseFit([{ froude: 1, angle: 18 }])));
 });
 
