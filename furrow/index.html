@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>furrow · why a wake keeps its angle</title>
+  <meta name="description" content="Why a boat's wake on deep water spreads at the same angle, about 19.5 degrees, at any speed, and why fast boats still seem to leave narrower wakes.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>furrow</h1>
+    <p class="lede">A duck and a ferry leave the same V behind them. On deep water the
+      wake of anything moving at a steady speed spreads out to about 19.5° on each side
+      of its track, however fast it goes. A plane breaking the sound barrier is different:
+      the faster it flies, the narrower its cone. The difference is that on water, long
+      waves run faster than short ones. Here the wake is worked out wave by wave behind a
+      moving hull: choose its length and its speed and look at the V it leaves.</p>
+  </header>
+
+  <main>
+    <section class="controls" aria-label="The boat">
+      <div class="field grow">
+        <label for="length">Hull length: <output id="length-value" for="length"></output></label>
+        <input id="length" type="range" min="0" max="100" step="any" value="56.6345">
+      </div>
+      <div class="field grow">
+        <label for="froude">Speed for its length, the Froude number U/√(gL): <output id="froude-value" for="froude"></output></label>
+        <input id="froude" type="range" min="0.5" max="3" step="0.05" value="0.7">
+      </div>
+      <div class="field wide">
+        <span class="label" id="boats-label">Try</span>
+        <div class="row" role="group" aria-labelledby="boats-label">
+          <button type="button" data-length="0.3" data-froude="0.55">A duck paddling</button>
+          <button type="button" data-length="8" data-froude="0.55">A rowing boat</button>
+          <button type="button" data-length="60" data-froude="0.75">A fast ferry</button>
+          <button type="button" data-length="6" data-froude="2.2">A speedboat</button>
+          <button type="button" data-length="3" data-froude="3">A jet ski</button>
+        </div>
+      </div>
+    </section>
+
+    <p id="story" aria-live="polite"></p>
+
+    <figure class="sea">
+      <div class="stack">
+        <canvas id="water" width="480" height="384" aria-hidden="true"></canvas>
+        <canvas id="overlay" width="960" height="768" role="img" aria-label="The wake seen from above, boat at the left sailing leftwards, with the edge of the wedge and the brightest arms marked"></canvas>
+      </div>
+      <figcaption>From above, the boat sailing to the left. Light is a crest, dark a trough.
+        <span class="key dash"></span>the edge of the wedge, 19.47° off the track;
+        <span class="key arm"></span>where the waves stand tallest.</figcaption>
+    </figure>
+
+    <h2>How tall the waves stand across the wake</h2>
+    <figure class="chart">
+      <canvas id="profile" width="820" height="220" role="img" aria-label="How much the water moves along each line out from the boat, against its angle off the track"></canvas>
+      <figcaption>How much the water rises and falls along each straight line out from the
+        boat, from 8 to 12 wavelengths behind it (just past the right edge of the picture), against the angle of the line
+        off the track. Dashed, the Kelvin angle; the dot marks the tallest waves. The first
+        3°, where the waves cross the track square on, are left out.</figcaption>
+    </figure>
+
+    <h2>Why the angle does not change</h2>
+    <p>Every wave in the wake must keep pace with the boat, or it would slide out from
+      under it and be replaced. The wave that lies square across the track has to run at
+      the boat's own speed; on deep water that fixes its length, 2πU²/g. A wave whose crests
+      are turned at an angle only has to keep pace along its own direction, so it runs
+      slower and is shorter.</p>
+    <p>A wave's energy does not travel with its crests. On deep water it travels at half
+      their speed, so each wave the boat makes drops back from where it was made and spreads
+      out along its own line. Work out where every one of these waves lands and none of them
+      falls outside sin⁻¹(1/3) = 19.47°. The speed only sets the size of the pattern, through
+      the wavelength; the shape stays the same. Sound in air is not like this: all its
+      wavelengths travel at the same speed, and the cone narrows as the plane speeds up.</p>
+    <p>The edge of the wedge never moves, but the tallest waves need not lie along it.
+      Waves pile up at the edge, where the lines of many of them meet. But a hull makes
+      waves about as long as itself most strongly and hardly any much shorter, because the
+      water it pushes up at the bow and lets fall at the stern cancels out. At a modest speed
+      the waves at the edge are close to the hull's length, and the wake is brightest there.
+      A fast boat's waves at the edge are many hull lengths long; the waves about as long as
+      the hull are now short ones turned nearly sideways, whose energy lies close to the
+      track. Seen from the air the wake looks narrower, and the angle of its bright arms
+      shrinks roughly as one over the speed, though the water is still disturbed out to
+      19.47°.</p>
+  </main>
+
+  <footer>
+    <p>The water is deep, the waves are small, and the hull is a smooth bump of pressure
+      exp(−(2<i>r</i>/<i>L</i>)²) moving over it; the height of the water is the sum of the steady
+      waves it makes in every direction, each weighted by how strongly the bump makes it.
+      The heap of water right under the hull is left out. Because the bump is smooth, it
+      makes even fewer short waves than a real hull with a sharp bow, so below a Froude
+      number of about 0.5 the waves square across the track outweigh the rest and the page
+      starts there. Kelvin's angle is from W. Thomson, “On ship waves”, <i>Proc. Inst.
+      Mech. Eng.</i> (1887). Narrow wakes of fast boats were measured from aerial photographs by
+      M. Rabaud and F. Moisy, “Ship wakes: Kelvin or Mach angle?”, <i>Phys. Rev. Lett.</i> 110
+      (2013) 214503, and explained with a moving pressure bump, as here, by A. Darmon,
+      M. Benzaquen and E. Raphaël, “Kelvin wake pattern at large Froude numbers”, <i>J. Fluid
+      Mech.</i> 738 (2014) R3.</p>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
