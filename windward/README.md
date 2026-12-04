@@ -36,6 +36,12 @@ Run the tests with `npm test` (Node 20 or later).
 - **A polar diagram**: the steady speed on every heading, on both tacks, in
   multiples of the wind's speed, with the wind's own speed as a ring once the
   craft can beat it, and the headings of best progress up and down wind.
+- **A race to a mark** 1000 m straight upwind or straight downwind: three
+  copies of the boat sail the same two-leg zigzag, one at the angle of best
+  progress and one either side of it (10° closer to the wind and 15° freer
+  upwind; 15° deeper and 20° wider downwind). The race plays in eight seconds,
+  or jumps to the finish when the system asks for reduced motion, with each
+  boat's speed, progress towards the mark and finishing time.
 
 ## The model
 
@@ -71,6 +77,11 @@ at about 46°. An iceboat in a 5 m/s wind reaches about 4.6 times the wind
 across it, and downwind makes about 13 m/s of progress by gybing at 138°,
 against 3.7 m/s running straight before the wind.
 
+In the race a dinghy in a 5 m/s wind reaches a mark 1000 m upwind in about
+10 minutes at 46°; pinching at 36° costs it about a minute and sailing free
+at 61° nearly two. Downwind, an iceboat gybing at 138° gets there in 1 min 15 s,
+11 s ahead of one at 153° and 23 s ahead of one at 118°.
+
 ## Layout
 
 ```
@@ -79,6 +90,8 @@ style.css         layout, light and dark colours
 src/sail.js       sail coefficients, apparent wind, forces, steady speed, polar
 src/story.js      the paragraphs about the boat and the polar
 src/draw.js       the scene and the polar diagram on a 2D canvas
+src/race.js       zigzag legs, race times, positions and the three-boat fleet
+src/race-draw.js  the race course and its table
 src/main.js       controls and rendering
 test/             node:test suites for the model, the wording and the drawing
 ```
