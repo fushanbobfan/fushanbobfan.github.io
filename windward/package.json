@@ -1,0 +1,21 @@
+{
+  "name": "windward",
+  "version": "0.1.0",
+  "description": "Why a sailboat can sail into the wind: apparent wind, the sail as a wing, and the speed on every heading.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "serve": "node scripts/serve.js"
+  },
+  "keywords": [
+    "sailing",
+    "apparent wind",
+    "polar diagram",
+    "aerodynamics",
+    "simulation",
+    "education"
+  ],
+  "license": "MIT",
+  "author": "Jiayi Fan",
+  "private": false
+}
