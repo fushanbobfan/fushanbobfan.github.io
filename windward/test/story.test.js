@@ -83,3 +83,19 @@ test('an iceboat that can only be blown downwind is told it makes no progress up
   assert.match(text, /cannot make any progress upwind/);
   assert.doesNotMatch(text, /null/);
 });
+
+test('the race story times the best boat and says why the others lose', async () => {
+  const { raceText } = await import('../src/story.js');
+  const { race, fleet } = await import('../src/race.js');
+  const { clock } = await import('../src/race-draw.js');
+  const boats = fleet(46, 26).map((b) => ({ ...b, race: race(b.deg, 5, CRAFTS.dinghy, 1000) }));
+  const text = raceText(boats, true, clock);
+  assert.match(text, /best angle, 46° off the wind/);
+  assert.match(text, /Pinching at 36°, it is slower through the water but takes a shorter course, and arrives .* later/);
+  assert.match(text, /Sailing free at 61°, it is faster through the water but zigzags further out, and arrives .* later/);
+  assert.match(raceText([], true, clock), /cannot make any progress upwind/);
+  const down = fleet(180, 26, false).map((b) => ({ ...b, race: race(b.deg, 5, CRAFTS.dinghy, 1000, false) }));
+  const dt = raceText(down, false, clock);
+  assert.doesNotMatch(dt, /Running deeper/, 'a boat on the same heading as the best is not compared');
+  assert.match(dt, /Reaching wider at 160°/);
+});

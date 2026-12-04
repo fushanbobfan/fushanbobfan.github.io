@@ -83,3 +83,25 @@ export function polarText(craft, W, points, noGo) {
   }
   return parts.join(' ');
 }
+
+// One paragraph on a race to a mark. `boats` = [{ name, race }] with the boat
+// at the best angle in the middle; `upwind` says where the mark is.
+export function raceText(boats, upwind, clock) {
+  if (boats.length === 0) {
+    return upwind ? 'This craft cannot make any progress upwind in this wind, so it never reaches the mark.'
+      : 'This craft cannot move in this wind.';
+  }
+  const best = boats[1].race;
+  const parts = [`At its best angle, ${best.deg}° off the wind, the boat reaches the mark in ${clock(best.time)}, `
+    + `sailing at ${speedText(best.speed)} and closing on the mark at ${speedText(best.vmg)}.`];
+  for (const b of [boats[0], boats[2]]) {
+    const r = b.race;
+    if (r.deg === best.deg) continue;
+    const pace = r.speed > best.speed ? 'faster through the water' : 'slower through the water';
+    const route = Math.abs(r.deg - (upwind ? 0 : 180)) > Math.abs(best.deg - (upwind ? 0 : 180))
+      ? 'zigzags further out' : 'takes a shorter course';
+    const late = Number.isFinite(r.time) ? `arrives ${clock(r.time - best.time)} later` : 'never gets there';
+    parts.push(`${b.name[0].toUpperCase()}${b.name.slice(1)} at ${r.deg}°, it is ${pace} but ${route}, and ${late}.`);
+  }
+  return parts.join(' ');
+}
