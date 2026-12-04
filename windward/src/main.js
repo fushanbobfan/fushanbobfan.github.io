@@ -12,6 +12,7 @@ const headingInput = $('heading');
 const windInput = $('wind');
 
 const raceCanvas = $('race');
+const NARROW = 600; // CSS pixels below which canvases switch to their phone size
 const DISTANCE = 1000;
 const RACE_SECONDS = 8; // how long the animation of a whole race lasts
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -33,16 +34,19 @@ function colours() {
   };
 }
 
-// Draw at the screen's pixel density, in the canvas's own logical size.
+// Draw at the screen's pixel density, in the canvas's own logical size: the
+// size in its width and height attributes, or on a narrow screen the taller
+// size in its data-narrow attribute, so text stays readable on a phone.
 function context(canvas) {
   if (!canvas.dataset.w) {
     canvas.dataset.w = canvas.width;
     canvas.dataset.h = canvas.height;
   }
-  const w = Number(canvas.dataset.w);
-  const h = Number(canvas.dataset.h);
+  const narrow = canvas.dataset.narrow && canvas.clientWidth > 0 && canvas.clientWidth < NARROW;
+  const [w, h] = narrow ? canvas.dataset.narrow.split('x').map(Number)
+    : [Number(canvas.dataset.w), Number(canvas.dataset.h)];
   const dpr = Math.min(3, window.devicePixelRatio || 1);
-  if (canvas.width !== Math.round(w * dpr)) {
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
   }
