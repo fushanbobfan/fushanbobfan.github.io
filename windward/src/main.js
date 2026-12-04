@@ -149,6 +149,11 @@ function schedule() {
   requestAnimationFrame(render);
 }
 
+// Asking for reduced motion mid-race jumps the race to its finish.
+calm.addEventListener('change', () => {
+  if (calm.matches && raceFrame !== null) startRace();
+});
+
 headingInput.addEventListener('input', schedule);
 windInput.addEventListener('input', schedule);
 $('crafts').addEventListener('change', schedule);
