@@ -61,6 +61,32 @@
     </figure>
     <p id="polar-text" aria-live="polite"></p>
 
+    <h2>Racing to a mark</h2>
+    <p>The polar says how fast the boat goes; a race asks how soon it gets somewhere. To reach
+      a mark straight upwind, three copies of the boat above sail the same zigzag at different
+      angles: one pinching close to the wind, one at the angle of best progress, one sailing
+      freer and faster. Downwind, one runs deeper and one reaches wider than the best angle.</p>
+    <section class="controls" aria-label="The race">
+      <div class="field">
+        <span class="label" id="leg-label">Mark</span>
+        <div class="row" role="radiogroup" aria-labelledby="leg-label" id="legs">
+          <label class="choice"><input type="radio" name="leg" value="up" checked> Straight upwind</label>
+          <label class="choice"><input type="radio" name="leg" value="down"> Straight downwind</label>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">Race</span>
+        <div class="row"><button type="button" id="race-start">Start the race</button></div>
+      </div>
+    </section>
+    <figure class="chart">
+      <canvas id="race" width="820" height="420" role="img" aria-label="Three boats racing to a mark 1000 m away at different angles to the wind, with their tracks and a table of their speeds and finishing times"></canvas>
+      <figcaption>From above, the wind blowing down the picture. Each boat sails one leg on each
+        tack, turning where the other tack takes it straight to the mark. Faint, the whole
+        course; solid, the part sailed so far.</figcaption>
+    </figure>
+    <p id="race-text" aria-live="polite"></p>
+
     <h2>Why it works</h2>
     <p>A sail set at a small angle to the wind is a wing. Air flowing round its curved back
       speeds up and pulls on it, and the push it gets, the lift, is square to the wind it

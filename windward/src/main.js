@@ -1,6 +1,8 @@
 import { CRAFTS, DEG, bestVmg, boatSpeed, noGoEdge, polar } from './sail.js';
-import { polarText, speedText, story } from './story.js';
+import { polarText, raceText, speedText, story } from './story.js';
 import { drawPolar, drawScene } from './draw.js';
+import { fleet, race } from './race.js';
+import { clock, drawRace, raceLength } from './race-draw.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -9,8 +11,18 @@ const polarCanvas = $('polar');
 const headingInput = $('heading');
 const windInput = $('wind');
 
+const raceCanvas = $('race');
+const DISTANCE = 1000;
+const RACE_SECONDS = 8; // how long the animation of a whole race lasts
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+
 const polars = new Map();
 let pending = false;
+let boats = [];
+let raceUpwind = true;
+let raceT = 0;
+let raceFrame = null;
+let lastRace = null;
 
 function colours() {
   const css = getComputedStyle(document.documentElement);
@@ -75,6 +87,60 @@ function render() {
   const p = context(polarCanvas);
   const { up, down } = bestVmg(points);
   drawPolar(p.ctx, p.w, p.h, { points, W, heading: { deg: heading, speed: state.speed }, up, down }, c);
+
+  // A new craft, wind or mark lines the boats up at the start again.
+  const raceKey = `${craft.name}:${W}:${document.querySelector('input[name="leg"]:checked')?.value}`;
+  if (raceKey !== lastRace) {
+    lastRace = raceKey;
+    stopRace();
+    raceT = 0;
+    setUpRace(craft, W, points, noGo);
+  }
+  if (raceFrame === null) paintRace();
+}
+
+
+// The three boats for the craft, wind and mark now chosen.
+function setUpRace(craft, W, points, noGo) {
+  const picked = document.querySelector('input[name="leg"]:checked');
+  raceUpwind = !picked || picked.value === 'up';
+  const { up, down } = bestVmg(points);
+  const best = raceUpwind ? up.deg : down.deg;
+  boats = noGo === null ? [] : fleet(best, noGo, raceUpwind).map((b) => ({
+    ...b, race: race(b.deg, W, craft, DISTANCE, raceUpwind),
+  }));
+  $('race-text').textContent = raceText(boats, raceUpwind, clock);
+}
+
+function paintRace() {
+  const r = context(raceCanvas);
+  const c = colours();
+  const tint = [c.accent, c.go, c.wind];
+  const painted = boats.map((b, i) => ({ ...b, colour: tint[i] }));
+  drawRace(r.ctx, r.w, r.h, { boats: painted, t: raceT, upwind: raceUpwind, distance: DISTANCE }, c);
+}
+
+function stopRace() {
+  if (raceFrame !== null) cancelAnimationFrame(raceFrame);
+  raceFrame = null;
+}
+
+// Play the race in a few seconds, or jump to the finish when motion is unwelcome.
+function startRace() {
+  stopRace();
+  const end = raceLength(boats);
+  if (calm.matches || end === 0) {
+    raceT = end;
+    paintRace();
+    return;
+  }
+  const began = performance.now();
+  const step = (now) => {
+    raceT = Math.min(end, ((now - began) / 1000) * (end / RACE_SECONDS));
+    paintRace();
+    raceFrame = raceT < end ? requestAnimationFrame(step) : null;
+  };
+  raceFrame = requestAnimationFrame(step);
 }
 
 function schedule() {
@@ -86,6 +152,8 @@ function schedule() {
 headingInput.addEventListener('input', schedule);
 windInput.addEventListener('input', schedule);
 $('crafts').addEventListener('change', schedule);
+$('legs').addEventListener('change', schedule);
+$('race-start').addEventListener('click', startRace);
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', schedule);
 window.addEventListener('resize', schedule);
 
