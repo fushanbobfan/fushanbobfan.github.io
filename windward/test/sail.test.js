@@ -37,6 +37,7 @@ test('the sail can only be trimmed when the wind is aft of the closest sheeting'
   assert.equal(trimRange(MIN_SHEET - 0.01), null);
   assert.deepEqual(trimRange(30 * DEG).map((x) => Math.round(x / DEG)), [0, 20]);
   assert.deepEqual(trimRange(Math.PI).map((x) => Math.round(x / DEG)), [90, 90]);
+  assert.deepEqual(trimRange(8 * DEG, 4 * DEG).map((x) => Math.round(x / DEG)), [0, 4]);
 });
 
 test('side force costs keel drag that falls with speed; runners pay a fixed angle', () => {
@@ -58,7 +59,7 @@ test('drive and side force are the lift and drag turned onto the boat', () => {
 test('the best trim is at least as good as any other', () => {
   const c = CRAFTS.dinghy;
   const t = bestTrim(2, 60 * DEG, 5, c);
-  const [lo, hi] = trimRange(apparentWind(2, 60 * DEG, 5).angle);
+  const [lo, hi] = trimRange(apparentWind(2, 60 * DEG, 5).angle, c.minSheet);
   for (let i = 0; i <= 200; i += 1) {
     const a = lo + ((hi - lo) * i) / 200;
     assert.ok(forces(2, 60 * DEG, 5, c, a).net <= t.net + 1e-9);
@@ -83,7 +84,8 @@ test('no craft sails straight into the wind', () => {
     const s = boatSpeed(0, 6, craft);
     assert.equal(s.speed, 0);
     assert.ok(s.sheet >= 0 && s.sheet <= Math.PI / 2, 'a still boat still has a sail');
-    assert.equal(boatSpeed(20 * DEG, 6, craft).speed, 0, `${craft.name} cannot point 20° off the wind`);
+    const tight = craft.keel === Infinity ? 15 : 20;
+    assert.equal(boatSpeed(tight * DEG, 6, craft).speed, 0, `${craft.name} cannot point ${tight}° off the wind`);
   }
   assert.equal(boatSpeed(90 * DEG, 0, CRAFTS.dinghy).speed, 0, 'no wind, no speed');
 });

@@ -1,0 +1,76 @@
+import { DEG, bestVmg, noGoEdge } from './sail.js';
+
+const KNOT = 0.514444;
+
+const round = (x, digits = 0) => {
+  const f = 10 ** digits;
+  return Math.round(x * f) / f;
+};
+
+const deg = (rad) => round(rad / DEG);
+
+export function speedText(v) {
+  const knots = v / KNOT;
+  return `${round(v, 1)} m/s (${round(knots, knots < 10 ? 1 : 0)} knots)`;
+}
+
+export function forceText(n) {
+  if (n >= 1000) return `${round(n / 1000, 1)} kN`;
+  return `${round(n, n < 10 ? 1 : 0)} N`;
+}
+
+// Where the boat points, in the words a sailor would use.
+export function pointOfSail(headingDeg, noGo) {
+  if (noGo !== null && headingDeg < noGo) return 'in the no-go zone';
+  if (headingDeg < 60) return 'close-hauled';
+  if (headingDeg < 80) return 'on a close reach';
+  if (headingDeg <= 100) return 'on a beam reach';
+  if (headingDeg < 160) return 'on a broad reach';
+  return 'running before the wind';
+}
+
+// One paragraph on the boat now on screen.
+export function story(craft, W, headingDeg, state, noGo) {
+  const where = pointOfSail(headingDeg, noGo);
+  const lead = `${craft.label}, ${headingDeg}° off a ${speedText(W)} wind, ${where}`;
+  if (state.speed === 0) {
+    const drag = craft.keel === Infinity ? 'the friction of its runners' : 'the drag of the water as the boat slips sideways';
+    return `${lead}. However the sail is trimmed, the forward push it gets from the wind here `
+      + `is too small to beat ${drag}. `
+      + `It has to bear away to at least ${noGo === null ? 'a wider angle' : `${noGo}°`} off the wind.`;
+  }
+  const times = state.speed / W;
+  const pace = times >= 1.05 ? `${round(times, 1)} times the speed of the wind`
+    : times > 0.95 ? 'about as fast as the wind' : `${round(times * 100)}% of the speed of the wind`;
+  const felt = Math.abs(state.apparent - W) < 0.05 * W ? 'as strong as' : state.apparent > W ? 'stronger than' : 'weaker than';
+  const sheet = deg(state.sheet);
+  const sideways = state.side > 0
+    ? ` and ${forceText(state.side)} sideways, which the ${craft.keel === Infinity ? 'runners resist' : 'keel resists'}`
+    : '';
+  return `${lead}, settles at ${speedText(state.speed)}, ${pace}. `
+    + `On board the wind feels ${felt} the true wind and comes from ${deg(state.gamma)}° off the bow, `
+    + `${headingDeg - deg(state.gamma) > 2 ? `${headingDeg - deg(state.gamma)}° further forward than the true wind` : 'the same direction as the true wind'}. `
+    + `With the boom ${sheet}° out from the centreline the sail meets it at ${deg(state.alpha)}°, `
+    + `and pushes the boat ${forceText(state.drive)} forward${sideways}.`;
+}
+
+// One paragraph on the polar diagram now on screen.
+export function polarText(craft, W, points) {
+  const noGo = noGoEdge(points);
+  const { up, down } = bestVmg(points);
+  const fastest = points.reduce((a, b) => (b.speed > a.speed ? b : a));
+  const run = points[points.length - 1];
+  const parts = [];
+  parts.push(`${craft.label} cannot sail closer than ${noGo}° to the wind.`);
+  parts.push(`It is fastest ${fastest.deg}° off the wind, at ${speedText(fastest.speed)}${
+    fastest.speed > W ? `, ${round(fastest.speed / W, 1)} times the wind` : ''}.`);
+  parts.push(`To get upwind it zigzags at about ${up.deg}° to the wind, making ${speedText(up.vmg)} of progress straight into it.`);
+  if (down.deg < 175 && down.vmg > 1.05 * run.speed) {
+    parts.push(`Downwind it gets there sooner by gybing at ${down.deg}° than by running straight: `
+      + `${speedText(down.vmg)} of progress against ${speedText(run.speed)}`
+      + `${down.vmg > W ? ', faster than the wind itself' : ''}.`);
+  } else {
+    parts.push(`Downwind it does about as well running straight before the wind, at ${speedText(run.speed)}.`);
+  }
+  return parts.join(' ');
+}

@@ -8,8 +8,9 @@ export const DEG = Math.PI / 180;
 export const RHO_AIR = 1.225;
 export const RHO_WATER = 1025;
 
-// The sail never comes closer to the centreline than this, and never goes
-// further out than square across the boat.
+// A boat's sail never comes closer to the centreline than this (an iceboat's,
+// sheeted nearly flat, closer still: its `minSheet`), and never goes further
+// out than square across the boat.
 export const MIN_SHEET = 10 * DEG;
 export const MAX_SHEET = 90 * DEG;
 
@@ -24,27 +25,28 @@ const OSWALD = 0.9;
 // centreboard, so that holding a side force F at speed V costs F²/(keel·V²)
 // of drag. An iceboat has no keel: its runners hold any side force at a
 // fixed drag angle `runnerAngle`, and slide with a constant friction.
+// `minSheet` is the closest the boom comes to the centreline.
 export const CRAFTS = {
   dinghy: {
     name: 'dinghy',
     label: 'A sailing dinghy',
     area: 7, aspect: 3, stall: 18 * DEG, cd0: 0.03, windage: 0.6,
     hull: 9, hullSpeed: Infinity, friction: 0,
-    keel: 0.5 * RHO_WATER * 0.3 * Math.PI * 4 * OSWALD, runnerAngle: 0,
+    keel: 0.5 * RHO_WATER * 0.3 * Math.PI * 4 * OSWALD, runnerAngle: 0, minSheet: MIN_SHEET,
   },
   keelboat: {
     name: 'keelboat',
     label: 'A 9 m keelboat',
     area: 40, aspect: 3, stall: 18 * DEG, cd0: 0.03, windage: 2.5,
     hull: 40, hullSpeed: 3.75, friction: 0,
-    keel: 0.5 * RHO_WATER * 1.2 * Math.PI * 2 * OSWALD, runnerAngle: 0,
+    keel: 0.5 * RHO_WATER * 1.2 * Math.PI * 2 * OSWALD, runnerAngle: 0, minSheet: MIN_SHEET,
   },
   iceboat: {
     name: 'iceboat',
     label: 'An iceboat',
     area: 7, aspect: 4, stall: 18 * DEG, cd0: 0.03, windage: 0.4,
     hull: 0, hullSpeed: Infinity, friction: 15,
-    keel: Infinity, runnerAngle: 1 * DEG,
+    keel: Infinity, runnerAngle: 1 * DEG, minSheet: 4 * DEG,
   },
 };
 
@@ -101,16 +103,16 @@ export function forces(V, beta, W, craft, alpha) {
 
 // The angles of attack the sail can take when the apparent wind comes from
 // `gamma` off the bow, or null when it is too far ahead to fill the sail.
-export function trimRange(gamma) {
+export function trimRange(gamma, minSheet = MIN_SHEET) {
   const lo = Math.max(0, gamma - MAX_SHEET);
-  const hi = Math.min(Math.PI / 2, gamma - MIN_SHEET);
+  const hi = Math.min(Math.PI / 2, gamma - minSheet);
   return hi < lo ? null : [lo, hi];
 }
 
 // The trim that leaves the most force to drive the boat at speed V: a coarse
 // scan, then a golden-section search round the best step.
 export function bestTrim(V, beta, W, craft, steps = 48) {
-  const range = trimRange(apparentWind(V, beta, W).angle);
+  const range = trimRange(apparentWind(V, beta, W).angle, craft.minSheet);
   if (!range) return null;
   const [lo, hi] = range;
   const at = (a) => forces(V, beta, W, craft, a).net;
@@ -165,7 +167,7 @@ export function boatSpeed(beta, W, craft, { steps = 200, top = 8 } = {}) {
 // The forces on a craft held still, with its sail trimmed for the most
 // drive, so the picture still has a sail and a wind when it cannot move.
 function stillForces(beta, W, craft) {
-  const range = trimRange(beta);
+  const range = trimRange(beta, craft.minSheet);
   const alpha = range ? range[1] : 0;
   const f = forces(1e-6, beta, W, craft, alpha);
   return { ...f, drive: Math.max(0, f.drive), water: 0, net: 0 };
