@@ -48,12 +48,38 @@ test('a moving boat\'s story gives its speed, the wind on board and the forces',
 });
 
 test('the polar story names the no-go edge, the zigzag and when gybing pays', () => {
-  const boat = polarText(CRAFTS.dinghy, 5, polar(5, CRAFTS.dinghy, 2));
+  const dp = polar(5, CRAFTS.dinghy, 2);
+  const boat = polarText(CRAFTS.dinghy, 5, dp, noGoEdge(dp, 5, CRAFTS.dinghy));
   assert.match(boat, /cannot sail closer than \d+° to the wind/);
   assert.match(boat, /zigzags at about \d+°/);
   assert.match(boat, /running straight before the wind/);
-  const ice = polarText(CRAFTS.iceboat, 5, polar(5, CRAFTS.iceboat, 2));
+  const ip = polar(5, CRAFTS.iceboat, 2);
+  const ice = polarText(CRAFTS.iceboat, 5, ip, noGoEdge(ip, 5, CRAFTS.iceboat));
   assert.match(ice, /times the wind/);
   assert.match(ice, /gybing at \d+°/);
   assert.match(ice, /faster than the wind itself/);
+});
+
+test('an iceboat in a breath of wind is told it cannot move at all', () => {
+  const p = polar(1, CRAFTS.iceboat, 10);
+  assert.equal(noGoEdge(p, 1, CRAFTS.iceboat), null);
+  const text = story(CRAFTS.iceboat, 1, 90, boatSpeed(90 * DEG, 1, CRAFTS.iceboat), null);
+  assert.match(text, /cannot move on any heading/);
+  assert.match(text, /friction of its runners/);
+  assert.match(polarText(CRAFTS.iceboat, 1, p, null), /stands still on every heading/);
+});
+
+test('a boat that moves is never said to be in the no-go zone', () => {
+  const s = boatSpeed(40 * DEG, 5, CRAFTS.dinghy);
+  assert.ok(s.speed > 0);
+  assert.doesNotMatch(story(CRAFTS.dinghy, 5, 40, s, 45), /no-go/);
+});
+
+test('an iceboat that can only be blown downwind is told it makes no progress upwind', () => {
+  const p = polar(1.5, CRAFTS.iceboat, 2);
+  const edge = noGoEdge(p, 1.5, CRAFTS.iceboat);
+  assert.ok(edge > 90, `edge ${edge}`);
+  const text = polarText(CRAFTS.iceboat, 1.5, p, edge);
+  assert.match(text, /cannot make any progress upwind/);
+  assert.doesNotMatch(text, /null/);
 });

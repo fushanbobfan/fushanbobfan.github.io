@@ -48,24 +48,27 @@ function read() {
   };
 }
 
+// The polar and the edge of the no-go zone, worked out once per craft and wind.
 function polarFor(craft, W) {
   const key = `${craft.name}:${W}`;
-  if (!polars.has(key)) polars.set(key, polar(W, craft, 2));
+  if (!polars.has(key)) {
+    const points = polar(W, craft, 2);
+    polars.set(key, { points, noGo: noGoEdge(points, W, craft) });
+  }
   return polars.get(key);
 }
 
 function render() {
   pending = false;
   const { craft, heading, W } = read();
-  const points = polarFor(craft, W);
-  const noGo = noGoEdge(points);
+  const { points, noGo } = polarFor(craft, W);
   const state = boatSpeed(heading * DEG, W, craft);
   const c = colours();
 
   $('heading-value').textContent = `${heading}°`;
   $('wind-value').textContent = speedText(W);
   $('story').textContent = story(craft, W, heading, state, noGo);
-  $('polar-text').textContent = polarText(craft, W, points);
+  $('polar-text').textContent = polarText(craft, W, points, noGo);
 
   const s = context(sceneCanvas);
   drawScene(s.ctx, s.w, s.h, { beta: heading * DEG, W, noGo, state }, c);

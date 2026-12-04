@@ -142,20 +142,51 @@ export function bestTrim(V, beta, W, craft, steps = 48) {
 
 // The steady speed on heading `beta`: the fastest speed at which, with the
 // best trim, the sail can still match the water's drag. The scan runs up to
-// eight times the wind, then bisection pins the speed down. Returns the speed
-// with the forces at it, or speed 0 inside the no-go zone.
+// eight times the wind, then bisection pins the speed down. Near the edge of
+// the no-go zone the speeds that balance shrink to a sliver narrower than a
+// step of the scan, so when no step balances, a golden-section search looks
+// for one round the step that came closest. Returns the speed with the forces
+// at it, or speed 0 when nothing balances.
 export function boatSpeed(beta, W, craft, { steps = 200, top = 8 } = {}) {
   if (!(W > 0)) return { speed: 0, ...stillForces(beta, W, craft) };
   const vmax = top * W;
-  const ok = (V) => {
+  const netAt = (V) => {
     const t = bestTrim(V, beta, W, craft, 24);
-    return t !== null && t.net >= 0;
+    return t === null ? -Infinity : t.net;
   };
+  const ok = (V) => netAt(V) >= 0;
+  const at = (i) => (vmax * i) / steps;
   let last = -1;
-  for (let i = 1; i <= steps; i += 1) if (ok((vmax * i) / steps)) last = i;
-  if (last < 0) return { speed: 0, ...stillForces(beta, W, craft) };
-  let lo = (vmax * last) / steps;
-  let hi = last === steps ? vmax : (vmax * (last + 1)) / steps;
+  let closest = 1;
+  let closestNet = -Infinity;
+  for (let i = 1; i <= steps; i += 1) {
+    const n = netAt(at(i));
+    if (n >= 0) last = i;
+    if (n > closestNet) { closestNet = n; closest = i; }
+  }
+  let lo;
+  let hi;
+  if (last >= 0) {
+    lo = at(last);
+    hi = last === steps ? vmax : at(last + 1);
+  } else {
+    if (closestNet === -Infinity) return { speed: 0, ...stillForces(beta, W, craft) };
+    let a = at(closest - 1);
+    let b = at(Math.min(steps, closest + 1));
+    const r = (Math.sqrt(5) - 1) / 2;
+    let c = b - r * (b - a);
+    let d = a + r * (b - a);
+    let fc = netAt(c);
+    let fd = netAt(d);
+    for (let i = 0; i < 40 && fc < 0 && fd < 0; i += 1) {
+      if (fc > fd) { b = d; d = c; fd = fc; c = b - r * (b - a); fc = netAt(c); }
+      else { a = c; c = d; fc = fd; d = a + r * (b - a); fd = netAt(d); }
+    }
+    if (fc < 0 && fd < 0) return { speed: 0, ...stillForces(beta, W, craft) };
+    lo = fd >= 0 ? d : c;
+    hi = at(Math.min(steps, closest + 1));
+    if (!(hi > lo)) hi = lo;
+  }
   for (let i = 0; i < 30; i += 1) {
     const mid = (lo + hi) / 2;
     if (ok(mid)) lo = mid; else hi = mid;
@@ -177,7 +208,7 @@ function stillForces(beta, W, craft) {
 export function polar(W, craft, stepDeg = 2) {
   const out = [];
   for (let d = 0; d <= 180 + 1e-9; d += stepDeg) {
-    out.push({ deg: d, speed: boatSpeed(d * DEG, W, craft, { steps: 120 }).speed });
+    out.push({ deg: d, speed: boatSpeed(d * DEG, W, craft).speed });
   }
   return out;
 }
@@ -195,8 +226,15 @@ export function bestVmg(points) {
   return { up, down };
 }
 
-// The edge of the no-go zone: the smallest angle off the wind with any speed.
-export function noGoEdge(points) {
+// The edge of the no-go zone: the smallest angle off the wind with any speed,
+// or null when no heading moves the craft. Given the wind and the craft, the
+// edge found in the polar's steps is narrowed to a whole degree.
+export function noGoEdge(points, W = null, craft = null) {
   const p = points.find((q) => q.speed > 0);
-  return p ? p.deg : null;
+  if (!p) return null;
+  let edge = p.deg;
+  if (craft) {
+    while (edge > 0 && boatSpeed((edge - 1) * DEG, W, craft).speed > 0) edge -= 1;
+  }
+  return edge;
 }

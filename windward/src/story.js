@@ -1,4 +1,4 @@
-import { DEG, bestVmg, noGoEdge } from './sail.js';
+import { DEG, bestVmg } from './sail.js';
 
 const KNOT = 0.514444;
 
@@ -30,14 +30,19 @@ export function pointOfSail(headingDeg, noGo) {
 }
 
 // One paragraph on the boat now on screen.
+// `noGo` is the edge of the no-go zone in degrees, or null when no heading
+// moves the craft at all.
 export function story(craft, W, headingDeg, state, noGo) {
-  const where = pointOfSail(headingDeg, noGo);
+  const drag = craft.keel === Infinity ? 'the friction of its runners' : 'the drag of the water as the boat slips sideways';
+  if (noGo === null) {
+    return `${craft.label} in a ${speedText(W)} wind cannot move on any heading: `
+      + `the wind is too light for its sail to beat ${drag}.`;
+  }
+  const where = state.speed === 0 ? 'in the no-go zone' : pointOfSail(headingDeg, null);
   const lead = `${craft.label}, ${headingDeg}° off a ${speedText(W)} wind, ${where}`;
   if (state.speed === 0) {
-    const drag = craft.keel === Infinity ? 'the friction of its runners' : 'the drag of the water as the boat slips sideways';
     return `${lead}. However the sail is trimmed, the forward push it gets from the wind here `
-      + `is too small to beat ${drag}. `
-      + `It has to bear away to at least ${noGo === null ? 'a wider angle' : `${noGo}°`} off the wind.`;
+      + `is too small to beat ${drag}. It has to bear away to at least ${noGo}° off the wind.`;
   }
   const times = state.speed / W;
   const pace = times >= 1.05 ? `${round(times, 1)} times the speed of the wind`
@@ -55,8 +60,8 @@ export function story(craft, W, headingDeg, state, noGo) {
 }
 
 // One paragraph on the polar diagram now on screen.
-export function polarText(craft, W, points) {
-  const noGo = noGoEdge(points);
+export function polarText(craft, W, points, noGo) {
+  if (noGo === null) return `In a ${speedText(W)} wind ${craft.label.toLowerCase()} stands still on every heading.`;
   const { up, down } = bestVmg(points);
   const fastest = points.reduce((a, b) => (b.speed > a.speed ? b : a));
   const run = points[points.length - 1];
@@ -64,7 +69,11 @@ export function polarText(craft, W, points) {
   parts.push(`${craft.label} cannot sail closer than ${noGo}° to the wind.`);
   parts.push(`It is fastest ${fastest.deg}° off the wind, at ${speedText(fastest.speed)}${
     fastest.speed > W ? `, ${round(fastest.speed / W, 1)} times the wind` : ''}.`);
-  parts.push(`To get upwind it zigzags at about ${up.deg}° to the wind, making ${speedText(up.vmg)} of progress straight into it.`);
+  if (up.deg === null) {
+    parts.push('It cannot make any progress upwind: on every heading it can sail, the wind carries it further away.');
+  } else {
+    parts.push(`To get upwind it zigzags at about ${up.deg}° to the wind, making ${speedText(up.vmg)} of progress straight into it.`);
+  }
   if (down.deg < 175 && down.vmg > 1.05 * run.speed) {
     parts.push(`Downwind it gets there sooner by gybing at ${down.deg}° than by running straight: `
       + `${speedText(down.vmg)} of progress against ${speedText(run.speed)}`

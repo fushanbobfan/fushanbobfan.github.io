@@ -118,3 +118,31 @@ test('a dinghy\'s speeds scale with the wind; a keelboat hits its hull speed', (
   assert.ok(ratio(9, CRAFTS.keelboat) < 0.8 * ratio(3, CRAFTS.keelboat), 'keelboat slows for its wind');
   assert.ok(boatSpeed(90 * DEG, 12, CRAFTS.keelboat).speed < 1.3 * CRAFTS.keelboat.hullSpeed);
 });
+
+test('the no-go edge is a whole degree: everything below it stands still, it moves', () => {
+  for (const craft of Object.values(CRAFTS)) {
+    for (const W of [3, 8]) {
+      const edge = noGoEdge(polar(W, craft, 2), W, craft);
+      assert.ok(edge > 10 && edge < 45, `${craft.name} in ${W} m/s: edge ${edge}`);
+      for (let d = edge - 3; d < edge; d += 1) assert.equal(boatSpeed(d * DEG, W, craft).speed, 0, `${craft.name} ${W} m/s ${d}°`);
+      for (let d = edge; d < edge + 3; d += 1) assert.ok(boatSpeed(d * DEG, W, craft).speed > 0, `${craft.name} ${W} m/s ${d}°`);
+    }
+  }
+});
+
+test('at the edge of the no-go zone the speed is found even when the scan steps over it', () => {
+  const craft = CRAFTS.keelboat;
+  const W = 5;
+  const edge = noGoEdge(polar(W, craft, 2), W, craft);
+  const fine = boatSpeed(edge * DEG, W, craft);
+  assert.ok(fine.speed > 0);
+  close(fine.net, 0, 1e-3 * Math.max(1, fine.water), 'balanced at the edge');
+  // A coarse scan alone misses it: no step of 20 balances there.
+  let any = false;
+  for (let i = 1; i <= 20; i += 1) {
+    const t = bestTrim((8 * W * i) / 20, edge * DEG, W, craft, 24);
+    if (t && t.net >= 0) any = true;
+  }
+  assert.equal(any, false, 'a 20-step scan should step over the sliver');
+  assert.ok(boatSpeed(edge * DEG, W, craft, { steps: 20 }).speed > 0, 'the search still finds it');
+});

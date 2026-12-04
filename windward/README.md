@@ -54,10 +54,18 @@ Run the tests with `npm test` (Node 20 or later).
   1° and slide with a friction of 15 N.
 - The steady speed on a heading is the fastest speed at which the best trim
   still drives as hard as the water and ice hold back: a scan up to eight
-  times the wind, then bisection. The boat never heels, so in strong wind it
+  times the wind, then bisection. Near the edge of the no-go zone the speeds
+  that balance shrink to a band narrower than a step of the scan, so a
+  golden-section search looks for one there before giving up. The edge itself
+  is found to the whole degree. The boat never heels, so in strong wind it
   carries more sail than a real crew would.
+- Because the keel needs speed to hold the sail's side force, the speed does
+  not fade to nothing at the edge of the no-go zone: within a degree it drops
+  to zero from about a fifth of the wind's speed for the dinghy and a quarter
+  for the keelboat. The iceboat's runners have a fixed friction, so a 1.5 m/s
+  wind only blows it downwind, while at 1.8 m/s it can cross the wind.
 
-In this model a dinghy cannot point closer than about 28° to the wind, is
+In this model a dinghy cannot point closer than about 26° to the wind, is
 fastest across it at about two thirds of the wind's speed and gets upwind best
 at about 46°. An iceboat in a 5 m/s wind reaches about 4.6 times the wind
 across it, and downwind makes about 13 m/s of progress by gybing at 138°,
