@@ -99,6 +99,7 @@ src/draw.js       the scene and the polar diagram on a 2D canvas
 src/race.js       zigzag legs, race times, positions and the three-boat fleet
 src/race-draw.js  the race course and its table
 src/polar-worker.js  works out polars off the page's thread
+src/shown.js      what the page may take from a polar that may be another wind's
 src/main.js       controls and rendering
 test/             node:test suites for the model, the wording and the drawing
 ```
