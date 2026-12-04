@@ -1,4 +1,4 @@
-import { CRAFTS, DEG, bestVmg, boatSpeed, noGoEdge, polar } from './sail.js';
+import { CRAFTS, DEG, bestVmg, boatSpeed, polarWithEdge } from './sail.js';
 import { polarText, raceText, speedText, story } from './story.js';
 import { drawPolar, drawScene } from './draw.js';
 import { fleet, race } from './race.js';
@@ -64,37 +64,74 @@ function read() {
   };
 }
 
-// The polar and the edge of the no-go zone, worked out once per craft and wind.
+// The polar and the edge of the no-go zone, worked out once per craft and
+// wind. A polar takes a noticeable moment, so a web worker works it out while
+// the page keeps showing the last one; without a worker it is done here.
+// Only one job is out at a time, so dragging the wind slider does not queue
+// up polars for winds already left behind: when a job comes back, the next
+// render asks for whatever wind is chosen then.
+let worker = null;
+let busy = false;
+let shown = null;
+try {
+  worker = new Worker(new URL('./polar-worker.js', import.meta.url), { type: 'module' });
+  worker.onmessage = (event) => {
+    const { key, points, noGo } = event.data;
+    const [name, W] = key.split(':');
+    polars.set(key, { craft: CRAFTS[name], W: Number(W), points, noGo });
+    busy = false;
+    schedule();
+  };
+  worker.onerror = () => {
+    worker = null;
+    busy = false;
+    schedule();
+  };
+} catch {
+  worker = null;
+}
+
 function polarFor(craft, W) {
   const key = `${craft.name}:${W}`;
-  if (!polars.has(key)) {
-    const points = polar(W, craft, 2);
-    polars.set(key, { points, noGo: noGoEdge(points, W, craft) });
+  if (polars.has(key)) return { ...polars.get(key), fresh: true };
+  if (worker && shown) {
+    if (!busy) {
+      busy = true;
+      worker.postMessage({ key, craft: craft.name, W });
+    }
+    return { ...shown, fresh: false };
   }
-  return polars.get(key);
+  polars.set(key, { craft, W, ...polarWithEdge(W, craft) });
+  return { ...polars.get(key), fresh: true };
 }
 
 function render() {
   pending = false;
   const { craft, heading, W } = read();
-  const { points, noGo } = polarFor(craft, W);
+  const shownPolar = polarFor(craft, W);
+  if (shownPolar.fresh) shown = shownPolar;
+  const { points, noGo } = shownPolar;
   const state = boatSpeed(heading * DEG, W, craft);
   const c = colours();
 
   $('heading-value').textContent = `${heading}°`;
   $('wind-value').textContent = speedText(W);
   $('story').textContent = story(craft, W, heading, state, noGo);
-  $('polar-text').textContent = polarText(craft, W, points, noGo);
+  $('polar-text').textContent = polarText(shownPolar.craft, shownPolar.W, points, noGo);
 
   const s = context(sceneCanvas);
   drawScene(s.ctx, s.w, s.h, { beta: heading * DEG, W, noGo, state }, c);
   const p = context(polarCanvas);
   const { up, down } = bestVmg(points);
-  drawPolar(p.ctx, p.w, p.h, { points, W, heading: { deg: heading, speed: state.speed }, up, down }, c);
+  // Until the new polar arrives the old one stays up, with the boat's dot
+  // still at its own speed for its own wind.
+  const pW = shownPolar.W;
+  drawPolar(p.ctx, p.w, p.h, { points, W: pW, heading: { deg: heading, speed: (state.speed * pW) / W }, up, down }, c);
 
-  // A new craft, wind or mark lines the boats up at the start again.
+  // A new craft, wind or mark lines the boats up at the start again, once
+  // the polar for them is in.
   const raceKey = `${craft.name}:${W}:${document.querySelector('input[name="leg"]:checked')?.value}`;
-  if (raceKey !== lastRace) {
+  if (shownPolar.fresh && raceKey !== lastRace) {
     lastRace = raceKey;
     stopRace();
     raceT = 0;
