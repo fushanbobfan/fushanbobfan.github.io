@@ -49,6 +49,23 @@ test('side force costs keel drag that falls with speed; runners pay a fixed angl
   close(resistance(10, 100, ice), ice.friction + 100 * Math.tan(DEG), 1e-9, 'runners');
 });
 
+test('across the wind, a still boat is driven by the lift and shoved by the drag', () => {
+  // Wind from straight abeam: lift points along the heading, drag to leeward.
+  const c = CRAFTS.dinghy;
+  const f = forces(0, 90 * DEG, 5, c, 15 * DEG);
+  close(f.gamma, 90 * DEG, 1e-12, 'apparent wind abeam');
+  close(f.drive, f.lift, 1e-9, 'drive is the lift');
+  close(f.side, f.drag, 1e-9, 'side force is the drag');
+  // Wind from 60° off the bow: drive = L sin 60° - D cos 60°, side = L cos 60° + D sin 60°.
+  const g = forces(0, 60 * DEG, 5, c, 15 * DEG);
+  close(g.drive, g.lift * Math.sin(60 * DEG) - g.drag * Math.cos(60 * DEG), 1e-9, 'drive at 60°');
+  close(g.side, g.lift * Math.cos(60 * DEG) + g.drag * Math.sin(60 * DEG), 1e-9, 'side at 60°');
+  const q = 0.5 * 1.225 * 25;
+  const { cl, cd } = sailCoefficients(15 * DEG, c);
+  close(g.lift, q * c.area * cl, 1e-9, 'lift');
+  close(g.drag, q * (c.area * cd + c.windage), 1e-9, 'drag with windage');
+});
+
 test('drive and side force are the lift and drag turned onto the boat', () => {
   const f = forces(2, 90 * DEG, 5, CRAFTS.dinghy, 15 * DEG);
   close(Math.hypot(f.drive, f.side), Math.hypot(f.lift, f.drag), 1e-9, 'same total force');
