@@ -143,3 +143,29 @@ test('a dinghy\'s polar has no wind ring: it never reaches the wind\'s speed', (
   drawPolar(ctx, 820, 470, { points, W, heading: { deg: 45, speed: 2 }, up, down }, colours);
   assert.ok(!ctx.calls.some((c) => c[0] === 'setLineDash' && c[1][0] === 6));
 });
+
+test('a wide scene puts the wind triangle beside the boat, a tall one underneath', async () => {
+  const { sceneLayout } = await import('../src/draw.js');
+  const wide = sceneLayout(820, 520);
+  assert.ok(wide.panel[0] > wide.centre[0] + wide.L / 2, 'panel to the right of the boat');
+  assert.ok(wide.panel[0] + wide.panel[2] <= 820);
+  const tall = sceneLayout(480, 760);
+  assert.ok(tall.panel[1] > tall.centre[1] + tall.L / 2, 'panel below the boat');
+  assert.ok(tall.panel[1] + tall.panel[3] <= 760);
+  assert.ok(tall.seaBottom <= tall.panel[1], 'wind streaks stop above the panel');
+  // The no-go wedge (radius 1.05 L) and its label stay on the canvas.
+  for (const [lay, h] of [[wide, 520], [tall, 760]]) {
+    assert.ok(lay.centre[1] - lay.L * 1.05 - 18 > 0);
+    assert.ok(lay.centre[1] + lay.L / 2 < h);
+  }
+});
+
+test('on a tall canvas the scene draws no streak over the wind triangle', () => {
+  const state = boatSpeed(60 * DEG, 5, CRAFTS.dinghy);
+  const ctx = recorder();
+  drawScene(ctx, 480, 760, { beta: 60 * DEG, W: 5, noGo: 26, state }, colours);
+  const rect = ctx.calls.find((c) => c[0] === 'strokeRect');
+  assert.ok(rect[2] > 400 * 0.6 && rect[1] < 40, `panel ${rect}`);
+  const texts = ctx.calls.filter((c) => c[0] === 'fillText').map((c) => c[1]);
+  assert.ok(texts.includes('the wind on board'));
+});

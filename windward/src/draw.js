@@ -82,8 +82,9 @@ export function drawScene(ctx, w, h, scene, colours) {
   ctx.strokeStyle = c.wind;
   ctx.globalAlpha = 0.25;
   ctx.lineWidth = 1.5;
-  for (let y = 18; y < h; y += 52) {
-    for (let x = 22 + ((y / 52) % 2) * 30; x < w * 0.64; x += 60) {
+  const layout = sceneLayout(w, h);
+  for (let y = 18; y + 22 < layout.seaBottom; y += 52) {
+    for (let x = 22 + ((y / 52) % 2) * 30; x < layout.sea; x += 60) {
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.lineTo(x, y + 22);
@@ -96,8 +97,7 @@ export function drawScene(ctx, w, h, scene, colours) {
   ctx.globalAlpha = 1;
   label(ctx, `true wind ${W.toFixed(1)} m/s`, [14, 14], c.wind);
 
-  const centre = [w * 0.33, h * 0.56];
-  const L = Math.min(w * 0.26, h * 0.4);
+  const { centre, L } = layout;
 
   // The no-go zone, a wedge pointing into the wind.
   if (noGo !== null) {
@@ -196,7 +196,7 @@ export function drawScene(ctx, w, h, scene, colours) {
 
   // The triangle of winds: true wind, plus the headwind of the boat's own
   // motion, gives the apparent wind.
-  const panel = [w * 0.68, 24, w * 0.3, h - 48];
+  const { panel } = layout;
   ctx.strokeStyle = c.rule;
   ctx.lineWidth = 1;
   ctx.strokeRect(...panel);
@@ -230,6 +230,27 @@ export function drawScene(ctx, w, h, scene, colours) {
   }
   t = spot(p0, p2, -1);
   label(ctx, `apparent ${state.apparent.toFixed(1)} m/s`, t.at, c.accent, t.align, c.panel);
+}
+
+// Where the parts of the scene go. A wide canvas puts the wind triangle to
+// the right of the boat; a tall one, on a phone, puts it underneath.
+export function sceneLayout(w, h) {
+  if (h > w) {
+    return {
+      sea: w,
+      seaBottom: h * 0.62,
+      centre: [w * 0.5, h * 0.36],
+      L: Math.min(w * 0.42, h * 0.27),
+      panel: [16, h * 0.64, w - 32, h * 0.36 - 16],
+    };
+  }
+  return {
+    sea: w * 0.64,
+    seaBottom: h,
+    centre: [w * 0.33, h * 0.56],
+    L: Math.min(w * 0.26, h * 0.4),
+    panel: [w * 0.68, 24, w * 0.3, h - 48],
+  };
 }
 
 // Nice ring spacing for a polar whose fastest point is `top` times the wind.

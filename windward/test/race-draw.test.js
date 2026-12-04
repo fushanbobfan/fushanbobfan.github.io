@@ -78,3 +78,15 @@ test('a boat that never finishes does not shrink the course', () => {
   assert.ok(alone > 100);
   assert.equal(withStuck, alone);
 });
+
+test('a tall race canvas puts the table under the course', async () => {
+  const { raceLayout } = await import('../src/race-draw.js');
+  const wide = raceLayout(820, 420);
+  assert.ok(wide.tx > wide.area.x + wide.area.w);
+  assert.equal(wide.ty, 0);
+  const tall = raceLayout(480, 820);
+  assert.equal(tall.tx, 20);
+  assert.ok(tall.ty >= tall.area.y + tall.area.h);
+  // Three rows of the table fit below it.
+  assert.ok(tall.ty + 78 + 3 * 92 <= 820);
+});
