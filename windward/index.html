@@ -42,17 +42,18 @@
     <p id="story" aria-live="polite"></p>
 
     <figure class="scene">
-      <canvas id="scene" width="820" height="520" role="img" aria-label="The boat from above, with the wind blowing down the picture, the no-go zone, the sail and the forces on it, and the triangle of true, boat and apparent winds"></canvas>
+      <canvas id="scene" width="820" height="520" data-narrow="480x760" role="img" aria-label="The boat from above, with the wind blowing down the picture, the no-go zone, the sail and the forces on it, and the triangle of true, boat and apparent winds"></canvas>
       <figcaption>From above, the wind blowing down the picture. Shaded, the no-go zone, where no
         trim of the sail drives the boat. From the middle of the sail, its whole push in black,
         split into <span class="swatch go"></span>drive along the heading and a sideways shove
         the keel has to resist. On the right, the true wind plus the headwind of the boat's own
-        speed make <span class="swatch accent"></span>the apparent wind, the one the sail feels.</figcaption>
+        speed make <span class="swatch accent"></span>the apparent wind, the one the sail feels
+        (underneath, on a narrow screen).</figcaption>
     </figure>
 
     <h2>The speed on every heading</h2>
     <figure class="chart">
-      <canvas id="polar" width="820" height="470" role="img" aria-label="Polar diagram: the steady speed of the craft against its heading off the wind, on both tacks, with the speed of the wind as a dashed ring"></canvas>
+      <canvas id="polar" width="820" height="470" data-narrow="480x440" role="img" aria-label="Polar diagram: the steady speed of the craft against its heading off the wind, on both tacks, with the speed of the wind as a dashed ring"></canvas>
       <figcaption>A polar diagram, as sailors and boat designers draw it. The distance from the
         centre is the speed the boat settles at on that heading, in multiples of the wind's
         speed; the dashed ring is the wind's own speed. The black dot is the boat above.
@@ -80,7 +81,7 @@
       </div>
     </section>
     <figure class="chart">
-      <canvas id="race" width="820" height="420" role="img" aria-label="Three boats racing to a mark 1000 m away at different angles to the wind, with their tracks and a table of their speeds and finishing times"></canvas>
+      <canvas id="race" width="820" height="420" data-narrow="480x820" role="img" aria-label="Three boats racing to a mark 1000 m away at different angles to the wind, with their tracks and a table of their speeds and finishing times"></canvas>
       <figcaption>From above, the wind blowing down the picture. Each boat sails one leg on each
         tack, turning where the other tack takes it straight to the mark. Faint, the whole
         course; solid, the part sailed so far.</figcaption>

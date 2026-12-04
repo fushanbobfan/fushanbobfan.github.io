@@ -163,3 +163,12 @@ test('at the edge of the no-go zone the speed is found even when the scan steps 
   assert.equal(any, false, 'a 20-step scan should step over the sliver');
   assert.ok(boatSpeed(edge * DEG, W, craft, { steps: 20 }).speed > 0, 'the search still finds it');
 });
+
+test('the polar comes with its no-go edge narrowed to the degree', async () => {
+  const { polarWithEdge } = await import('../src/sail.js');
+  const { points, noGo } = polarWithEdge(5, CRAFTS.keelboat);
+  assert.equal(points.length, 91);
+  assert.equal(noGo, noGoEdge(points, 5, CRAFTS.keelboat));
+  assert.equal(boatSpeed((noGo - 1) * DEG, 5, CRAFTS.keelboat).speed, 0);
+  assert.ok(boatSpeed(noGo * DEG, 5, CRAFTS.keelboat).speed > 0);
+});

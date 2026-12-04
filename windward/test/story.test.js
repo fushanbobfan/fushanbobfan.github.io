@@ -99,3 +99,13 @@ test('the race story times the best boat and says why the others lose', async ()
   assert.doesNotMatch(dt, /Running deeper/, 'a boat on the same heading as the best is not compared');
   assert.match(dt, /Reaching wider at 160°/);
 });
+
+test('while the no-go edge is being worked out the story leaves out its angle', () => {
+  const stuck = story(CRAFTS.dinghy, 5, 10, boatSpeed(10 * DEG, 5, CRAFTS.dinghy), undefined);
+  assert.match(stuck, /It has to bear away from the wind\./);
+  assert.doesNotMatch(stuck, /undefined/);
+  // A moving boat is never told it cannot move, whatever edge it is handed.
+  const moving = boatSpeed(60 * DEG, 1, CRAFTS.dinghy);
+  assert.ok(moving.speed > 0);
+  assert.doesNotMatch(story(CRAFTS.dinghy, 1, 60, moving, null), /cannot move/);
+});

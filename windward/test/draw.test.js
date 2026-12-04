@@ -143,3 +143,72 @@ test('a dinghy\'s polar has no wind ring: it never reaches the wind\'s speed', (
   drawPolar(ctx, 820, 470, { points, W, heading: { deg: 45, speed: 2 }, up, down }, colours);
   assert.ok(!ctx.calls.some((c) => c[0] === 'setLineDash' && c[1][0] === 6));
 });
+
+test('a wide scene puts the wind triangle beside the boat, a tall one underneath', async () => {
+  const { sceneLayout } = await import('../src/draw.js');
+  const wide = sceneLayout(820, 520);
+  assert.ok(wide.panel[0] > wide.centre[0] + wide.L / 2, 'panel to the right of the boat');
+  assert.ok(wide.panel[0] + wide.panel[2] <= 820);
+  const tall = sceneLayout(480, 760);
+  assert.ok(tall.panel[1] > tall.centre[1] + tall.L / 2, 'panel below the boat');
+  assert.ok(tall.panel[1] + tall.panel[3] <= 760);
+  assert.ok(tall.seaBottom <= tall.panel[1], 'wind streaks stop above the panel');
+  // The no-go wedge (radius 1.05 L) and its label stay on the canvas.
+  for (const [lay, h] of [[wide, 520], [tall, 760]]) {
+    assert.ok(lay.centre[1] - lay.L * 1.05 - 18 > 0);
+    assert.ok(lay.centre[1] + lay.L / 2 < h);
+  }
+});
+
+test('on a tall canvas the scene draws no streak over the wind triangle', () => {
+  const state = boatSpeed(60 * DEG, 5, CRAFTS.dinghy);
+  const ctx = recorder();
+  drawScene(ctx, 480, 760, { beta: 60 * DEG, W: 5, noGo: 26, state }, colours);
+  const rect = ctx.calls.find((c) => c[0] === 'strokeRect');
+  const panelTop = rect[2];
+  assert.ok(panelTop > 760 / 2, `panel top ${panelTop}`);
+  // The streaks are every path drawn before the 'true wind' label.
+  const labelAt = ctx.calls.findIndex((c) => c[0] === 'fillText' && c[1].startsWith('true wind'));
+  const streakYs = ctx.calls.slice(0, labelAt).filter((c) => c[0] === 'moveTo' || c[0] === 'lineTo').map((c) => c[2]);
+  assert.ok(streakYs.length > 20);
+  assert.ok(Math.max(...streakYs) < panelTop, `lowest streak point ${Math.max(...streakYs)}`);
+});
+
+test('every line of the scene stays on the canvas, wide or tall, on any heading', () => {
+  for (const [w, h] of [[820, 520], [480, 760]]) {
+    for (const craft of Object.values(CRAFTS)) {
+      for (let deg = 0; deg <= 180; deg += 15) {
+        const state = boatSpeed(deg * DEG, 6, craft);
+        const ctx = recorder();
+        drawScene(ctx, w, h, { beta: deg * DEG, W: 6, noGo: 30, state }, colours);
+        for (const c of ctx.calls) {
+          if (c[0] !== 'moveTo' && c[0] !== 'lineTo') continue;
+          assert.ok(c[1] >= -1 && c[1] <= w + 1 && c[2] >= -1 && c[2] <= h + 1,
+            `${w}x${h} ${craft.name} ${deg}°: ${c[0]} ${c[1].toFixed(1)}, ${c[2].toFixed(1)}`);
+        }
+      }
+    }
+  }
+});
+
+test('the polar leaves out the boat\'s dot when its speed is not known', () => {
+  const W = 5;
+  const points = polar(W, CRAFTS.dinghy, 5);
+  const { up, down } = bestVmg(points);
+  const dots = (speed) => {
+    const ctx = recorder();
+    drawPolar(ctx, 820, 470, { points, W, heading: { deg: 60, speed }, up, down }, colours);
+    return ctx.calls.filter((c) => c[0] === 'arc' && c[3] === 5.5).length;
+  };
+  assert.equal(dots(2), 1);
+  assert.equal(dots(null), 0);
+});
+
+test('a line runs to the edge of its box and no further', async () => {
+  const { reach } = await import('../src/draw.js');
+  assert.equal(reach([10, 10], [1, 0], [0, 0, 100, 100]), 90);
+  assert.equal(reach([10, 10], [0, -1], [0, 0, 100, 100]), 10);
+  const r = reach([50, 50], [Math.SQRT1_2, Math.SQRT1_2], [0, 0, 100, 80]);
+  assert.ok(Math.abs(r - 30 * Math.SQRT2) < 1e-9);
+  assert.equal(reach([150, 50], [1, 0], [0, 0, 100, 100]), 0);
+});

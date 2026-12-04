@@ -1,6 +1,17 @@
 import { positionAt } from './race.js';
 import { speedText } from './story.js';
 
+// Where the course and the table go: side by side on a wide canvas, the
+// table under the course on a tall one.
+export function raceLayout(w, h) {
+  if (h > w) {
+    const top = h * 0.5;
+    return { area: { x: 20, y: 34, w: w - 40, h: top - 60 }, tx: 20, ty: top };
+  }
+  const table = w * 0.42;
+  return { area: { x: 20, y: 34, w: w - table - 40, h: h - 68 }, tx: w - table, ty: 0 };
+}
+
 // Minutes and seconds, or a dash for a boat that never gets there.
 export function clock(seconds) {
   if (!Number.isFinite(seconds)) return '—';
@@ -21,8 +32,7 @@ export function drawRace(ctx, w, h, data, colours) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  const table = w * 0.42;
-  const area = { x: 20, y: 34, w: w - table - 40, h: h - 68 };
+  const { area, tx, ty } = raceLayout(w, h);
   const racing = boats.filter((b) => b.race.speed > 0 && Number.isFinite(b.race.time));
   const across = Math.max(1, ...racing.map((b) => Math.abs(b.race.path[0].dx)));
   const k = Math.min(area.h / distance, area.w / 2 / across);
@@ -90,13 +100,12 @@ export function drawRace(ctx, w, h, data, colours) {
   }
 
   // The table.
-  const tx = w - table;
   ctx.fillStyle = c.ink;
   ctx.textAlign = 'left';
-  ctx.fillText(`${upwind ? 'Upwind' : 'Downwind'}, ${distance} m to the mark`, tx, 22);
+  ctx.fillText(`${upwind ? 'Upwind' : 'Downwind'}, ${distance} m to the mark`, tx, ty + 22);
   ctx.fillStyle = c.muted;
-  ctx.fillText(`after ${clock(t)}`, tx, 44);
-  let y = 78;
+  ctx.fillText(`after ${clock(t)}`, tx, ty + 44);
+  let y = ty + 78;
   for (const b of boats) {
     const r = b.race;
     const finished = r.time <= t;

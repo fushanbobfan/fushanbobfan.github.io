@@ -43,6 +43,12 @@ Run the tests with `npm test` (Node 20 or later).
   or jumps to the finish when the system asks for reduced motion, with each
   boat's speed, progress towards the mark and finishing time.
 
+On a screen narrower than 600 px the pictures switch to taller canvases, with
+the wind triangle and the race table under the picture, so the labels stay
+readable on a phone. Each polar takes a noticeable moment to work out, so a
+web worker does it while the page keeps showing the last one, one job at a
+time; without a worker it is worked out on the page.
+
 ## The model
 
 - The sail is a wing of aspect ratio 3 (4 for the iceboat). Below its stall at
@@ -92,6 +98,8 @@ src/story.js      the paragraphs about the boat and the polar
 src/draw.js       the scene and the polar diagram on a 2D canvas
 src/race.js       zigzag legs, race times, positions and the three-boat fleet
 src/race-draw.js  the race course and its table
+src/polar-worker.js  works out polars off the page's thread
+src/shown.js      what the page may take from a polar that may be another wind's
 src/main.js       controls and rendering
 test/             node:test suites for the model, the wording and the drawing
 ```

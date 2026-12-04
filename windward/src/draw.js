@@ -60,6 +60,18 @@ export function besideMid(a, b, inside, gap = 14) {
   return { at: [mid[0] + n[0] * gap, mid[1] + n[1] * gap], align };
 }
 
+// How far a line from `p` along the unit direction `d` can run before it
+// leaves the box [x0, y0, x1, y1].
+export function reach(p, d, box) {
+  const [x0, y0, x1, y1] = box;
+  let t = Infinity;
+  if (d[0] > 1e-12) t = Math.min(t, (x1 - p[0]) / d[0]);
+  if (d[0] < -1e-12) t = Math.min(t, (x0 - p[0]) / d[0]);
+  if (d[1] > 1e-12) t = Math.min(t, (y1 - p[1]) / d[1]);
+  if (d[1] < -1e-12) t = Math.min(t, (y0 - p[1]) / d[1]);
+  return Math.max(0, t);
+}
+
 // The scale that fits the longest of `values` into `room` pixels.
 export function fitScale(values, room) {
   const top = Math.max(...values.map(Math.abs));
@@ -82,8 +94,9 @@ export function drawScene(ctx, w, h, scene, colours) {
   ctx.strokeStyle = c.wind;
   ctx.globalAlpha = 0.25;
   ctx.lineWidth = 1.5;
-  for (let y = 18; y < h; y += 52) {
-    for (let x = 22 + ((y / 52) % 2) * 30; x < w * 0.64; x += 60) {
+  const layout = sceneLayout(w, h);
+  for (let y = 18; y + 22 < layout.seaBottom; y += 52) {
+    for (let x = 22 + ((y / 52) % 2) * 30; x < layout.sea; x += 60) {
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.lineTo(x, y + 22);
@@ -96,8 +109,7 @@ export function drawScene(ctx, w, h, scene, colours) {
   ctx.globalAlpha = 1;
   label(ctx, `true wind ${W.toFixed(1)} m/s`, [14, 14], c.wind);
 
-  const centre = [w * 0.33, h * 0.56];
-  const L = Math.min(w * 0.26, h * 0.4);
+  const { centre, L, track } = layout;
 
   // The no-go zone, a wedge pointing into the wind.
   if (noGo !== null) {
@@ -123,7 +135,7 @@ export function drawScene(ctx, w, h, scene, colours) {
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(bow[0], bow[1]);
-  const far = add(bow, fwd, L);
+  const far = add(bow, fwd, Math.min(L * track, reach(bow, fwd, [8, 8, layout.sea - 8, layout.seaBottom - 8])));
   ctx.lineTo(far[0], far[1]);
   ctx.stroke();
   ctx.setLineDash([]);
@@ -196,7 +208,7 @@ export function drawScene(ctx, w, h, scene, colours) {
 
   // The triangle of winds: true wind, plus the headwind of the boat's own
   // motion, gives the apparent wind.
-  const panel = [w * 0.68, 24, w * 0.3, h - 48];
+  const { panel } = layout;
   ctx.strokeStyle = c.rule;
   ctx.lineWidth = 1;
   ctx.strokeRect(...panel);
@@ -232,6 +244,29 @@ export function drawScene(ctx, w, h, scene, colours) {
   label(ctx, `apparent ${state.apparent.toFixed(1)} m/s`, t.at, c.accent, t.align, c.panel);
 }
 
+// Where the parts of the scene go. A wide canvas puts the wind triangle to
+// the right of the boat; a tall one, on a phone, puts it underneath.
+export function sceneLayout(w, h) {
+  if (h > w) {
+    return {
+      sea: w,
+      seaBottom: h * 0.62,
+      centre: [w * 0.5, h * 0.36],
+      L: Math.min(w * 0.42, h * 0.27),
+      track: 0.45,
+      panel: [16, h * 0.64, w - 32, h * 0.36 - 16],
+    };
+  }
+  return {
+    sea: w * 0.64,
+    seaBottom: h,
+    centre: [w * 0.33, h * 0.56],
+    L: Math.min(w * 0.26, h * 0.4),
+    track: 1,
+    panel: [w * 0.68, 24, w * 0.3, h - 48],
+  };
+}
+
 // Nice ring spacing for a polar whose fastest point is `top` times the wind.
 export function ringStep(top) {
   if (top <= 0.8) return 0.2;
@@ -243,7 +278,8 @@ export function ringStep(top) {
 // The polar diagram: speed for the wind against heading, both tacks, with the
 // wind's own speed as a ring, the current heading, and the headings of best
 // progress up and down wind. `data` = { points, W, heading: { deg, speed },
-// up, down } with `up` and `down` from bestVmg().
+// up, down } with `up` and `down` from bestVmg(), and `speed` null to leave
+// out the boat's dot.
 export function drawPolar(ctx, w, h, data, colours) {
   const { points, W, heading, up, down } = data;
   const c = colours;
@@ -340,8 +376,9 @@ export function drawPolar(ctx, w, h, data, colours) {
     label(ctx, `${name}, ${best.deg}°`, [m[0] - 9, m[1]], c.go, 'right', c.panel);
   }
 
-  // The boat now on screen.
-  const q = at(heading.deg, heading.speed / W);
+  // The boat now on screen: its heading, and its speed when it is known for
+  // this polar's craft and wind.
+  const q = heading.speed === null ? null : at(heading.deg, heading.speed / W);
   ctx.strokeStyle = c.ink;
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -349,6 +386,7 @@ export function drawPolar(ctx, w, h, data, colours) {
   const e = at(heading.deg, outer);
   ctx.lineTo(e[0], e[1]);
   ctx.stroke();
+  if (!q) return;
   ctx.fillStyle = c.ink;
   ctx.beginPath();
   ctx.arc(q[0], q[1], 5.5, 0, 2 * Math.PI);
