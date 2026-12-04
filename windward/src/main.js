@@ -3,6 +3,7 @@ import { polarText, raceText, speedText, story } from './story.js';
 import { drawPolar, drawScene } from './draw.js';
 import { fleet, race } from './race.js';
 import { clock, drawRace, raceLength } from './race-draw.js';
+import { whatToShow } from './shown.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -111,12 +112,10 @@ function render() {
   pending = false;
   const { craft, heading, W } = read();
   const shownPolar = polarFor(craft, W);
-  const fresh = shownPolar !== null && shownPolar.fresh;
-  if (fresh) shown = shownPolar;
-  // The edge of the no-go zone belongs to this craft and wind only when the
-  // polar is fresh; until then the story and the scene go without it.
-  const noGo = fresh ? shownPolar.noGo : undefined;
   const state = boatSpeed(heading * DEG, W, craft);
+  const view = whatToShow(shownPolar, state);
+  if (view.fresh) shown = shownPolar;
+  const { noGo } = view;
   const c = colours();
 
   $('heading-value').textContent = `${heading}°`;
@@ -137,17 +136,22 @@ function render() {
   // Until the new polar arrives the old one stays up, without the boat's dot,
   // which belongs to another craft or wind.
   drawPolar(p.ctx, p.w, p.h, {
-    points, W: shownPolar.W, heading: { deg: heading, speed: fresh ? state.speed : null }, up, down,
+    points, W: shownPolar.W, heading: { deg: heading, speed: view.dotSpeed }, up, down,
   }, c);
 
   // A new craft, wind or mark lines the boats up at the start again, once
-  // the polar for them is in.
+  // the polar for them is in; until then the old race is cleared away.
   const raceKey = `${craft.name}:${W}:${document.querySelector('input[name="leg"]:checked')?.value}`;
-  if (fresh && raceKey !== lastRace) {
-    lastRace = raceKey;
+  if (raceKey !== lastRace) {
     stopRace();
     raceT = 0;
-    setUpRace(craft, W, points, noGo);
+    if (view.raceReady) {
+      lastRace = raceKey;
+      setUpRace(craft, W, points, noGo);
+    } else {
+      boats = [];
+      $('race-text').textContent = 'Working out the race…';
+    }
   }
   if (raceFrame === null) paintRace();
 }
