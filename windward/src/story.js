@@ -30,11 +30,11 @@ export function pointOfSail(headingDeg, noGo) {
 }
 
 // One paragraph on the boat now on screen.
-// `noGo` is the edge of the no-go zone in degrees, or null when no heading
-// moves the craft at all.
+// `noGo` is the edge of the no-go zone in degrees, null when no heading
+// moves the craft at all, or undefined while it is still being worked out.
 export function story(craft, W, headingDeg, state, noGo) {
   const drag = craft.keel === Infinity ? 'the friction of its runners' : 'the drag of the water as the boat slips sideways';
-  if (noGo === null) {
+  if (noGo === null && state.speed === 0) {
     return `${craft.label} in a ${speedText(W)} wind cannot move on any heading: `
       + `the wind is too light for its sail to beat ${drag}.`;
   }
@@ -42,7 +42,8 @@ export function story(craft, W, headingDeg, state, noGo) {
   const lead = `${craft.label}, ${headingDeg}° off a ${speedText(W)} wind, ${where}`;
   if (state.speed === 0) {
     return `${lead}. However the sail is trimmed, the forward push it gets from the wind here `
-      + `is too small to beat ${drag}. It has to bear away to at least ${noGo}° off the wind.`;
+      + `is too small to beat ${drag}. `
+      + (typeof noGo === 'number' ? `It has to bear away to at least ${noGo}° off the wind.` : 'It has to bear away from the wind.');
   }
   const times = state.speed / W;
   const pace = times >= 1.05 ? `${round(times, 1)} times the speed of the wind`

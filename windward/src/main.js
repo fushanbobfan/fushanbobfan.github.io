@@ -91,15 +91,17 @@ try {
   worker = null;
 }
 
+// Returns the polar for this craft and wind, or the last one shown (null
+// before the first) marked as not fresh while the worker is busy.
 function polarFor(craft, W) {
   const key = `${craft.name}:${W}`;
   if (polars.has(key)) return { ...polars.get(key), fresh: true };
-  if (worker && shown) {
+  if (worker) {
     if (!busy) {
       busy = true;
       worker.postMessage({ key, craft: craft.name, W });
     }
-    return { ...shown, fresh: false };
+    return shown ? { ...shown, fresh: false } : null;
   }
   polars.set(key, { craft, W, ...polarWithEdge(W, craft) });
   return { ...polars.get(key), fresh: true };
@@ -109,29 +111,39 @@ function render() {
   pending = false;
   const { craft, heading, W } = read();
   const shownPolar = polarFor(craft, W);
-  if (shownPolar.fresh) shown = shownPolar;
-  const { points, noGo } = shownPolar;
+  const fresh = shownPolar !== null && shownPolar.fresh;
+  if (fresh) shown = shownPolar;
+  // The edge of the no-go zone belongs to this craft and wind only when the
+  // polar is fresh; until then the story and the scene go without it.
+  const noGo = fresh ? shownPolar.noGo : undefined;
   const state = boatSpeed(heading * DEG, W, craft);
   const c = colours();
 
   $('heading-value').textContent = `${heading}°`;
   $('wind-value').textContent = speedText(W);
   $('story').textContent = story(craft, W, heading, state, noGo);
-  $('polar-text').textContent = polarText(shownPolar.craft, shownPolar.W, points, noGo);
 
   const s = context(sceneCanvas);
-  drawScene(s.ctx, s.w, s.h, { beta: heading * DEG, W, noGo, state }, c);
+  drawScene(s.ctx, s.w, s.h, { beta: heading * DEG, W, noGo: typeof noGo === 'number' ? noGo : null, state }, c);
   const p = context(polarCanvas);
+  if (shownPolar === null) {
+    $('polar-text').textContent = 'Working out the speed on every heading…';
+    p.ctx.clearRect(0, 0, p.w, p.h);
+    return;
+  }
+  const { points } = shownPolar;
+  $('polar-text').textContent = polarText(shownPolar.craft, shownPolar.W, points, shownPolar.noGo);
   const { up, down } = bestVmg(points);
-  // Until the new polar arrives the old one stays up, with the boat's dot
-  // still at its own speed for its own wind.
-  const pW = shownPolar.W;
-  drawPolar(p.ctx, p.w, p.h, { points, W: pW, heading: { deg: heading, speed: (state.speed * pW) / W }, up, down }, c);
+  // Until the new polar arrives the old one stays up, without the boat's dot,
+  // which belongs to another craft or wind.
+  drawPolar(p.ctx, p.w, p.h, {
+    points, W: shownPolar.W, heading: { deg: heading, speed: fresh ? state.speed : null }, up, down,
+  }, c);
 
   // A new craft, wind or mark lines the boats up at the start again, once
   // the polar for them is in.
   const raceKey = `${craft.name}:${W}:${document.querySelector('input[name="leg"]:checked')?.value}`;
-  if (shownPolar.fresh && raceKey !== lastRace) {
+  if (fresh && raceKey !== lastRace) {
     lastRace = raceKey;
     stopRace();
     raceT = 0;
