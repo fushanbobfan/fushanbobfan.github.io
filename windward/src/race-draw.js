@@ -23,7 +23,8 @@ export function drawRace(ctx, w, h, data, colours) {
 
   const table = w * 0.42;
   const area = { x: 20, y: 34, w: w - table - 40, h: h - 68 };
-  const across = Math.max(1, ...boats.map((b) => Math.abs(b.race.path[0].dx)));
+  const racing = boats.filter((b) => b.race.speed > 0 && Number.isFinite(b.race.time));
+  const across = Math.max(1, ...racing.map((b) => Math.abs(b.race.path[0].dx)));
   const k = Math.min(area.h / distance, area.w / 2 / across);
   const cx = area.x + area.w / 2;
   const startY = upwind ? area.y + area.h : area.y;
@@ -53,9 +54,8 @@ export function drawRace(ctx, w, h, data, colours) {
   ctx.fillRect(start[0] - 30, start[1] - 1, 60, 2);
   ctx.fillText('start', start[0] + 36, start[1]);
 
-  for (const b of boats) {
+  for (const b of racing) {
     const r = b.race;
-    if (!(r.speed > 0)) continue;
     // The whole zigzag, faint, then the part sailed so far.
     const corner = toCanvas(r.path[0].dx, r.path[0].dy);
     ctx.strokeStyle = b.colour;

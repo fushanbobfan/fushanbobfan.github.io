@@ -22,9 +22,13 @@ export function legs(deg, distance, upwind = true) {
 
 // One boat's race: its speed on the angle it sails, its progress straight to
 // the mark (the velocity made good) and how long it takes, or Infinity when
-// it cannot sail that angle.
+// it cannot sail that angle or the angle takes it no nearer the mark.
 export function race(deg, W, craft, distance, upwind = true) {
   const speed = boatSpeed(deg * DEG, W, craft).speed;
+  const off = upwind ? deg : 180 - deg;
+  if (!(off < 90)) {
+    return { deg, speed, vmg: 0, path: legs(0, 0, upwind), length: Infinity, time: Infinity };
+  }
   const path = legs(deg, distance, upwind);
   const length = path[0].length + path[1].length;
   const time = speed > 0 ? length / speed : Infinity;
@@ -35,10 +39,14 @@ export function race(deg, W, craft, distance, upwind = true) {
 // Where a racing boat is `t` seconds after the start, from the start at the
 // origin; it waits at the mark once it gets there.
 export function positionAt(r, t) {
-  if (!(r.speed > 0)) return { x: 0, y: 0, leg: 0, done: false };
+  if (!(r.speed > 0) || !Number.isFinite(r.time)) return { x: 0, y: 0, leg: 0, done: false };
   let d = Math.max(0, t) * r.speed;
   let x = 0;
   let y = 0;
+  if (d >= r.length) {
+    for (const leg of r.path) { x += leg.dx; y += leg.dy; }
+    return { x, y, leg: r.path.length - 1, done: true };
+  }
   for (let i = 0; i < r.path.length; i += 1) {
     const leg = r.path[i];
     if (d <= leg.length) {
@@ -54,11 +62,12 @@ export function positionAt(r, t) {
 
 // Three boats for a race: one pinching closer to the wind than the best
 // angle, one at the best angle, one sailing freer. `best` is the heading of
-// best progress, from bestVmg(); offsets are clipped to sailable headings.
+// best progress, from bestVmg(); offsets are clipped to sailable headings
+// that still lead towards the mark, at least 5° short of square to the wind.
 export function fleet(best, noGo, upwind = true) {
   if (best === null) return [];
-  const lo = upwind ? noGo : 90;
-  const hi = upwind ? 90 : 180;
+  const lo = upwind ? noGo : 95;
+  const hi = upwind ? 85 : 180;
   const clip = (d) => Math.max(lo, Math.min(hi, d));
   const names = upwind ? ['pinching', 'best angle', 'sailing free'] : ['running deeper', 'best angle', 'reaching wider'];
   const degs = upwind ? [clip(best - 10), best, clip(best + 15)] : [clip(best + 15), best, clip(best - 20)];

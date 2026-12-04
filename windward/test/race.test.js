@@ -37,6 +37,11 @@ test('a racing boat follows its legs and waits at the mark', () => {
   const quarter = positionAt(r, r.time * 0.75);
   assert.equal(quarter.leg, 1);
   assert.ok(quarter.x > 0 && quarter.x < r.path[0].dx);
+  const home = positionAt(r, r.time);
+  assert.equal(home.done, true, 'home at the finishing time');
+  close(home.y, 800, 1e-6);
+  const before = positionAt(r, r.time * 0.999);
+  assert.equal(before.done, false);
   const end = positionAt(r, r.time * 2);
   assert.equal(end.done, true);
   close(end.x, 0, 1e-6);
@@ -62,9 +67,19 @@ test('the boat at the best angle wins the race upwind and down', () => {
 
 test('the fleet stays on headings that can be sailed', () => {
   assert.deepEqual(fleet(40, 35).map((b) => b.deg), [35, 40, 55]);
-  assert.deepEqual(fleet(80, 30).map((b) => b.deg), [70, 80, 90]);
+  assert.deepEqual(fleet(80, 30).map((b) => b.deg), [70, 80, 85]);
   assert.deepEqual(fleet(170, 30, false).map((b) => b.deg), [180, 170, 150]);
-  assert.deepEqual(fleet(100, 30, false).map((b) => b.deg), [115, 100, 90]);
+  assert.deepEqual(fleet(100, 30, false).map((b) => b.deg), [115, 100, 95]);
   assert.deepEqual(fleet(null, 30), []);
   assert.deepEqual(fleet(46, 26).map((b) => b.name), ['pinching', 'best angle', 'sailing free']);
+});
+
+test('a boat square to the wind never reaches a mark up or down wind', () => {
+  for (const [deg, upwind] of [[90, true], [90, false], [100, true], [80, false]]) {
+    const r = race(deg, 5, CRAFTS.iceboat, 1000, upwind);
+    assert.equal(r.time, Infinity, `${deg}° ${upwind ? 'up' : 'down'}`);
+    assert.equal(r.vmg, 0);
+    const p = positionAt(r, 1e6);
+    assert.deepEqual([p.x, p.y, p.done], [0, 0, false]);
+  }
 });

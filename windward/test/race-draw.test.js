@@ -61,3 +61,20 @@ test('the course marks the start and the mark and tells each boat\'s state', () 
   assert.equal(mark[1], start[1] + 30);
   assert.ok(mark[2] < start[2]);
 });
+
+test('a boat that never finishes does not shrink the course', () => {
+  const W = 5;
+  const good = race(46, W, CRAFTS.dinghy, 500);
+  const draw = (extra) => {
+    const ctx = recorder();
+    const boats = [{ name: 'best angle', race: good, colour: '#00a000' }, ...extra];
+    drawRace(ctx, 820, 400, { boats, t: 0, upwind: true, distance: 500 }, colours);
+    const mark = ctx.calls.find((c) => c[0] === 'arc');
+    const start = ctx.calls.find((c) => c[0] === 'fillRect');
+    return start[2] - mark[2];
+  };
+  const alone = draw([]);
+  const withStuck = draw([{ name: 'square', race: race(90, W, CRAFTS.dinghy, 500), colour: '#0000a0' }]);
+  assert.ok(alone > 100);
+  assert.equal(withStuck, alone);
+});
