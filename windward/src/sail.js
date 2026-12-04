@@ -238,3 +238,9 @@ export function noGoEdge(points, W = null, craft = null) {
   }
   return edge;
 }
+
+// The polar in steps of 2° and the edge of its no-go zone to the degree.
+export function polarWithEdge(W, craft) {
+  const points = polar(W, craft, 2);
+  return { points, noGo: noGoEdge(points, W, craft) };
+}
