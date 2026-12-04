@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>windward · how a sailboat sails into the wind</title>
+  <meta name="description" content="Why a sailboat can sail towards the wind it is pushed by: the apparent wind, the sail as a wing, the keel, and the speed a boat reaches on every heading.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>windward</h1>
+    <p class="lede">A sailboat is pushed by the wind, yet it can sail towards the place the wind
+      comes from, and an iceboat can race across the wind several times faster than the wind
+      blows. The sail is not a bag the wind fills but a wing standing on end, and the keel under
+      the boat is a second wing in the water. Point the boat anywhere and see the speed it
+      settles at, the wind it feels on board, and how the sail's push splits into a shove
+      forwards and a shove sideways.</p>
+  </header>
+
+  <main>
+    <section class="controls" aria-label="The boat and the wind">
+      <div class="field wide">
+        <span class="label" id="craft-label">Craft</span>
+        <div class="row" role="radiogroup" aria-labelledby="craft-label" id="crafts">
+          <label class="choice"><input type="radio" name="craft" value="dinghy" checked> A sailing dinghy</label>
+          <label class="choice"><input type="radio" name="craft" value="keelboat"> A 9 m keelboat</label>
+          <label class="choice"><input type="radio" name="craft" value="iceboat"> An iceboat</label>
+        </div>
+      </div>
+      <div class="field grow">
+        <label for="heading">Heading, off the wind: <output id="heading-value" for="heading"></output></label>
+        <input id="heading" type="range" min="0" max="180" step="1" value="50">
+      </div>
+      <div class="field grow">
+        <label for="wind">True wind: <output id="wind-value" for="wind"></output></label>
+        <input id="wind" type="range" min="1" max="12" step="0.5" value="5">
+      </div>
+    </section>
+
+    <p id="story" aria-live="polite"></p>
+
+    <figure class="scene">
+      <canvas id="scene" width="820" height="520" role="img" aria-label="The boat from above, with the wind blowing down the picture, the no-go zone, the sail and the forces on it, and the triangle of true, boat and apparent winds"></canvas>
+      <figcaption>From above, the wind blowing down the picture. Shaded, the no-go zone, where no
+        trim of the sail drives the boat. From the middle of the sail, its whole push in black,
+        split into <span class="swatch go"></span>drive along the heading and a sideways shove
+        the keel has to resist. On the right, the true wind plus the headwind of the boat's own
+        speed make <span class="swatch accent"></span>the apparent wind, the one the sail feels.</figcaption>
+    </figure>
+
+    <h2>The speed on every heading</h2>
+    <figure class="chart">
+      <canvas id="polar" width="820" height="470" role="img" aria-label="Polar diagram: the steady speed of the craft against its heading off the wind, on both tacks, with the speed of the wind as a dashed ring"></canvas>
+      <figcaption>A polar diagram, as sailors and boat designers draw it. The distance from the
+        centre is the speed the boat settles at on that heading, in multiples of the wind's
+        speed; the dashed ring is the wind's own speed. The black dot is the boat above.
+        <span class="swatch go"></span>The highest and lowest points of the curve are the
+        headings that make the best progress straight into the wind and straight away from it.</figcaption>
+    </figure>
+    <p id="polar-text" aria-live="polite"></p>
+
+    <h2>Why it works</h2>
+    <p>A sail set at a small angle to the wind is a wing. Air flowing round its curved back
+      speeds up and pulls on it, and the push it gets, the lift, is square to the wind it
+      feels, not along it. That push is far bigger than the drag along the wind, so even
+      when the wind comes from well ahead, the lift leans forward enough to drive the
+      boat.</p>
+    <p>Most of the sail's push is sideways, though, and on its own it would only make the
+      boat skid downwind. The keel, or the centreboard of a dinghy, stops that: a thin fin
+      that meets the water at a slight angle as the boat slips, it is a wing too, and it
+      pushes back sideways at the cost of a little drag. On ice, sharp runners do the same
+      job at almost no cost, which is why iceboats are so fast.</p>
+    <p>The faster the boat goes, the more its own headwind adds to the true wind. The wind on
+      board grows stronger and swings round towards the bow, so the sail has to be pulled in.
+      An iceboat reaching across the wind at four times its speed feels a gale from almost
+      straight ahead and sails with its sail sheeted in flat. Straight downwind the opposite
+      happens: the boat runs away from its own wind, the sail is only a bag again, and no
+      boat can run faster than the wind that way. That is why an iceboat heading downwind
+      zigzags across the wind instead, and arrives sooner.</p>
+    <p>Pointing straight into the wind gives nothing: the wind only flaps the sail. Within an
+      angle either side, the no-go zone, the sail's forward push is too small to overcome the
+      drag of the hull and the keel. A boat bound upwind sails a zigzag outside that zone,
+      tacking from one side to the other, at the angle where its speed times the cosine of
+      that angle, its progress straight into the wind, is largest.</p>
+  </main>
+
+  <footer>
+    <p>The sail is a wing of aspect ratio 3 or 4 that stalls at 18°, with lift and drag
+      from thin-wing theory below the stall and from a flat plate beyond it. Hull drag grows
+      with the square of the speed, and steeply near a keelboat's hull speed; holding a side
+      force F at speed V costs the keel F²/(½ρ·A·π·AR·e·V²) of drag, and an iceboat's runners
+      hold it at a fixed angle of 1°. The boat stays upright and is always trimmed for the most
+      drive; real boats heel, and their crews ease the sail in strong winds. The steady speed
+      is the fastest at which the best trim still matches the drag. The view of sails and keels
+      as a pair of wings is set out in C. A. Marchaj, <i>Aero-Hydrodynamics of Sailing</i> (1979).</p>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
