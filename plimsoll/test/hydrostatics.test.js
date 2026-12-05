@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HULLS, BEAM, DEPTH } from '../src/hulls.js';
 import { area } from '../src/geometry.js';
-import { makeSection, floatAt, gzAt, upright, gzCurve, curveFeatures, waterLevel, hullAt } from '../src/hydrostatics.js';
+import {
+  makeSection, floatAt, gzAt, upright, gzCurve, curveFeatures, waterLevel, hullAt, sideSection, listAngle, gmFromList,
+} from '../src/hydrostatics.js';
 
 const DEG = Math.PI / 180;
 const close = (a, b, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol, `${a} vs ${b}`);
@@ -122,4 +124,48 @@ test('a vanishing angle within the last degree before upside down is found', () 
   assert.ok(gzAt(s, (f.vanishing + 0.1) * DEG) < 0);
   // A hull whose GZ only returns to zero at 180 degrees has no vanishing angle there.
   assert.equal(curveFeatures(box(3, DEPTH)).vanishing, null);
+});
+
+test('G moved sideways by t adds t cos(heel) to the lever, exactly', () => {
+  for (const hull of Object.values(HULLS)) {
+    const centred = makeSection(hull.outline, hull.draft, hull.kg);
+    const off = makeSection(hull.outline, hull.draft, hull.kg, 0.4);
+    for (const deg of [-150, -40, -5, 0, 12, 70, 135]) {
+      const phi = deg * DEG;
+      close(gzAt(off, phi), gzAt(centred, phi) + 0.4 * Math.cos(phi), 1e-6);
+    }
+  }
+});
+
+test('the lever to the right with G at t is the lever to the left with G at -t', () => {
+  const s = makeSection(HULLS.cargo.outline, 3, 3.5, 0.3);
+  for (const deg of [3, 30, 100]) {
+    close(gzAt(sideSection(s, -1), deg * DEG), -gzAt(s, -deg * DEG), 1e-6);
+    close(gzAt(sideSection(s, 1), deg * DEG), gzAt(s, deg * DEG), 0);
+  }
+});
+
+test('G moved right lists the ship to the right, where the lever balances', () => {
+  const s = makeSection(HULLS.cargo.outline, 3, 3.5, 0.1);
+  const list = listAngle(s);
+  assert.ok(list < 0 && list > -10, String(list));
+  close(gzAt(s, list * DEG), 0, 1e-9);
+  assert.equal(listAngle(makeSection(HULLS.cargo.outline, 3, 3.5)), 0);
+  const left = listAngle(makeSection(HULLS.cargo.outline, 3, 3.5, -0.1));
+  close(left, -list, 1e-9);
+  // Too far for a tender ship: it goes over and rests past lying on its side.
+  assert.ok(listAngle(makeSection(HULLS.barge.outline, 3, 4.6, 1)) < -90);
+});
+
+test('the inclining experiment reads GM back from a small list', () => {
+  const s = makeSection(HULLS.cargo.outline, 3, 3.5, 0.05);
+  const { gm } = upright(s);
+  const read = gmFromList(0.05, listAngle(s));
+  close(read, gm, 0.01 * gm);
+  // A wall-sided box lists exactly where tan(phi) (GM + BM tan^2(phi) / 2) = t.
+  const box = makeSection(HULLS.barge.outline, 3, 3.5, 0.2);
+  const u = upright(box);
+  const t = Math.tan(Math.abs(listAngle(box)) * DEG);
+  close(t * (u.gm + (u.bm * t * t) / 2), 0.2, 1e-7);
+  assert.equal(gmFromList(0, 3), null);
 });

@@ -2,8 +2,8 @@
 // centre of buoyancy is, and the righting lever GZ.
 //
 // The ship's own frame has the keel K at the origin, y up along the
-// centreline. G, the centre of gravity, sits on the centreline at height kg.
-// Heel turns the hull anticlockwise by phi about G, so a positive heel puts
+// centreline. G, the centre of gravity, sits at height kg, on the centreline
+// unless cargo has moved it `tcg` metres to the right (x > 0). Heel turns the hull anticlockwise by phi about G, so a positive heel puts
 // the left side (x < 0) down. In the earth frame G is the origin and the
 // water surface is the horizontal line y = level.
 
@@ -11,8 +11,8 @@ import { area, centroid, clipBelow, crossings, rotate, bounds } from './geometry
 
 const DEG = Math.PI / 180;
 
-export function hullAt(outline, kg, phi) {
-  return rotate(outline.map(([x, y]) => [x, y - kg]), phi);
+export function hullAt(outline, kg, phi, tcg = 0) {
+  return rotate(outline.map(([x, y]) => [x - tcg, y - kg]), phi);
 }
 
 // Width of the waterline: the total length of the line y = level inside the
@@ -51,23 +51,69 @@ export function waterLevel(hull, displaced) {
 // sideways offset from G, so it is positive when buoyancy and weight together
 // turn the ship back towards upright, and it changes sign with phi.
 export function floatAt(section, phi) {
-  const { outline, kg, displaced } = section;
-  const hull = hullAt(outline, kg, phi);
+  const { outline, kg, displaced, tcg = 0 } = section;
+  const hull = hullAt(outline, kg, phi, tcg);
   const level = waterLevel(hull, displaced);
   const wet = clipBelow(hull, level);
   const b = centroid(wet);
-  return { phi, kg, hull, level, wet, b, gz: -b[0] };
+  return { phi, kg, tcg, hull, level, wet, b, gz: -b[0] };
 }
 
 export function gzAt(section, phi) {
   return floatAt(section, phi).gz;
 }
 
-// A hull with a given upright draft and height of G. Its displacement, the
+// A hull with a given upright draft and position of G. Its displacement, the
 // area below the upright waterline, stays the same at every heel.
-export function makeSection(outline, draft, kg) {
+export function makeSection(outline, draft, kg, tcg = 0) {
   const displaced = area(clipBelow(outline, draft));
-  return { outline, draft, kg, displaced };
+  return { outline, draft, kg, tcg, displaced };
+}
+
+// The lever the ship has on the side it leans to: for a heel of d degrees to
+// the left (side 1) or right (side -1), positive when it turns the ship back
+// upright. With G on the centreline it is the same on both sides; G moved to
+// one side lengthens it on the other side and shortens it on its own. For a
+// hull that is the same both sides, the lean to the right with G at tcg is
+// the lean to the left with G at -tcg.
+export function sideSection(section, side) {
+  return side < 0 ? { ...section, tcg: -(section.tcg || 0) } : section;
+}
+
+// Where a ship with G off the centreline comes to rest: the first heel, on
+// the side G has moved to, at which the lever there turns from heeling it
+// over to righting it. In degrees, negative for a list to the right; past 90
+// degrees when the ship goes over and rests on its side or further; null if
+// it never balances short of upside down; 0 with G on the centreline.
+export function listAngle(section) {
+  const tcg = section.tcg || 0;
+  if (tcg === 0) return 0;
+  const side = tcg > 0 ? -1 : 1;
+  const s = sideSection(section, side);
+  let prev = gzAt(s, 0);
+  for (let d = 0.25; d <= 180; d += 0.25) {
+    const g = gzAt(s, d * DEG);
+    if (prev < 0 && g >= 0) {
+      let a = (d - 0.25) * DEG;
+      let b = d * DEG;
+      for (let i = 0; i < 50; i++) {
+        const m = (a + b) / 2;
+        if (gzAt(s, m) < 0) a = m;
+        else b = m;
+      }
+      return (side * (a + b)) / 2 / DEG;
+    }
+    prev = g;
+  }
+  return null;
+}
+
+// The inclining experiment: a ship's GM read from the list a known sideways
+// shift of G gives, GM = shift / tan(list), as used to find a new ship's
+// height of G.
+export function gmFromList(tcg, listDeg) {
+  if (!tcg || !listDeg) return null;
+  return Math.abs(tcg) / Math.tan(Math.abs(listDeg) * DEG);
 }
 
 // The upright figures of the section, from its waterline rather than from GZ:
