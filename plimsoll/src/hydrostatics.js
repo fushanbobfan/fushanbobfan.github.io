@@ -15,18 +15,35 @@ export function hullAt(outline, kg, phi) {
   return rotate(outline.map(([x, y]) => [x, y - kg]), phi);
 }
 
+// Width of the waterline: the total length of the line y = level inside the
+// hull, which is how fast the displaced area grows as the water rises.
+function waterlineWidth(hull, level) {
+  const xs = crossings(hull, level);
+  let w = 0;
+  for (let i = 0; i + 1 < xs.length; i += 2) w += xs[i + 1] - xs[i];
+  return w;
+}
+
 // The water level at which the turned hull displaces `displaced` square
-// metres, by bisection: the area below a line only grows as the line rises.
+// metres. The area below a line only grows as the line rises, so the level
+// is kept inside a shrinking bracket; Newton steps use the waterline width as
+// the slope, and a step that would leave the bracket bisects instead.
 export function waterLevel(hull, displaced) {
   const { minY, maxY } = bounds(hull);
   let lo = minY;
   let hi = maxY;
-  for (let i = 0; i < 60 && hi - lo > 1e-10; i++) {
-    const mid = (lo + hi) / 2;
-    if (area(clipBelow(hull, mid)) < displaced) lo = mid;
-    else hi = mid;
+  let level = (lo + hi) / 2;
+  for (let i = 0; i < 100; i++) {
+    const miss = area(clipBelow(hull, level)) - displaced;
+    if (Math.abs(miss) < 1e-11 * displaced) break;
+    if (miss < 0) lo = level;
+    else hi = level;
+    if (hi - lo < 1e-12) break;
+    const width = waterlineWidth(hull, level);
+    const next = width > 0 ? level - miss / width : NaN;
+    level = next > lo && next < hi ? next : (lo + hi) / 2;
   }
-  return (lo + hi) / 2;
+  return level;
 }
 
 // Everything about the section floating at heel phi: the hull and water level
