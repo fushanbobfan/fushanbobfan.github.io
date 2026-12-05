@@ -7,6 +7,7 @@ Gallery: https://fushanbobfan.github.io/
 
 | Project | What it shows | Folder |
 |---|---|---|
+| [plimsoll](https://fushanbobfan.github.io/plimsoll/) | Why a ship stays upright: heel a hull, watch its centre of buoyancy slide to the low side, read the righting lever at every angle, and let it roll back, loll or capsize. | [`plimsoll/`](plimsoll/) |
 | [windward](https://fushanbobfan.github.io/windward/) | How a sailboat sails into the wind: point a dinghy, a keelboat or an iceboat anywhere, see the wind it feels and the speed it settles at, and why an iceboat outruns the wind. | [`windward/`](windward/) |
 | [furrow](https://fushanbobfan.github.io/furrow/) | Why a boat's wake keeps the same angle at any speed: choose a hull and a speed, watch the V of waves it leaves on deep water, and see why fast boats still look narrower. | [`furrow/`](furrow/) |
 | [swerve](https://fushanbobfan.github.io/swerve/) | Why a spinning ball curves: throw a pitch with spin and the same pitch without, and see how far the Magnus force moved it by the time it reaches home plate. | [`swerve/`](swerve/) |
