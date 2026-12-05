@@ -51,6 +51,8 @@ test('the sentence follows the sign of the righting lever on either side', () =>
 
 test('upright, upside down and past 90 degrees have their own sentences', () => {
   assert.match(story({ phi: 0, gz: 0, gm: 1, area: 30 }), /straight below/);
+  assert.match(story({ phi: 0, gz: 0, gm: 1, area: 30, bAbove: true }), /B is straight above the centre of gravity G/);
+  assert.match(story({ phi: Math.PI, gz: 0, gm: 1, area: 30, bAbove: true }), /again straight above G/);
   assert.match(story({ phi: 0, gz: 0, gm: -0.32, area: 30 }), /GM is −0\.32 m/);
   assert.match(story({ phi: Math.PI, gz: 0, gm: 1, area: 30 }), /Upside down/);
   assert.match(story({ phi: 120 * DEG, gz: -0.5, gm: 1, area: 30 }), /towards upside down/);

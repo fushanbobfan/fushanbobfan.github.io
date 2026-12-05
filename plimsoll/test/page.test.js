@@ -226,3 +226,22 @@ test('clicking the curve picks a heel on the same side', () => {
   assert.equal(byId.heel.value, '-90');
   assert.equal(text('heel-value'), 'heeled 90° to the right');
 });
+
+test('a drag on the curve that passes upright keeps the side it began on', () => {
+  set('heel', -20);
+  const curve = byId.curve;
+  const at = (deg) => 58 + (deg / 180) * (curve.width - 76);
+  curve.dispatch('pointerdown', { clientX: at(20) });
+  curve.dispatch('pointermove', { clientX: at(0) });
+  curve.dispatch('pointermove', { clientX: at(20) });
+  curve.dispatch('pointerup');
+  assert.equal(byId.heel.value, '-20');
+});
+
+test('a ship floating deep with its weight low reads B above G', () => {
+  set('hull', 'barge', 'change');
+  set('draft', 5);
+  set('kg', 1);
+  set('heel', 0);
+  assert.match(text('story'), /B is straight above the centre of gravity G/);
+});

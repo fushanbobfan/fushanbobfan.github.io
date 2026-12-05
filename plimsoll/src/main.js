@@ -101,7 +101,7 @@ function draw() {
   $('r-vanishing').textContent = features.vanishing === null ? 'none' : degrees(features.vanishing, 1);
   $('r-period').textContent = seconds(rollPeriod(figures.gm));
 
-  const sentence = story({ phi, gz: righting, gm: figures.gm, area: section.displaced });
+  const sentence = story({ phi, gz: righting, gm: figures.gm, area: section.displaced, bAbove: float.b[1] > 0 });
   storyEl.textContent = roll ? sentence : result || sentence;
 }
 
@@ -210,18 +210,20 @@ scene.addEventListener('pointermove', (e) => {
 });
 for (const type of ['pointerup', 'pointercancel']) scene.addEventListener(type, () => { drag = null; });
 
-// Clicking or dragging on the curve picks a heel, keeping the side.
+// Clicking or dragging on the curve picks a heel, keeping the side the ship
+// leaned to when the drag began, even if the drag passes upright.
 let picking = false;
+let pickSide = 1;
 function pick(e) {
   const f = curveFrame(curveCanvas.width, curveCanvas.height, curve);
-  const side = phi < 0 ? -1 : 1;
-  setHeel(side * f.heel(canvasX(curveCanvas, e)));
+  setHeel(pickSide * f.heel(canvasX(curveCanvas, e)));
   draw();
 }
 curveCanvas.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
   stop();
   picking = true;
+  pickSide = phi < 0 ? -1 : 1;
   curveCanvas.setPointerCapture(e.pointerId);
   pick(e);
 });

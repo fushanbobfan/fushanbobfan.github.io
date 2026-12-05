@@ -58,16 +58,19 @@ export function leverLabel(gz) {
 // The sentence under the controls: what B has done and what the pair of
 // forces does about it. `gz` is the righting lever: positive when the pair
 // turns the ship back towards upright, whichever side it is heeled to.
-export function story({ phi, gz, gm, area }) {
+// `bAbove` says whether B is above G, as it is in a ship floating deep with
+// its weight low down.
+export function story({ phi, gz, gm, area, bAbove = false }) {
   const d = Math.abs(phi / DEG);
+  const inLine = bAbove ? 'straight above' : 'straight below';
   if (d < 0.25) {
     if (gm > 0.005) {
-      return 'Upright, the centre of buoyancy B is straight below the centre of gravity G, so buoyancy and weight pull along one line. Heel the ship and watch B move towards the side that goes down.';
+      return `Upright, the centre of buoyancy B is ${inLine} the centre of gravity G, so buoyancy and weight pull along one line. Heel the ship and watch B move towards the side that goes down.`;
     }
-    return `Upright, B is straight below G, but GM is ${metres(gm)}: B moves too little as the ship heels, so the slightest lean grows. Let go from a small heel to see where it ends up.`;
+    return `Upright, B is ${inLine} G, but GM is ${metres(gm)}: B moves too little as the ship heels, so the slightest lean grows. Let go from a small heel to see where it ends up.`;
   }
   if (d > 179.75) {
-    return 'Upside down, B is again straight below G. Many hulls float steadily this way up.';
+    return `Upside down, B is again ${inLine} G. Many hulls float steadily this way up.`;
   }
   const side = lowSide(phi);
   const high = side === 'left' ? 'right' : 'left';
