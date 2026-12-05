@@ -1,0 +1,21 @@
+{
+  "name": "plimsoll",
+  "version": "0.1.0",
+  "description": "Why a ship stays upright: heel a hull, watch the centre of buoyancy move, and read the righting lever curve.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "serve": "node scripts/serve.js"
+  },
+  "keywords": [
+    "ship stability",
+    "buoyancy",
+    "metacentre",
+    "naval architecture",
+    "simulation",
+    "education"
+  ],
+  "license": "MIT",
+  "author": "Jiayi Fan",
+  "private": false
+}
