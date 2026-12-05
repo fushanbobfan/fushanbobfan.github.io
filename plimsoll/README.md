@@ -45,7 +45,12 @@ Run the tests with `npm test` (Node 20 or later).
   loll, the angle of vanishing stability and the period of small rolls.
 - **The GZ curve** from upright to upside down, shaded where it rights the
   ship and where it does not, with the tangent of slope GM at upright. Click
-  or drag on it to pick a heel.
+  or drag on it to pick a heel. A dotted line marks the 0.20 m lever the
+  rules ask for from 30°.
+- **Does it meet the rules?** The ship against the six general criteria of
+  the 2008 Intact Stability Code, each with what it needs, what the ship has
+  and whether it passes, and the highest G that meets every rule at the draft
+  set, with a button that puts G there.
 
 ## The model
 
@@ -65,6 +70,18 @@ Run the tests with `npm test` (Node 20 or later).
   the centreline, KM = KB + BM and GM = KM − KG.
 - The angle of loll and the angle of vanishing stability are the heels where
   GZ changes sign, found on a 1° sampling and refined by bisection.
+- The rules: the area under GZ up to 30° at least 0.055 m·rad, up to 40° at
+  least 0.09 m·rad and from 30° to 40° at least 0.03 m·rad; GZ at least
+  0.20 m at some heel of 30° or more; the largest GZ at 25° or more; and an
+  initial GM of at least 0.15 m. The section has no openings, so the angle of
+  flooding never cuts the areas short of 40°.
+- GZ for G at height KG is KN − KG sin φ, where KN is GZ with G at the keel.
+  KN is worked out every 0.25° whenever the hull or draft changes, so the
+  rules are checked for any KG without floating the hull again. Areas use
+  the trapezium rule on those samples; the heel of the largest GZ is refined
+  by a parabola through the top three. The highest passing G is found by
+  walking down from the deck a centimetre at a time, since the heel of the
+  largest GZ need not fall steadily as G rises.
 - Rolling: φ'' = −g GZ(φ) / k² − c φ', with radius of gyration k = 0.4 × beam
   (a common rule of thumb is 0.35 to 0.45) and linear damping c = 0.1 s⁻¹,
   stepped with fourth-order Runge-Kutta at 1/240 s. The ship is taken to rise
@@ -85,6 +102,11 @@ Run the tests with `npm test` (Node 20 or later).
 - Rolling: the small-roll period with damping's correction; back upright
   from 20°; to the angle of loll on the side it was heeled; over and upside
   down past the vanishing angle; capsize from a nudge when top-heavy.
+- The rules: GZ from KN matches floating the hull with G in place; the area
+  to 30° of a wall-sided box matches the integral of its formula,
+  GM (1 − cos φ) + ½ BM (sec φ + cos φ − 2); the peak is found between
+  samples; a cargo ship loaded low passes and one with deck cargo fails; for
+  every hull the highest passing G passes and a centimetre higher fails.
 - Wording and units; every hull on the canvas at every draft, height of G and
   heel; the metacentre at a small heel matches GM; the curve stays inside its
   canvas.
@@ -97,7 +119,7 @@ Run the tests with `npm test` (Node 20 or later).
 
 Water coming in through the deck or hatches once they go under; the ship's
 length, trim and the ends of the hull; liquids sloshing in tanks; waves and
-wind; the added mass of the water that rolls with the hull; and damping that
+wind, and so the rules' weather criterion; the added mass of the water that rolls with the hull; and damping that
 grows with the roll.
 
 ## Files
@@ -106,6 +128,7 @@ grows with the roll.
 - `src/hulls.js` the four cross-sections
 - `src/hydrostatics.js` the waterline, B, GZ, the upright figures and the curve
 - `src/roll.js` the ship rolling after it is let go
+- `src/criteria.js` KN, the stability rules and the highest passing G
 - `src/draw.js` the ship in the water and the GZ curve
 - `src/readout.js` units, labels and sentences
 - `src/main.js` the page
