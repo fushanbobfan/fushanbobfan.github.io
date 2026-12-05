@@ -179,3 +179,19 @@ test('the largest GZ is looked for only up to the vanishing angle', () => {
   assert.ok(f.maxAt > f.loll && f.maxAt < f.vanishing, JSON.stringify(f));
   assert.ok(f.maxGz < 0.5);
 });
+
+test('a narrow righting stretch and a balance within the first degree are both found', () => {
+  // The lever on the right rights this ship only from 22.56 to 22.63 degrees.
+  const narrow = makeSection(HULLS.barge.outline, 1.7, 5.5, 0.22);
+  const list = listAngle(narrow);
+  assert.ok(Math.abs(list + 22.5646) < 0.01, String(list));
+  // A 1 cm shift lists the cargo ship half a degree; the curve marks it.
+  const small = makeSection(HULLS.cargo.outline, 3, 3.5, 0.01);
+  const f = curveFeatures(sideSection(small, -1));
+  assert.ok(Math.abs(f.loll + listAngle(small)) < 1e-6, JSON.stringify(f));
+  // On the other side of a top-heavy ship, the lever G off centre lends it
+  // vanishes within the first degree.
+  const top = makeSection(HULLS.cargo.outline, 3, 5.5, 0.01);
+  const v = curveFeatures(top).vanishing;
+  assert.ok(v > 0 && v < 1, String(v));
+});

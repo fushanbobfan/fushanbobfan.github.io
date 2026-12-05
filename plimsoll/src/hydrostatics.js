@@ -90,11 +90,15 @@ export function listAngle(section) {
   if (tcg === 0) return 0;
   const side = tcg > 0 ? -1 : 1;
   const s = sideSection(section, side);
+  // A twentieth of a degree: a stretch where the lever rights the ship can be
+  // only a fraction of a degree wide before it turns against it again.
+  const step = 0.05;
   let prev = gzAt(s, 0);
-  for (let d = 0.25; d <= 180; d += 0.25) {
+  for (let i = 1; i * step <= 180 + 1e-9; i++) {
+    const d = i * step;
     const g = gzAt(s, d * DEG);
     if (prev < 0 && g >= 0) {
-      let a = (d - 0.25) * DEG;
+      let a = (d - step) * DEG;
       let b = d * DEG;
       for (let i = 0; i < 50; i++) {
         const m = (a + b) / 2;
@@ -160,11 +164,14 @@ function rootBetween(section, a, b) {
 // turns negative and the ship goes on over. Angles are in degrees; null
 // where the curve has no such point.
 export function curveFeatures(section, curve = gzCurve(section)) {
-  // Start past the first degree: right at upright GZ is zero either way.
+  // With G on the centreline GZ is zero upright, so the search starts past
+  // the first degree; with G off it, the curve starts off zero and a balance
+  // can lie within that first degree.
   let loll = null;
   let vanishing = null;
-  const startsNegative = curve[1][1] < 0;
-  for (let i = 1; i + 1 < curve.length; i++) {
+  const first = Math.abs(curve[0][1]) > 1e-9 ? 0 : 1;
+  const startsNegative = curve[first][1] < 0;
+  for (let i = first; i + 1 < curve.length; i++) {
     const [d0, g0] = curve[i];
     let [d1, g1] = curve[i + 1];
     // Upside down GZ is zero whatever the hull does just before, so the last
