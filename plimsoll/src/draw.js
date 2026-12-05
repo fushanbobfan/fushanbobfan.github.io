@@ -97,11 +97,15 @@ export function drawScene(ctx, { float, righting, palette, metres }) {
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Centreline through G, from below the keel to above the deck.
+  // The hull's centreline, from below the keel to above the deck. It runs
+  // through G unless cargo has moved G to one side.
   const up = [-Math.sin(float.phi), Math.cos(float.phi)];
+  const across = [Math.cos(float.phi), Math.sin(float.phi)];
   const kg = float.kg;
-  const c0 = toPx([up[0] * (-kg - 1), up[1] * (-kg - 1)]);
-  const c1 = toPx([up[0] * (9 - kg), up[1] * (9 - kg)]);
+  const off = -(float.tcg || 0);
+  const along = (t) => [off * across[0] + t * up[0], off * across[1] + t * up[1]];
+  const c0 = toPx(along(-kg - 1));
+  const c1 = toPx(along(9 - kg));
   ctx.setLineDash([6, 5]);
   ctx.strokeStyle = palette.muted;
   ctx.lineWidth = 1.2;
@@ -139,7 +143,7 @@ export function drawScene(ctx, { float, righting, palette, metres }) {
     label(ctx, 'Z', z[0] + (z[0] > g[0] ? 6 : -6), z[1] + 12, palette.ink, z[0] > g[0] ? 'left' : 'right');
   }
 
-  const m = metacentreAt(float.phi, float.b);
+  const m = float.tcg ? null : metacentreAt(float.phi, float.b);
   const mp = m && toPx(m);
   if (mp && mp[0] > 20 && mp[0] < width - 30 && mp[1] > 12 && mp[1] < height - 12) {
     ctx.fillStyle = palette.ink;
@@ -213,7 +217,7 @@ export function metreStep(range, pixels) {
   return 10;
 }
 
-export function drawCurve(ctx, { curve, heel, gz, gm, features, palette, leverRule = 0.2 }) {
+export function drawCurve(ctx, { curve, heel, gz, gm, features, palette, leverRule = 0.2, restLabel = 'loll' }) {
   const { width, height } = ctx.canvas;
   ctx.clearRect(0, 0, width, height);
   const f = curveFrame(width, height, curve);
@@ -258,26 +262,28 @@ export function drawCurve(ctx, { curve, heel, gz, gm, features, palette, leverRu
     ctx.fill();
   }
 
-  // The slope at upright is GM: the tangent reaches GM at one radian. It is
-  // drawn as far as it stays inside the chart.
+  // The slope at upright is GM: the tangent rises by GM in one radian. It
+  // leaves the curve's own start, which is off zero when G is off the
+  // centreline, and is drawn as far as it stays inside the chart.
   const radian = 180 / Math.PI;
+  const start = curve[0][1];
   let reach = 180;
-  if (gm > 0) reach = Math.min(reach, (f.hi / gm) * radian);
-  if (gm < 0) reach = Math.min(reach, (f.lo / gm) * radian);
+  if (gm > 0) reach = Math.min(reach, ((f.hi - start) / gm) * radian);
+  if (gm < 0) reach = Math.min(reach, ((f.lo - start) / gm) * radian);
   ctx.setLineDash([5, 4]);
   ctx.strokeStyle = palette.muted;
   ctx.beginPath();
-  ctx.moveTo(f.x(0), f.y(0));
-  ctx.lineTo(f.x(reach), f.y((gm * reach) / radian));
+  ctx.moveTo(f.x(0), f.y(start));
+  ctx.lineTo(f.x(reach), f.y(start + (gm * reach) / radian));
   ctx.stroke();
   ctx.setLineDash([]);
-  if (f.y(gm) > f.y0 && f.y(gm) < f.y1) {
+  if (f.y(start + gm) > f.y0 && f.y(start + gm) < f.y1) {
     ctx.strokeStyle = palette.muted;
     ctx.beginPath();
-    ctx.moveTo(f.x(radian), f.y(0));
-    ctx.lineTo(f.x(radian), f.y(gm));
+    ctx.moveTo(f.x(radian), f.y(start));
+    ctx.lineTo(f.x(radian), f.y(start + gm));
     ctx.stroke();
-    label(ctx, 'GM', f.x(radian) + 4, (f.y(0) + f.y(gm)) / 2, palette.muted);
+    label(ctx, 'GM', f.x(radian) + 4, f.y(start + gm / 2), palette.muted);
   }
 
   // The least lever the rules ask for at 30 degrees or more.
@@ -307,7 +313,7 @@ export function drawCurve(ctx, { curve, heel, gz, gm, features, palette, leverRu
     ctx.fill();
     label(ctx, text, f.x(d), zero + 8, palette.ink, 'center', 'top');
   };
-  mark(features.loll, 'loll');
+  mark(features.loll, restLabel);
   mark(features.vanishing, 'vanishing');
   if (features.maxAt !== null) {
     ctx.fillStyle = palette.accent;
