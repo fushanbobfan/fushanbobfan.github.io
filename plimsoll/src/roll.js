@@ -57,9 +57,14 @@ export function advance(section, state, seconds) {
   return s;
 }
 
-// The ship has come to rest when it barely moves and barely leans on.
+// The ship has come to rest when it barely moves, barely leans on, and a
+// small push either way would bring it back. A ship let go just off an
+// unsteady balance (upright with GM a little below zero) starts with almost
+// no pull, but the pull grows as it leans, so it has not come to rest.
 export function settled(section, state) {
-  return Math.abs(state.omega) < 2e-4 && Math.abs(accel(section, state.phi, 0)) < 2e-4;
+  if (Math.abs(state.omega) >= 2e-4 || Math.abs(accel(section, state.phi, 0)) >= 2e-4) return false;
+  const nudge = 0.5 * Math.PI / 180;
+  return accel(section, state.phi + nudge, 0) < 0 && accel(section, state.phi - nudge, 0) > 0;
 }
 
 // Small rolls of a ship with positive GM take T = 2 pi k / sqrt(g GM).

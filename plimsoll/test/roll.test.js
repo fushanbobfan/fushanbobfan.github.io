@@ -82,3 +82,14 @@ test('half a roll from 30 degrees swings nearly as far the other way', () => {
   // half a roll.
   assert.ok(minPhi > -30 * DEG && minPhi < -20 * DEG);
 });
+
+test('a ship let go just off an unsteady upright balance is not at rest', () => {
+  // GM is -0.022 m: almost no pull at half a degree, but the ship lolls at 7.2 degrees.
+  const s = box(4.3);
+  const start = { phi: 0.5 * DEG, omega: 0 };
+  assert.equal(settled(s, start), false);
+  const { loll } = curveFeatures(s);
+  const end = advance(s, start, 600);
+  assert.ok(Math.abs(end.phi / DEG - loll) < 0.05, `${end.phi / DEG} vs ${loll}`);
+  assert.ok(settled(s, end));
+});
