@@ -213,7 +213,7 @@ export function metreStep(range, pixels) {
   return 10;
 }
 
-export function drawCurve(ctx, { curve, heel, gz, gm, features, palette }) {
+export function drawCurve(ctx, { curve, heel, gz, gm, features, palette, leverRule = 0.2 }) {
   const { width, height } = ctx.canvas;
   ctx.clearRect(0, 0, width, height);
   const f = curveFrame(width, height, curve);
@@ -278,6 +278,19 @@ export function drawCurve(ctx, { curve, heel, gz, gm, features, palette }) {
     ctx.lineTo(f.x(radian), f.y(gm));
     ctx.stroke();
     label(ctx, 'GM', f.x(radian) + 4, (f.y(0) + f.y(gm)) / 2, palette.muted);
+  }
+
+  // The least lever the rules ask for at 30 degrees or more.
+  if (leverRule > f.lo && leverRule < f.hi) {
+    ctx.setLineDash([2, 4]);
+    ctx.strokeStyle = palette.muted;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(f.x(30), f.y(leverRule));
+    ctx.lineTo(f.x(180), f.y(leverRule));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    label(ctx, `${leverRule.toFixed(2)} m from 30°`, f.x(180) - 4, f.y(leverRule) - 8, palette.muted, 'right');
   }
 
   ctx.strokeStyle = palette.accent;

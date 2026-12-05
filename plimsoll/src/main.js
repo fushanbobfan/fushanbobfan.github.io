@@ -2,8 +2,10 @@ import { hullOf } from './hulls.js';
 import { makeSection, floatAt, upright, gzCurve, curveFeatures } from './hydrostatics.js';
 import { advance, settled, rollPeriod, wrap } from './roll.js';
 import { drawScene, drawCurve, curveFrame } from './draw.js';
+import { knCurve, check, highestPassingKg } from './criteria.js';
+import { DEPTH } from './hulls.js';
 import {
-  metres, degrees, seconds, displacement, moment, heelLabel, leverLabel, story, outcome,
+  metres, degrees, seconds, displacement, moment, heelLabel, leverLabel, story, outcome, ruleValue, limitSentence,
 } from './readout.js';
 
 const DEG = Math.PI / 180;
@@ -43,6 +45,11 @@ let sectionKey = '';
 let curve = null;
 let features = null;
 let figures = null;
+// KN depends on the hull and draft only; the rules are checked from it for
+// whatever height of G is set.
+let cross = null;
+let crossKey = '';
+let limit = null;
 // The heel in radians, kept exact while the ship rolls; the slider shows it
 // rounded.
 let phi = Number(controls.heel.value) * DEG;
@@ -59,6 +66,22 @@ function rebuild() {
   curve = gzCurve(section);
   features = curveFeatures(section, curve);
   figures = upright(section);
+  const key2 = `${controls.hull.value}|${controls.draft.value}`;
+  if (key2 !== crossKey) {
+    crossKey = key2;
+    cross = knCurve(section.outline, section.draft);
+    limit = highestPassingKg(cross, DEPTH);
+  }
+}
+
+function showRules() {
+  const body = $('rules-body');
+  const rows = check(cross, section.kg);
+  body.innerHTML = rows.map((r) => `<tr><td>${r.text}</td><td>${ruleValue(r.need, r.unit)}</td>`
+    + `<td>${ruleValue(r.have, r.unit)}</td><td class="${r.pass ? 'pass' : 'fail'}">${r.pass ? 'passes' : 'fails'}</td></tr>`).join('');
+  $('limit').textContent = limitSentence(limit, section.kg, DEPTH);
+  const button = $('to-limit');
+  button.disabled = limit === null;
 }
 
 function draw() {
@@ -101,6 +124,7 @@ function draw() {
   $('r-vanishing').textContent = features.vanishing === null ? 'none' : degrees(features.vanishing, 1);
   $('r-period').textContent = seconds(rollPeriod(figures.gm));
 
+  showRules();
   const sentence = story({ phi, gz: righting, gm: figures.gm, area: section.displaced, bAbove: float.b[1] > 0 });
   storyEl.textContent = roll ? sentence : result || sentence;
 }
@@ -168,6 +192,17 @@ for (const c of [controls.draft, controls.kg]) {
     draw();
   });
 }
+
+// Set G to the highest height that passes, on the slider's 5 cm steps.
+$('to-limit').addEventListener('click', () => {
+  if (limit === null) return;
+  stop();
+  const step = Number(controls.kg.step);
+  const min = Number(controls.kg.min);
+  const kg = Math.max(min, min + Math.floor((limit - min) / step + 1e-9) * step);
+  controls.kg.value = kg.toFixed(2);
+  draw();
+});
 
 controls.hull.addEventListener('change', () => {
   stop();

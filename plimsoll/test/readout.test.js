@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   metres, degrees, seconds, displacement, rightingMoment, moment, heelLabel, leverLabel, story, outcome, lowSide,
+  ruleValue, limitSentence,
 } from '../src/readout.js';
 
 const DEG = Math.PI / 180;
@@ -65,4 +66,13 @@ test('the outcome names upright, upside down and the angle of loll', () => {
   assert.match(outcome(-Math.PI, none), /upside down/);
   assert.match(outcome(-25.7 * DEG, { loll: 25.72 }), /leaning 26° to the right, its angle of loll/);
   assert.match(outcome(40 * DEG, { loll: 25.72 }), /heeled 40° to the left/);
+});
+
+test('rule values and the limit sentence', () => {
+  assert.equal(ruleValue(0.0551, 'm·rad'), '0.055 m·rad');
+  assert.equal(ruleValue(24.97, '°'), '25.0°');
+  assert.equal(ruleValue(-0.32, 'm'), '−0.32 m');
+  assert.match(limitSentence(null, 3, 6), /No height of G/);
+  assert.match(limitSentence(4.35, 4.35, 6), /4\.35 m above the keel\. G is now 0\.00 m below it, so the ship passes/);
+  assert.match(limitSentence(6, 7, 6), /6\.00 m, at the deck itself/);
 });
