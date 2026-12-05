@@ -104,3 +104,20 @@ export function outcome(phi, features) {
   }
   return `It came to rest heeled ${degrees(d)} to the ${lowSide(phi)}.`;
 }
+
+// A criterion's value in its own unit.
+export function ruleValue(value, unit) {
+  if (unit === 'm·rad') return minus(`${value.toFixed(3)} m·rad`);
+  if (unit === '°') return degrees(value, 1);
+  return metres(value);
+}
+
+// The highest G that meets every rule, against where G is now.
+export function limitSentence(limit, kg, top) {
+  if (limit === null) return 'No height of G meets every rule at this draft.';
+  const where = limit >= top ? `${metres(top)}, at the deck itself` : metres(limit);
+  const now = kg <= limit + 1e-9
+    ? `G is now ${metres(limit - kg)} below it, so the ship passes.`
+    : `G is now ${metres(kg - limit)} above it, so the ship fails.`;
+  return `The highest G that meets every rule at this draft: ${where} above the keel. ${now}`;
+}
