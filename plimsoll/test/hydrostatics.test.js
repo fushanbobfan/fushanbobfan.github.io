@@ -169,3 +169,13 @@ test('the inclining experiment reads GM back from a small list', () => {
   close(t * (u.gm + (u.bm * t * t) / 2), 0.2, 1e-7);
   assert.equal(gmFromList(0, 3), null);
 });
+
+test('the largest GZ is looked for only up to the vanishing angle', () => {
+  // G 0.6 m to the right, leaning right: the lever upside down is 0.6 m, but
+  // the largest within the righting range is near 45 degrees.
+  const s = sideSection(makeSection(HULLS.cargo.outline, 3, 3.5, 0.6), -1);
+  const f = curveFeatures(s);
+  assert.ok(f.vanishing < 90);
+  assert.ok(f.maxAt > f.loll && f.maxAt < f.vanishing, JSON.stringify(f));
+  assert.ok(f.maxGz < 0.5);
+});

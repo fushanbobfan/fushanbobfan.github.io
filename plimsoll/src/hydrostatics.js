@@ -160,8 +160,6 @@ function rootBetween(section, a, b) {
 // turns negative and the ship goes on over. Angles are in degrees; null
 // where the curve has no such point.
 export function curveFeatures(section, curve = gzCurve(section)) {
-  let max = curve[0];
-  for (const p of curve) if (p[1] > max[1]) max = p;
   // Start past the first degree: right at upright GZ is zero either way.
   let loll = null;
   let vanishing = null;
@@ -180,6 +178,14 @@ export function curveFeatures(section, curve = gzCurve(section)) {
     } else if (g0 > 0 && g1 < 0 && vanishing === null) {
       vanishing = rootBetween(section, d0 * DEG, d1 * DEG) / DEG;
     }
+  }
+  // The largest GZ is looked for within the range where the ship rights
+  // itself, up to the vanishing angle: past it, G off the centreline can
+  // leave a lever upside down that no one would count.
+  let max = curve[0];
+  for (const p of curve) {
+    if (vanishing !== null && p[0] > vanishing) break;
+    if (p[1] > max[1]) max = p;
   }
   return {
     maxGz: max[1] > 1e-6 ? max[1] : null,
