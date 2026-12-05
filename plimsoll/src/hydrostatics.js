@@ -56,7 +56,7 @@ export function floatAt(section, phi) {
   const level = waterLevel(hull, displaced);
   const wet = clipBelow(hull, level);
   const b = centroid(wet);
-  return { phi, hull, level, wet, b, gz: -b[0] };
+  return { phi, kg, hull, level, wet, b, gz: -b[0] };
 }
 
 export function gzAt(section, phi) {
@@ -130,8 +130,8 @@ export function curveFeatures(section, curve = gzCurve(section)) {
     }
   }
   return {
-    maxGz: max[1] > 0 ? max[1] : null,
-    maxAt: max[1] > 0 ? max[0] : null,
+    maxGz: max[1] > 1e-6 ? max[1] : null,
+    maxAt: max[1] > 1e-6 ? max[0] : null,
     loll,
     vanishing,
   };
