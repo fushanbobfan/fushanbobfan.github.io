@@ -89,4 +89,7 @@ test('G off the centreline: its offset, the list and the GM read from it', () =>
   assert.match(story({ phi: 0, gz: -0.1, gm: 1, area: 30, tcg: 0.1 }), /0\.10 m to the right of the centreline.*heel the ship to the right/);
   assert.match(outcome(-5 * DEG, { loll: 5 }, 0.1), /listing 5\.0° to the right, where B has moved out/);
   assert.match(outcome(-130 * DEG, { loll: null }, 1), /went over and came to rest heeled 130° to the right/);
+  const flipped = story({ phi: Math.PI, gz: -1, gm: 1, area: 30, tcg: 1 });
+  assert.doesNotMatch(flipped, /straight below/);
+  assert.match(flipped, /1\.00 m to the/);
 });

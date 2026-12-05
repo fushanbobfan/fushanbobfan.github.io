@@ -73,7 +73,7 @@ export function story({ phi, gz, gm, area, bAbove = false, tcg = 0 }) {
     }
     return `Upright, B is ${inLine} G, but GM is ${metres(gm)}: B moves too little as the ship heels, so the slightest lean grows. Let go from a small heel to see where it ends up.`;
   }
-  if (d > 179.75) {
+  if (d > 179.75 && Math.abs(tcg) < 0.005) {
     return `Upside down, B is again ${inLine} G. Many hulls float steadily this way up.`;
   }
   const side = lowSide(phi);
