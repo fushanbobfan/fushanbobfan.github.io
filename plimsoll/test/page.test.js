@@ -47,7 +47,7 @@ function element(attrs = {}) {
 }
 
 const byId = {};
-for (const m of html.matchAll(/<(input|select|canvas|button|output|p|dd)\b([^>]*)\bid="([\w-]+)"([^>]*)>/g)) {
+for (const m of html.matchAll(/<(input|select|canvas|button|output|p|dd|tbody|span)\b([^>]*)\bid="([\w-]+)"([^>]*)>/g)) {
   const attrs = `${m[2]} ${m[4]}`;
   const get = (name) => (attrs.match(new RegExp(`\\b${name}="([^"]*)"`)) || [])[1];
   const el = element({ tag: m[1], id: m[3] });
@@ -244,4 +244,22 @@ test('a ship floating deep with its weight low reads B above G', () => {
   set('kg', 1);
   set('heel', 0);
   assert.match(text('story'), /B is straight above the centre of gravity G/);
+});
+
+test('the rules table follows G and the button sets G to the highest that passes', () => {
+  set('hull', 'cargo', 'change');
+  set('kg', 3);
+  const rows = () => [...byId['rules-body'].innerHTML.matchAll(/<tr>(.*?)<\/tr>/g)].map((m) => m[1]);
+  assert.equal(rows().length, 6);
+  assert.ok(rows().every((r) => r.includes('passes')));
+  assert.match(text('limit'), /4\.35 m above the keel\. G is now 1\.35 m below it, so the ship passes/);
+  set('kg', 4.6);
+  assert.ok(rows().some((r) => r.includes('fails')));
+  assert.match(text('limit'), /G is now 0\.25 m above it, so the ship fails/);
+  byId['to-limit'].click();
+  assert.equal(byId.kg.value, '4.35');
+  assert.ok(rows().every((r) => r.includes('passes')));
+  // The catamaran passes with G anywhere up to its deck.
+  set('hull', 'catamaran', 'change');
+  assert.match(text('limit'), /6\.00 m, at the deck itself/);
 });

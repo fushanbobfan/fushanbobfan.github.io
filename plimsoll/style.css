@@ -135,3 +135,10 @@ figcaption { color: var(--muted); font-size: 0.93rem; margin-top: 6px; }
   .pair { grid-template-columns: 1fr; }
   .readouts dd { max-width: 14em; }
 }
+
+.rules { border-collapse: collapse; width: 100%; max-width: 760px; font-variant-numeric: tabular-nums; }
+.rules th, .rules td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--rule); }
+.rules th { color: var(--muted); font-weight: normal; font-size: 0.93rem; }
+.rules td.pass { color: var(--right); font-weight: bold; }
+.rules td.fail { color: var(--wrong); font-weight: bold; }
+.limit-row { margin-top: 12px; }
