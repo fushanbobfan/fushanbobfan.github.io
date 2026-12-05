@@ -60,16 +60,20 @@ export function leverLabel(gz) {
 // turns the ship back towards upright, whichever side it is heeled to.
 // `bAbove` says whether B is above G, as it is in a ship floating deep with
 // its weight low down.
-export function story({ phi, gz, gm, area, bAbove = false }) {
+export function story({ phi, gz, gm, area, bAbove = false, tcg = 0 }) {
   const d = Math.abs(phi / DEG);
   const inLine = bAbove ? 'straight above' : 'straight below';
+  if (d < 0.25 && Math.abs(tcg) >= 0.005) {
+    const side = tcg > 0 ? 'right' : 'left';
+    return `Upright, G sits ${metres(Math.abs(tcg))} to the ${side} of the centreline, so it is no longer over B: weight and buoyancy together heel the ship to the ${side}. Let go to see the list it takes.`;
+  }
   if (d < 0.25) {
     if (gm > 0.005) {
       return `Upright, the centre of buoyancy B is ${inLine} the centre of gravity G, so buoyancy and weight pull along one line. Heel the ship and watch B move towards the side that goes down.`;
     }
     return `Upright, B is ${inLine} G, but GM is ${metres(gm)}: B moves too little as the ship heels, so the slightest lean grows. Let go from a small heel to see where it ends up.`;
   }
-  if (d > 179.75) {
+  if (d > 179.75 && Math.abs(tcg) < 0.005) {
     return `Upside down, B is again ${inLine} G. Many hulls float steadily this way up.`;
   }
   const side = lowSide(phi);
@@ -95,10 +99,16 @@ export function story({ phi, gz, gm, area, bAbove = false }) {
 }
 
 // What the ship did after it was let go.
-export function outcome(phi, features) {
+export function outcome(phi, features, tcg = 0) {
   const d = Math.abs(phi / DEG);
   if (d < 0.25) return 'It rolled back and forth and came to rest upright.';
   if (d > 179.75) return 'It went over and came to rest upside down.';
+  if (Math.abs(tcg) >= 0.005 && d < 90) {
+    return `It came to rest listing ${degrees(d, 1)} to the ${lowSide(phi)}, where B has moved out far enough to sit under G again.`;
+  }
+  if (Math.abs(tcg) >= 0.005) {
+    return `It went over and came to rest heeled ${degrees(d)} to the ${lowSide(phi)}: the lever on that side never grew long enough to hold it.`;
+  }
   if (features.loll !== null && Math.abs(d - features.loll) < 0.5) {
     return `It came to rest leaning ${degrees(d)} to the ${lowSide(phi)}, its angle of loll: GM is negative, and the ship needs that much heel before B moves far enough out.`;
   }
@@ -120,4 +130,30 @@ export function limitSentence(limit, kg, top) {
     ? `G is now ${metres(limit - kg)} below it, so the ship passes.`
     : `G is now ${metres(kg - limit)} above it, so the ship fails.`;
   return `The highest G that meets every rule at this draft: ${where} above the keel. ${now}`;
+}
+
+// How far G sits off the centreline.
+export function offCentre(tcg) {
+  if (Math.abs(tcg) < 0.005) return 'none, on the centreline';
+  return `${metres(Math.abs(tcg))} to the ${tcg > 0 ? 'right' : 'left'}`;
+}
+
+// The list G off the centreline gives, from listAngle (degrees, negative to
+// the right).
+export function listLabel(list) {
+  if (list === 0) return 'none: G is on the centreline';
+  if (list === null) return 'none short of upside down';
+  const side = list < 0 ? 'right' : 'left';
+  const d = Math.abs(list);
+  if (d > 90) return `it goes over, to rest at ${degrees(d)} to the ${side}`;
+  return `${degrees(d, 1)} to the ${side}`;
+}
+
+// GM read from the list, beside the GM from the hull's shape. The reading
+// rests on GZ = GM sin(heel), which holds only for small heels, so a list of
+// more than 10 degrees gives none.
+export const READ_LIMIT = 10;
+export function gmReadLabel(read, gm) {
+  if (read === null) return `needs a list of ${READ_LIMIT}° or less`;
+  return `${metres(read)} (from the hull: ${metres(gm)})`;
 }

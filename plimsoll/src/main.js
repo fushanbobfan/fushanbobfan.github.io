@@ -1,27 +1,33 @@
 import { hullOf } from './hulls.js';
-import { makeSection, floatAt, upright, gzCurve, curveFeatures } from './hydrostatics.js';
+import {
+  makeSection, floatAt, upright, gzCurve, curveFeatures, sideSection, listAngle, gmFromList,
+} from './hydrostatics.js';
 import { advance, settled, rollPeriod, wrap } from './roll.js';
 import { drawScene, drawCurve, curveFrame } from './draw.js';
 import { knCurve, check, highestPassingKg } from './criteria.js';
 import { DEPTH } from './hulls.js';
 import {
   metres, degrees, seconds, displacement, moment, heelLabel, leverLabel, story, outcome, ruleValue, limitSentence,
+  offCentre, listLabel, gmReadLabel, READ_LIMIT,
 } from './readout.js';
 
 const DEG = Math.PI / 180;
 const $ = (id) => document.getElementById(id);
-const controls = { hull: $('hull'), draft: $('draft'), kg: $('kg'), heel: $('heel'), speed: $('speed') };
+const controls = {
+  hull: $('hull'), draft: $('draft'), kg: $('kg'), tcg: $('tcg'), heel: $('heel'), speed: $('speed'),
+};
 const scene = $('scene');
 const curveCanvas = $('curve');
 const storyEl = $('story');
 const release = $('release');
 
 export const PRESETS = {
-  stiff: { hull: 'cargo', draft: 3, kg: 3, heel: 20 },
-  tender: { hull: 'cargo', draft: 3, kg: 4.6, heel: 20 },
-  loll: { hull: 'barge', draft: 3, kg: 4.6, heel: 3 },
-  capsize: { hull: 'barge', draft: 3, kg: 5, heel: 2 },
-  catamaran: { hull: 'catamaran', draft: 2, kg: 4, heel: 20 },
+  stiff: { hull: 'cargo', draft: 3, kg: 3, tcg: 0, heel: 20 },
+  tender: { hull: 'cargo', draft: 3, kg: 4.6, tcg: 0, heel: 20 },
+  loll: { hull: 'barge', draft: 3, kg: 4.6, tcg: 0, heel: 3 },
+  capsize: { hull: 'barge', draft: 3, kg: 5, tcg: 0, heel: 2 },
+  catamaran: { hull: 'catamaran', draft: 2, kg: 4, tcg: 0, heel: 20 },
+  inclining: { hull: 'cargo', draft: 3, kg: 3.5, tcg: 0.1, heel: 0 },
 };
 
 function colours() {
@@ -50,6 +56,10 @@ let figures = null;
 let cross = null;
 let crossKey = '';
 let limit = null;
+// The curve shows the lever on the side the ship leans to; with G off the
+// centreline the two sides differ.
+let curveSide = 1;
+let list = 0;
 // The heel in radians, kept exact while the ship rolls; the slider shows it
 // rounded.
 let phi = Number(controls.heel.value) * DEG;
@@ -58,14 +68,33 @@ let lastTime = 0;
 let frame = 0;
 let result = '';
 
+// The side the curve shows: the side the ship leans to, or upright the side
+// G off the centreline will heel it to.
+function sideNow() {
+  if (phi > 0) return 1;
+  if (phi < 0) return -1;
+  return section && section.tcg > 0 ? -1 : 1;
+}
+
 function rebuild() {
-  const key = `${controls.hull.value}|${controls.draft.value}|${controls.kg.value}`;
-  if (key === sectionKey) return;
-  sectionKey = key;
-  section = makeSection(hullOf(controls.hull.value).outline, Number(controls.draft.value), Number(controls.kg.value));
-  curve = gzCurve(section);
-  features = curveFeatures(section, curve);
-  figures = upright(section);
+  const key = `${controls.hull.value}|${controls.draft.value}|${controls.kg.value}|${controls.tcg.value}`;
+  const fresh = key !== sectionKey;
+  if (fresh) {
+    sectionKey = key;
+    section = makeSection(
+      hullOf(controls.hull.value).outline, Number(controls.draft.value), Number(controls.kg.value), Number(controls.tcg.value),
+    );
+    figures = upright(section);
+    list = listAngle(section);
+  }
+  const side = section.tcg ? sideNow() : 1;
+  if (fresh || side !== curveSide) {
+    curveSide = side;
+    const s = sideSection(section, side);
+    curve = gzCurve(s);
+    features = curveFeatures(s, curve);
+  }
+  if (!fresh) return;
   const key2 = `${controls.hull.value}|${controls.draft.value}`;
   if (key2 !== crossKey) {
     crossKey = key2;
@@ -87,11 +116,13 @@ function showRules() {
 function draw() {
   rebuild();
   const float = floatAt(section, phi);
-  // GZ is odd in the heel; the page shows the righting lever, positive when
-  // the pair of forces turns the ship back, whichever side it leans to.
-  const righting = Math.sign(phi || 1) * float.gz;
+  // The page shows the righting lever, positive when the pair of forces
+  // turns the ship back, on whichever side it leans to (upright, the side G
+  // off the centreline heels it to), matching the curve shown.
+  const righting = sideNow() * float.gz;
   $('draft-value').textContent = metres(section.draft, 1);
   $('kg-value').textContent = metres(section.kg);
+  $('tcg-value').textContent = offCentre(section.tcg);
   $('heel-value').textContent = heelLabel(phi);
 
   drawScene(scene.getContext('2d'), {
@@ -109,6 +140,7 @@ function draw() {
     gm: figures.gm,
     features,
     palette,
+    restLabel: section.tcg ? 'list' : 'loll',
   });
 
   $('r-displacement').textContent = displacement(section.displaced);
@@ -120,12 +152,19 @@ function draw() {
   $('r-moment').textContent = moment(section.displaced, righting);
   $('r-max').textContent = features.maxGz === null ? 'none: it never rights itself'
     : `${metres(features.maxGz)} at ${degrees(features.maxAt)}`;
-  $('r-loll').textContent = features.loll === null ? 'none' : degrees(features.loll, 1);
+  // With G off the centreline the curve's balance is the list, shown below.
+  $('r-loll').textContent = section.tcg ? 'see the list below'
+    : features.loll === null ? 'none' : degrees(features.loll, 1);
   $('r-vanishing').textContent = features.vanishing === null ? 'none' : degrees(features.vanishing, 1);
   $('r-period').textContent = seconds(rollPeriod(figures.gm));
+  $('r-list').textContent = listLabel(list);
+  const read = list !== null && Math.abs(list) <= READ_LIMIT ? gmFromList(section.tcg, list) : null;
+  $('r-gmread').textContent = gmReadLabel(read, figures.gm);
 
   showRules();
-  const sentence = story({ phi, gz: righting, gm: figures.gm, area: section.displaced, bAbove: float.b[1] > 0 });
+  const sentence = story({
+    phi, gz: righting, gm: figures.gm, area: section.displaced, bAbove: float.b[1] > 0, tcg: section.tcg,
+  });
   storyEl.textContent = roll ? sentence : result || sentence;
 }
 
@@ -152,7 +191,7 @@ function tick(time) {
   setHeel(roll.phi / DEG);
   phi = roll.phi;
   if (settled(section, roll)) {
-    stop(outcome(phi, features));
+    stop(outcome(phi, features, section.tcg));
     draw();
     return;
   }
@@ -186,7 +225,7 @@ controls.heel.addEventListener('input', () => {
   draw();
 });
 
-for (const c of [controls.draft, controls.kg]) {
+for (const c of [controls.draft, controls.kg, controls.tcg]) {
   c.addEventListener('input', () => {
     stop();
     draw();
@@ -219,6 +258,7 @@ for (const button of document.querySelectorAll('[data-preset]')) {
     controls.hull.value = p.hull;
     controls.draft.value = String(p.draft);
     controls.kg.value = String(p.kg);
+    controls.tcg.value = String(p.tcg);
     setHeel(p.heel);
     draw();
   });
@@ -258,7 +298,7 @@ curveCanvas.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
   stop();
   picking = true;
-  pickSide = phi < 0 ? -1 : 1;
+  pickSide = sideNow();
   curveCanvas.setPointerCapture(e.pointerId);
   pick(e);
 });
