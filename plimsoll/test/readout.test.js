@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   metres, degrees, seconds, displacement, rightingMoment, moment, heelLabel, leverLabel, story, outcome, lowSide,
-  ruleValue, limitSentence,
+  ruleValue, limitSentence, offCentre, listLabel, gmReadLabel,
 } from '../src/readout.js';
 
 const DEG = Math.PI / 180;
@@ -75,4 +75,18 @@ test('rule values and the limit sentence', () => {
   assert.match(limitSentence(null, 3, 6), /No height of G/);
   assert.match(limitSentence(4.35, 4.35, 6), /4\.35 m above the keel\. G is now 0\.00 m below it, so the ship passes/);
   assert.match(limitSentence(6, 7, 6), /6\.00 m, at the deck itself/);
+});
+
+test('G off the centreline: its offset, the list and the GM read from it', () => {
+  assert.equal(offCentre(0.001), 'none, on the centreline');
+  assert.equal(offCentre(-0.1), '0.10 m to the left');
+  assert.equal(listLabel(0), 'none: G is on the centreline');
+  assert.equal(listLabel(null), 'none short of upside down');
+  assert.equal(listLabel(-4.96), '5.0° to the right');
+  assert.equal(listLabel(-131.2), 'it goes over, to rest at 131° to the right');
+  assert.equal(gmReadLabel(null, 1), 'needs a list of 10° or less');
+  assert.equal(gmReadLabel(1.142, 1.147), '1.14 m (from the hull: 1.15 m)');
+  assert.match(story({ phi: 0, gz: -0.1, gm: 1, area: 30, tcg: 0.1 }), /0\.10 m to the right of the centreline.*heel the ship to the right/);
+  assert.match(outcome(-5 * DEG, { loll: 5 }, 0.1), /listing 5\.0° to the right, where B has moved out/);
+  assert.match(outcome(-130 * DEG, { loll: null }, 1), /went over and came to rest heeled 130° to the right/);
 });
