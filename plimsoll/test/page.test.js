@@ -295,3 +295,12 @@ test('with G off the centreline the readouts give the lever on the side the ship
   assert.ok(Math.abs(left - right - 2 * 0.3 * Math.cos(10 * Math.PI / 180)) < 0.011, `${left} ${right}`);
   set('tcg', 0);
 });
+
+test('clicking the curve while upright keeps the side the curve shows', () => {
+  preset('inclining');
+  const curve = byId.curve;
+  curve.dispatch('pointerdown', { clientX: 58 + (10 / 180) * (curve.width - 76) });
+  curve.dispatch('pointerup');
+  assert.equal(byId.heel.value, '-10');
+  preset('stiff');
+});

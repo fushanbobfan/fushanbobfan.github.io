@@ -298,7 +298,7 @@ curveCanvas.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
   stop();
   picking = true;
-  pickSide = phi < 0 ? -1 : 1;
+  pickSide = sideNow();
   curveCanvas.setPointerCapture(e.pointerId);
   pick(e);
 });
