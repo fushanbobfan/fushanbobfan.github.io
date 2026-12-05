@@ -1,0 +1,106 @@
+// Numbers and sentences shown on the page.
+
+const DEG = Math.PI / 180;
+// Sea water, tonnes per cubic metre, and g.
+export const RHO = 1.025;
+const G = 9.81;
+
+const minus = (s) => s.replace('-', '−');
+
+export function metres(x, digits = 2) {
+  const v = Math.abs(x) < 0.5 * 10 ** -digits ? 0 : x;
+  return minus(`${v.toFixed(digits)} m`);
+}
+
+export function degrees(d, digits = 0) {
+  const v = Math.abs(d) < 0.5 * 10 ** -digits ? 0 : d;
+  return minus(`${v.toFixed(digits)}°`);
+}
+
+export function seconds(t) {
+  return t === null ? 'none: it does not roll back' : `${t.toFixed(1)} s`;
+}
+
+// Tonnes per metre of the ship's length.
+export function displacement(area) {
+  return `${(RHO * area).toFixed(1)} t per metre`;
+}
+
+// Righting moment per metre of length, in kilonewton metres.
+export function rightingMoment(area, gz) {
+  return RHO * G * area * gz;
+}
+
+export function moment(area, gz) {
+  const m = rightingMoment(area, gz);
+  return minus(`${Math.abs(m) < 0.5 ? '0' : m.toFixed(0)} kN·m per metre`);
+}
+
+// Which side of the ship is down at heel phi (radians): a positive heel puts
+// the left side down.
+export function lowSide(phi) {
+  return phi > 0 ? 'left' : 'right';
+}
+
+export function heelLabel(phi) {
+  const d = Math.abs(phi / DEG);
+  if (d < 0.25) return 'upright';
+  if (d > 179.75) return 'upside down';
+  return `heeled ${degrees(d)} to the ${lowSide(phi)}`;
+}
+
+// `gz` is the righting lever, positive when it turns the ship back.
+export function leverLabel(gz) {
+  if (Math.abs(gz) <= 0.02) return '';
+  return gz > 0 ? `righting lever GZ ${metres(gz)}` : `capsizing lever ${metres(-gz)}`;
+}
+
+// The sentence under the controls: what B has done and what the pair of
+// forces does about it. `gz` is the righting lever: positive when the pair
+// turns the ship back towards upright, whichever side it is heeled to.
+// `bAbove` says whether B is above G, as it is in a ship floating deep with
+// its weight low down.
+export function story({ phi, gz, gm, area, bAbove = false }) {
+  const d = Math.abs(phi / DEG);
+  const inLine = bAbove ? 'straight above' : 'straight below';
+  if (d < 0.25) {
+    if (gm > 0.005) {
+      return `Upright, the centre of buoyancy B is ${inLine} the centre of gravity G, so buoyancy and weight pull along one line. Heel the ship and watch B move towards the side that goes down.`;
+    }
+    return `Upright, B is ${inLine} G, but GM is ${metres(gm)}: B moves too little as the ship heels, so the slightest lean grows. Let go from a small heel to see where it ends up.`;
+  }
+  if (d > 179.75) {
+    return `Upside down, B is again ${inLine} G. Many hulls float steadily this way up.`;
+  }
+  const side = lowSide(phi);
+  const high = side === 'left' ? 'right' : 'left';
+  if (d > 90) {
+    const past = `Heeled ${degrees(d)}, the ship is past lying on its side.`;
+    if (gz > 0.005) {
+      return `${past} Even so, B is ${metres(gz)} to the ${side} of G, and the pair still turns it back towards upright with ${moment(area, gz)} of length.`;
+    }
+    if (gz < -0.005) {
+      return `${past} B is ${metres(-gz)} to the ${high} of G, so buoyancy and weight together roll it on towards upside down.`;
+    }
+    return `${past} B is right under G, so it balances here for a moment.`;
+  }
+  const opening = `Heeled ${degrees(d)}, the hull pushes more water aside on the ${side} and lifts out on the ${high}, so the centre of buoyancy B has moved to the ${side}.`;
+  if (gz > 0.005) {
+    return `${opening} Buoyancy pushes up through B, ${metres(gz)} to the ${side} of G, while weight pulls down through G: the pair turns the ship back upright with ${moment(area, gz)} of length.`;
+  }
+  if (gz < -0.005) {
+    return `${opening} But B is still ${metres(-gz)} to the ${high} of G, on the high side, so buoyancy and weight together heel the ship further over.`;
+  }
+  return `${opening} B is right under G, so the ship balances here: let go and it stays, or moves off if this balance is unsteady.`;
+}
+
+// What the ship did after it was let go.
+export function outcome(phi, features) {
+  const d = Math.abs(phi / DEG);
+  if (d < 0.25) return 'It rolled back and forth and came to rest upright.';
+  if (d > 179.75) return 'It went over and came to rest upside down.';
+  if (features.loll !== null && Math.abs(d - features.loll) < 0.5) {
+    return `It came to rest leaning ${degrees(d)} to the ${lowSide(phi)}, its angle of loll: GM is negative, and the ship needs that much heel before B moves far enough out.`;
+  }
+  return `It came to rest heeled ${degrees(d)} to the ${lowSide(phi)}.`;
+}

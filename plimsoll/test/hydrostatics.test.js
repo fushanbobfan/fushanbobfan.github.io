@@ -1,0 +1,125 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { HULLS, BEAM, DEPTH } from '../src/hulls.js';
+import { area } from '../src/geometry.js';
+import { makeSection, floatAt, gzAt, upright, gzCurve, curveFeatures, waterLevel, hullAt } from '../src/hydrostatics.js';
+
+const DEG = Math.PI / 180;
+const close = (a, b, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol, `${a} vs ${b}`);
+const box = (draft, kg) => makeSection(HULLS.barge.outline, draft, kg);
+
+test('a box barge has the textbook upright figures', () => {
+  const s = box(3, 3.5);
+  close(s.displaced, 30);
+  const u = upright(s);
+  close(u.kb, 1.5);
+  close(u.bm, BEAM ** 2 / (12 * 3));
+  close(u.gm, 1.5 + 100 / 36 - 3.5);
+});
+
+test('a catamaran gets its BM from both hulls far apart', () => {
+  const s = makeSection(HULLS.catamaran.outline, 2, 4);
+  close(s.displaced, 10);
+  const u = upright(s);
+  assert.equal(u.waterline.length, 4);
+  close(u.kb, 1);
+  close(u.bm, (2 * (5 ** 3 - 2.5 ** 3)) / 3 / 10);
+});
+
+test('every hull displaces the same area at every heel', () => {
+  for (const hull of Object.values(HULLS)) {
+    const s = makeSection(hull.outline, hull.draft, hull.kg);
+    for (const deg of [0, 7, 33, 61, 90, 125, 170, 180]) {
+      const f = floatAt(s, deg * DEG);
+      close(area(f.wet), s.displaced, 1e-6);
+    }
+  }
+});
+
+test('upright, B is straight below G at the height KB', () => {
+  for (const hull of Object.values(HULLS)) {
+    const s = makeSection(hull.outline, hull.draft, hull.kg);
+    const f = floatAt(s, 0);
+    close(f.b[0], 0, 1e-9);
+    close(f.b[1] + hull.kg, upright(s).kb, 1e-6);
+    close(f.level + hull.kg, hull.draft, 1e-6);
+  }
+});
+
+test('GZ is odd in the heel and zero upside down', () => {
+  for (const hull of Object.values(HULLS)) {
+    const s = makeSection(hull.outline, hull.draft, hull.kg);
+    for (const deg of [4, 25, 80, 140]) close(gzAt(s, -deg * DEG), -gzAt(s, deg * DEG), 1e-6);
+    close(gzAt(s, 180 * DEG), 0, 1e-6);
+  }
+});
+
+test('at small heels GZ = GM sin(phi) for every hull', () => {
+  for (const hull of Object.values(HULLS)) {
+    const s = makeSection(hull.outline, hull.draft, hull.kg);
+    const { gm } = upright(s);
+    const phi = 0.2 * DEG;
+    close(gzAt(s, phi) / Math.sin(phi), gm, 2e-3);
+  }
+});
+
+test('a wall-sided box follows GZ = sin(phi) (GM + BM tan^2(phi) / 2)', () => {
+  const s = box(3, 3.5);
+  const { gm, bm } = upright(s);
+  // The deck edge goes under and the bilge comes out at atan(3/5) = 31 degrees.
+  for (const deg of [5, 10, 20, 30]) {
+    const phi = deg * DEG;
+    close(gzAt(s, phi), Math.sin(phi) * (gm + (bm * Math.tan(phi) ** 2) / 2), 1e-6);
+  }
+  // Past it the formula overstates GZ.
+  const phi = 45 * DEG;
+  assert.ok(gzAt(s, phi) < Math.sin(phi) * (gm + (bm * Math.tan(phi) ** 2) / 2));
+});
+
+test('a box with negative GM lolls where the wall-sided formula says', () => {
+  const s = box(3, 4.6);
+  const { gm, bm } = upright(s);
+  assert.ok(gm < 0);
+  const expected = Math.atan(Math.sqrt((-2 * gm) / bm)) / DEG;
+  const f = curveFeatures(s);
+  close(f.loll, expected, 1e-4);
+  assert.ok(f.vanishing > f.loll);
+  assert.ok(gzAt(s, (f.vanishing - 1) * DEG) > 0);
+  assert.ok(gzAt(s, (f.vanishing + 1) * DEG) < 0);
+});
+
+test('a stiff box has no loll, a peak and a vanishing angle', () => {
+  const s = box(3, 3.5);
+  const f = curveFeatures(s);
+  assert.equal(f.loll, null);
+  assert.ok(f.maxGz > 0 && f.maxAt > 20 && f.maxAt < 90);
+  close(gzAt(s, f.vanishing * DEG), 0, 1e-6);
+  assert.ok(gzAt(s, (f.vanishing + 2) * DEG) < 0);
+});
+
+test('a box loaded to the deck with G at the deck capsizes from any heel', () => {
+  const s = box(3, DEPTH);
+  const curve = gzCurve(s);
+  assert.ok(curve.slice(1, -1).every(([, g]) => g < 0));
+  const f = curveFeatures(s, curve);
+  assert.deepEqual([f.maxGz, f.loll, f.vanishing], [null, null, null]);
+});
+
+test('the water level found leaves the displaced area below it', () => {
+  const s = box(2, 3);
+  const hull = hullAt(s.outline, s.kg, 0.4);
+  const level = waterLevel(hull, s.displaced);
+  assert.ok(level > -3 && level < 3);
+  const f = floatAt(s, 0.4);
+  close(f.level, level);
+});
+
+test('a vanishing angle within the last degree before upside down is found', () => {
+  const s = makeSection(HULLS.vee.outline, 4.9, 1.95);
+  const f = curveFeatures(s);
+  assert.ok(f.vanishing > 179 && f.vanishing < 180, String(f.vanishing));
+  assert.ok(gzAt(s, (f.vanishing - 0.1) * DEG) > 0);
+  assert.ok(gzAt(s, (f.vanishing + 0.1) * DEG) < 0);
+  // A hull whose GZ only returns to zero at 180 degrees has no vanishing angle there.
+  assert.equal(curveFeatures(box(3, DEPTH)).vanishing, null);
+});

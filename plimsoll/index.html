@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>plimsoll · why a ship stays upright</title>
+  <meta name="description" content="Why a ship stays upright: heel a hull, watch its centre of buoyancy move to the low side, and read the righting lever GZ at every angle, out to where the ship would capsize.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>plimsoll</h1>
+    <p class="lede">A ship's centre of gravity is usually well above the water, yet the ship floats
+      upright. It is not kept up by weight down low. When the ship heels, the side that goes down
+      pushes more water aside and the side that comes up pushes less, so the centre of the water it
+      displaces, the centre of buoyancy, slides towards the low side. Buoyancy then pushes up a little
+      to one side of where weight pulls down, and the pair turns the ship back. Heel a hull below and
+      see how far that lever reaches before it turns against the ship.</p>
+  </header>
+
+  <main>
+    <section class="controls" aria-label="The ship">
+      <div class="field">
+        <label for="hull">The hull</label>
+        <select id="hull">
+          <option value="barge">box barge</option>
+          <option value="cargo" selected>cargo ship (round bilge)</option>
+          <option value="vee">V-bottomed boat</option>
+          <option value="catamaran">catamaran</option>
+        </select>
+      </div>
+      <div class="field grow">
+        <label for="draft">Draft, how deep it floats: <output id="draft-value" for="draft"></output> of 6 m</label>
+        <input id="draft" type="range" min="1" max="5" step="0.1" value="3">
+      </div>
+      <div class="field grow">
+        <label for="kg">Height of the centre of gravity G above the keel: <output id="kg-value" for="kg"></output></label>
+        <input id="kg" type="range" min="1" max="6" step="0.05" value="3.5">
+      </div>
+      <div class="field wide">
+        <label for="heel">Heel: <output id="heel-value" for="heel"></output></label>
+        <input id="heel" type="range" min="-180" max="180" step="0.5" value="20">
+      </div>
+      <div class="field wide">
+        <div class="row">
+          <button type="button" id="release">Let go</button>
+          <label class="inline" for="speed">Speed</label>
+          <select id="speed">
+            <option value="1">real time</option>
+            <option value="2" selected>2×</option>
+            <option value="4">4×</option>
+          </select>
+        </div>
+      </div>
+      <div class="field wide">
+        <span class="label" id="presets-label">Try a loading</span>
+        <div class="row" role="group" aria-labelledby="presets-label">
+          <button type="button" data-preset="stiff">Heavy cargo low down</button>
+          <button type="button" data-preset="tender">Containers stacked on deck</button>
+          <button type="button" data-preset="loll">G above M: it lolls</button>
+          <button type="button" data-preset="capsize">Far too top-heavy</button>
+          <button type="button" data-preset="catamaran">A catamaran</button>
+        </div>
+      </div>
+    </section>
+
+    <p id="story" aria-live="polite"></p>
+
+    <div class="pair">
+      <figure>
+        <canvas id="scene" width="640" height="560" role="img" aria-label="Cross-section of the ship heeled in the water, with its centre of gravity G, its centre of buoyancy B, weight pulling down through G and buoyancy pushing up through B"></canvas>
+        <figcaption>The ship seen end on. G is the centre of gravity, B the centre of the water the
+          hull pushes aside. The coloured bar from G is the lever GZ: green when it turns the ship back,
+          red when it turns it further over. Near upright, M marks where the line of buoyancy crosses
+          the centreline. Drag across the picture to heel the ship.</figcaption>
+      </figure>
+      <div class="readout-panel">
+        <dl class="readouts">
+          <dt>Displacement</dt><dd id="r-displacement"></dd>
+          <dt>KB, height of B upright</dt><dd id="r-kb"></dd>
+          <dt>BM, how far B swings</dt><dd id="r-bm"></dd>
+          <dt>KM, height of M</dt><dd id="r-km"></dd>
+          <dt>GM, metacentric height</dt><dd id="r-gm"></dd>
+          <dt>GZ at this heel</dt><dd id="r-gz"></dd>
+          <dt>Righting moment</dt><dd id="r-moment"></dd>
+          <dt>Largest GZ</dt><dd id="r-max"></dd>
+          <dt>Angle of loll</dt><dd id="r-loll"></dd>
+          <dt>Angle of vanishing stability</dt><dd id="r-vanishing"></dd>
+          <dt>Period of small rolls</dt><dd id="r-period"></dd>
+        </dl>
+      </div>
+    </div>
+
+    <h2>The righting lever at every heel</h2>
+    <figure class="chart">
+      <canvas id="curve" width="820" height="320" role="img" aria-label="Curve of the righting lever GZ against heel from 0 to 180 degrees, with the chosen heel marked"></canvas>
+      <figcaption>GZ from upright to upside down. Where the curve is above zero the ship rights itself;
+        past the angle of vanishing stability it goes on over. The dashed line leaves upright with
+        slope GM, so it reaches GM at one radian, 57.3°. Click or drag to pick a heel.</figcaption>
+    </figure>
+
+    <h2>Why G does not have to be below B</h2>
+    <p>Upright, B is below G on almost every ship. What matters is not where B is but how far it
+      moves. For a small heel, B travels along an arc about a point M, the metacentre, at a height
+      BM = I / V above B, where I is the second moment of the waterline about the centreline and V
+      the volume displaced. A wide waterline gives a large I, because I grows as the cube of the
+      width: double the beam at the same draft and I grows eightfold while V only doubles, so BM
+      grows fourfold. As long as M is above G,
+      the lever GZ = GM sin(heel) rights the ship. A catamaran has its two hulls far apart, so
+      its M sits high above its deck. A ship whose G is above M is in balance upright but cannot
+      stay there: it leans over until B has moved far enough to sit under G, its angle of loll.
+      If the deck edge goes under first and B never gets that far, it capsizes instead.</p>
+    <p>At larger heels the deck edge goes under or the bilge comes out, the waterline narrows, and
+      B stops moving out as fast as G swings across. GZ peaks and falls, and past the angle of
+      vanishing stability the same pair of forces pushes the ship over. Rules for ships set a
+      least GM and a least area under this curve, not just a least GM, for that reason.</p>
+  </main>
+
+  <footer>
+    <p>A cross-section of a long ship of constant shape; seawater at 1.025 t/m³. Each metre of
+      length is treated alike, so figures are per metre. Plain ES modules, no dependencies.
+      <a href="https://github.com/fushanbobfan/fushanbobfan.github.io/tree/main/plimsoll">Source</a>.</p>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

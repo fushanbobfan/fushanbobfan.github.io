@@ -1,0 +1,68 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  metres, degrees, seconds, displacement, rightingMoment, moment, heelLabel, leverLabel, story, outcome, lowSide,
+} from '../src/readout.js';
+
+const DEG = Math.PI / 180;
+
+test('numbers read with a true minus sign and no negative zero', () => {
+  assert.equal(metres(0.432), '0.43 m');
+  assert.equal(metres(-0.3222), '−0.32 m');
+  assert.equal(metres(-0.001), '0.00 m');
+  assert.equal(metres(3, 1), '3.0 m');
+  assert.equal(degrees(25.72, 1), '25.7°');
+  assert.equal(degrees(-0.2), '0°');
+  assert.equal(seconds(7.46), '7.5 s');
+  assert.match(seconds(null), /does not roll back/);
+});
+
+test('displacement and righting moment use sea water', () => {
+  assert.equal(displacement(28), '28.7 t per metre');
+  assert.ok(Math.abs(rightingMoment(30, 1) - 1.025 * 9.81 * 30) < 1e-9);
+  assert.equal(moment(30, 0.5), '151 kN·m per metre');
+  assert.equal(moment(30, 0.001), '0 kN·m per metre');
+});
+
+test('a positive heel puts the left side down', () => {
+  assert.equal(lowSide(0.1), 'left');
+  assert.equal(lowSide(-0.1), 'right');
+  assert.equal(heelLabel(0.001), 'upright');
+  assert.equal(heelLabel(Math.PI), 'upside down');
+  assert.equal(heelLabel(-20 * DEG), 'heeled 20° to the right');
+  assert.equal(leverLabel(0.01), '');
+  assert.equal(leverLabel(0.43), 'righting lever GZ 0.43 m');
+  assert.equal(leverLabel(-0.2), 'capsizing lever 0.20 m');
+});
+
+test('the sentence follows the sign of the righting lever on either side', () => {
+  const left = story({ phi: 15 * DEG, gz: 0.3, gm: 1, area: 30 });
+  assert.match(left, /moved to the left/);
+  assert.match(left, /0\.30 m to the left of G/);
+  assert.match(left, /back upright with 90 kN·m/);
+  const right = story({ phi: -15 * DEG, gz: 0.3, gm: 1, area: 30 });
+  assert.match(right, /moved to the right/);
+  assert.match(right, /0\.30 m to the right of G/);
+  const over = story({ phi: -15 * DEG, gz: -0.1, gm: -0.3, area: 30 });
+  assert.match(over, /still 0\.10 m to the left of G, on the high side/);
+  assert.match(over, /further over/);
+  assert.match(story({ phi: 25.7 * DEG, gz: 0, gm: -0.3, area: 30 }), /balances here/);
+});
+
+test('upright, upside down and past 90 degrees have their own sentences', () => {
+  assert.match(story({ phi: 0, gz: 0, gm: 1, area: 30 }), /straight below/);
+  assert.match(story({ phi: 0, gz: 0, gm: 1, area: 30, bAbove: true }), /B is straight above the centre of gravity G/);
+  assert.match(story({ phi: Math.PI, gz: 0, gm: 1, area: 30, bAbove: true }), /again straight above G/);
+  assert.match(story({ phi: 0, gz: 0, gm: -0.32, area: 30 }), /GM is −0\.32 m/);
+  assert.match(story({ phi: Math.PI, gz: 0, gm: 1, area: 30 }), /Upside down/);
+  assert.match(story({ phi: 120 * DEG, gz: -0.5, gm: 1, area: 30 }), /towards upside down/);
+  assert.match(story({ phi: 100 * DEG, gz: 0.2, gm: 1, area: 30 }), /still turns it back/);
+});
+
+test('the outcome names upright, upside down and the angle of loll', () => {
+  const none = { loll: null };
+  assert.match(outcome(0.001, none), /upright/);
+  assert.match(outcome(-Math.PI, none), /upside down/);
+  assert.match(outcome(-25.7 * DEG, { loll: 25.72 }), /leaning 26° to the right, its angle of loll/);
+  assert.match(outcome(40 * DEG, { loll: 25.72 }), /heeled 40° to the left/);
+});
