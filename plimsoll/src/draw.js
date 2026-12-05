@@ -140,8 +140,8 @@ export function drawScene(ctx, { float, righting, palette, metres }) {
   }
 
   const m = metacentreAt(float.phi, float.b);
-  if (m) {
-    const mp = toPx(m);
+  const mp = m && toPx(m);
+  if (mp && mp[0] > 20 && mp[0] < width - 30 && mp[1] > 12 && mp[1] < height - 12) {
     ctx.fillStyle = palette.ink;
     ctx.beginPath();
     ctx.arc(mp[0], mp[1], 3.5, 0, 2 * Math.PI);

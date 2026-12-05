@@ -15,7 +15,8 @@ function recorder(width, height) {
   const ctx = new Proxy({ canvas }, {
     get(target, key) {
       if (key in target) return target[key];
-      if (key === 'moveTo' || key === 'lineTo') return (x, y) => points.push([x, y]);
+      if (key === 'moveTo' || key === 'lineTo' || key === 'arc') return (x, y) => points.push([x, y]);
+      if (key === 'fillText') return (text, x, y) => points.push([x, y, text]);
       return () => {};
     },
     set(target, key, value) {
@@ -85,4 +86,21 @@ test('drawing the scene and the curve stays inside the canvas', () => {
   const f = floatAt(s, 30 * DEG);
   drawScene(scene.ctx, { float: f, righting: f.gz, palette, metres: { heel: 'h', lever: 'l' } });
   assert.ok(scene.points.length > 10);
+});
+
+test('M is left out when it would fall off the canvas', () => {
+  // A light catamaran at 18 degrees puts M some 40 px above the top edge.
+  const s = makeSection(HULLS.catamaran.outline, 1, 4);
+  const f = floatAt(s, 18 * DEG);
+  assert.ok(metacentreAt(f.phi, f.b));
+  const { ctx, points } = recorder(640, 560);
+  drawScene(ctx, { float: f, righting: f.gz, palette, metres: { heel: 'h', lever: 'l' } });
+  assert.ok(!points.some((p) => p[2] === 'M'));
+  for (const [x, y] of points) assert.ok(x >= 0 && x <= 640 && y >= 0 && y <= 560, `${x}, ${y}`);
+  // Near upright on the cargo ship it is drawn.
+  const c = makeSection(HULLS.cargo.outline, 3, 3.5);
+  const g = floatAt(c, 10 * DEG);
+  const near = recorder(640, 560);
+  drawScene(near.ctx, { float: g, righting: g.gz, palette, metres: { heel: 'h', lever: 'l' } });
+  assert.ok(near.points.some((p) => p[2] === 'M'));
 });
