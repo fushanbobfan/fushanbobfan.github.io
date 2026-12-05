@@ -38,6 +38,10 @@
         <label for="kg">Height of the centre of gravity G above the keel: <output id="kg-value" for="kg"></output></label>
         <input id="kg" type="range" min="1" max="6" step="0.05" value="3.5">
       </div>
+      <div class="field grow">
+        <label for="tcg">Cargo moved to one side shifts G: <output id="tcg-value" for="tcg"></output></label>
+        <input id="tcg" type="range" min="-1" max="1" step="0.01" value="0">
+      </div>
       <div class="field wide">
         <label for="heel">Heel: <output id="heel-value" for="heel"></output></label>
         <input id="heel" type="range" min="-180" max="180" step="0.5" value="20">
@@ -61,6 +65,7 @@
           <button type="button" data-preset="loll">G above M: it lolls</button>
           <button type="button" data-preset="capsize">Far too top-heavy</button>
           <button type="button" data-preset="catamaran">A catamaran</button>
+          <button type="button" data-preset="inclining">An inclining experiment</button>
         </div>
       </div>
     </section>
@@ -88,6 +93,8 @@
           <dt>Angle of loll</dt><dd id="r-loll"></dd>
           <dt>Angle of vanishing stability</dt><dd id="r-vanishing"></dd>
           <dt>Period of small rolls</dt><dd id="r-period"></dd>
+          <dt>List with G off the centreline</dt><dd id="r-list"></dd>
+          <dt>GM read from that list</dt><dd id="r-gmread"></dd>
         </dl>
       </div>
     </div>
@@ -103,14 +110,27 @@
     <h2>Does it meet the rules?</h2>
     <p>Cargo and passenger ships are checked against the general criteria of the 2008 Intact
       Stability Code: enough area under the GZ curve, a lever of at least 0.20 m at 30° or more,
-      a peak that does not come too early, and a least GM. This cross-section has no openings for
-      water to flood through, so the areas run to the full 40°.</p>
+      a peak that does not come too early, and a least GM. The rules are checked with G on the
+      centreline. This cross-section has no openings for water to flood through, so the areas run
+      to the full 40°.</p>
     <table class="rules">
       <thead><tr><th scope="col">Rule</th><th scope="col">Needs at least</th><th scope="col">This ship</th><th scope="col">Result</th></tr></thead>
       <tbody id="rules-body"></tbody>
     </table>
     <p class="row limit-row"><span id="limit"></span>
       <button type="button" id="to-limit">Put G there</button></p>
+
+    <h2>Cargo to one side, and how a ship's G is measured</h2>
+    <p>Move cargo across the deck and G moves sideways with it. Upright, B is no longer under G, so
+      the ship heels towards the cargo until B has moved out far enough to sit under G again: it
+      takes a list. A stiff ship lists a little, a tender one a lot, and with too much cargo on one
+      side the ship goes over. The GZ curve then shows the lever on the side the ship leans to,
+      shortened on the side G has moved to and lengthened on the other.</p>
+    <p>Shipyards turn this round to find where a new ship's G is, which no drawing gives exactly.
+      In an inclining experiment they move a known weight across the deck, which shifts G by the
+      weight times the distance over the displacement, and measure the small list it causes.
+      Since GZ is about GM sin(heel) for small heels, the list balances where GM tan(list) equals
+      the shift, so GM = shift / tan(list), and KG = KM − GM.</p>
 
     <h2>Why G does not have to be below B</h2>
     <p>Upright, B is below G on almost every ship. What matters is not where B is but how far it

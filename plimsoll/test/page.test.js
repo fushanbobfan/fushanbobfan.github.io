@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { HULLS } from '../src/hulls.js';
-import { makeSection, curveFeatures } from '../src/hydrostatics.js';
+import { makeSection, curveFeatures, listAngle, gmFromList } from '../src/hydrostatics.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const mainSource = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
@@ -262,4 +262,36 @@ test('the rules table follows G and the button sets G to the highest that passes
   // The catamaran passes with G anywhere up to its deck.
   set('hull', 'catamaran', 'change');
   assert.match(text('limit'), /6\.00 m, at the deck itself/);
+});
+
+test('the inclining experiment lists the ship to the side G moved and reads GM back', () => {
+  preset('inclining');
+  assert.equal(byId.tcg.value, '0.1');
+  assert.equal(text('tcg-value'), '0.10 m to the right');
+  const s = makeSection(HULLS.cargo.outline, 3, 3.5, 0.1);
+  const list = listAngle(s);
+  assert.equal(text('r-list'), `${Math.abs(list).toFixed(1)}° to the right`);
+  assert.match(text('r-gmread'), new RegExp(`^${gmFromList(0.1, list).toFixed(2)} m \\(from the hull: 1\\.15 m\\)$`));
+  assert.match(text('story'), /heel the ship to the right/);
+  byId.release.click();
+  runFor(600000);
+  assert.match(text('story'), /came to rest listing .* to the right/);
+  assert.ok(Math.abs(Number(byId.heel.value) - list) <= 0.25, `${byId.heel.value} vs ${list}`);
+  // Other loadings put G back on the centreline.
+  preset('stiff');
+  assert.equal(byId.tcg.value, '0');
+  assert.equal(text('r-list'), 'none: G is on the centreline');
+});
+
+test('with G off the centreline the readouts give the lever on the side the ship leans to', () => {
+  set('hull', 'cargo', 'change');
+  set('kg', 3.5);
+  set('tcg', 0.3);
+  set('heel', 10);
+  const left = Number(text('r-gz').replace(' m', '').replace('−', '-'));
+  set('heel', -10);
+  const right = Number(text('r-gz').replace(' m', '').replace('−', '-'));
+  // G to the right lengthens the lever when heeled left and shortens it when heeled right.
+  assert.ok(Math.abs(left - right - 2 * 0.3 * Math.cos(10 * Math.PI / 180)) < 0.011, `${left} ${right}`);
+  set('tcg', 0);
 });
