@@ -122,10 +122,16 @@ export function curveFeatures(section, curve = gzCurve(section)) {
   const startsNegative = curve[1][1] < 0;
   for (let i = 1; i + 1 < curve.length; i++) {
     const [d0, g0] = curve[i];
-    const [d1, g1] = curve[i + 1];
-    if (g0 < 0 && g1 >= 0 && startsNegative && loll === null && vanishing === null) {
+    let [d1, g1] = curve[i + 1];
+    // Upside down GZ is zero whatever the hull does just before, so the last
+    // step is judged by GZ a hair short of 180 degrees.
+    if (d1 >= 180) {
+      d1 = 180 - 1e-3;
+      g1 = gzAt(section, d1 * DEG);
+    }
+    if (g0 < 0 && g1 > 0 && startsNegative && loll === null && vanishing === null) {
       loll = rootBetween(section, d0 * DEG, d1 * DEG) / DEG;
-    } else if (g0 > 0 && g1 <= 0 && vanishing === null && d1 < 180) {
+    } else if (g0 > 0 && g1 < 0 && vanishing === null) {
       vanishing = rootBetween(section, d0 * DEG, d1 * DEG) / DEG;
     }
   }

@@ -113,3 +113,13 @@ test('the water level found leaves the displaced area below it', () => {
   const f = floatAt(s, 0.4);
   close(f.level, level);
 });
+
+test('a vanishing angle within the last degree before upside down is found', () => {
+  const s = makeSection(HULLS.vee.outline, 4.9, 1.95);
+  const f = curveFeatures(s);
+  assert.ok(f.vanishing > 179 && f.vanishing < 180, String(f.vanishing));
+  assert.ok(gzAt(s, (f.vanishing - 0.1) * DEG) > 0);
+  assert.ok(gzAt(s, (f.vanishing + 0.1) * DEG) < 0);
+  // A hull whose GZ only returns to zero at 180 degrees has no vanishing angle there.
+  assert.equal(curveFeatures(box(3, DEPTH)).vanishing, null);
+});
