@@ -78,7 +78,7 @@ export function drawCradle(ctx, c, view, p, held = -1) {
     ctx.stroke();
     const shine = ctx.createRadialGradient(ball.x - r * 0.35, ball.y - r * 0.4, r * 0.1, ball.x, ball.y, r);
     shine.addColorStop(0, p.shine);
-    shine.addColorStop(1, i === held ? p.accent : p.steel);
+    shine.addColorStop(1, i === held ? p.accent : (p[c.materials?.[i]] || p.steel));
     ctx.fillStyle = shine;
     ctx.beginPath();
     ctx.arc(ball.x, ball.y, r, 0, 2 * Math.PI);

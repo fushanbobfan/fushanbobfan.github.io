@@ -10,6 +10,8 @@
   --base: #8a7660;
   --string: #7d848a;
   --steel: #7c8790;
+  --carbide: #3f4549;
+  --aluminium: #c4cbd0;
   --shine: #f7f9fa;
   --works: #2f8a4b;
   --fails: #c23b2e;
@@ -27,6 +29,8 @@
     --base: #6f604e;
     --string: #8d959c;
     --steel: #6d7880;
+    --carbide: #343a3e;
+    --aluminium: #b9c1c6;
     --shine: #eef2f4;
     --works: #63c27f;
     --fails: #f07466;

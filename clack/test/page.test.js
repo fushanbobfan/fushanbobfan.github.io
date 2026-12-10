@@ -248,3 +248,21 @@ test('the page keeps running with the history chart and shows energy drained by 
   runFor(3000);
   assert.ok(Number.parseFloat(text('r-energy')) < 90, text('r-energy'));
 });
+
+test('the striker presets swap the first ball and flag the equal-ball table', () => {
+  preset('heavy');
+  assert.equal(byId.striker.value, 'carbide');
+  assert.match(text('why-note'), /The table is for equal balls/);
+  runFor(800);
+  assert.match(text('story'), /^1 ball came in/);
+  preset('light');
+  assert.equal(byId.striker.value, 'aluminium');
+  runFor(800);
+  assert.match(text('story'), /bounced back at \d+% of its speed: a lighter ball/);
+  preset('one');
+  assert.equal(byId.striker.value, 'steel');
+  assert.equal(text('why-note'), '');
+  set('striker', 'carbide', 'change');
+  assert.match(text('why-note'), /equal balls/);
+  set('striker', 'steel', 'change');
+});
