@@ -14,12 +14,18 @@ test('samples are taken once per interval and as shares of the starting energy',
   assert.deepEqual([...h.shares[1]], [0.25, 0.5]);
 });
 
-test('only the last span is kept', () => {
+test('only the last span of time is kept, however often samples come', () => {
   const h = makeHistory(1, 0.1, 1);
   resetHistory(h, 1);
   for (let k = 0; k <= 30; k++) record(h, k * 0.1 + 1e-9, [1]);
-  assert.equal(h.times.length, 10);
-  assert.ok(Math.abs(h.times[0] - 2.1) < 1e-6);
+  assert.equal(h.times.length, 11);
+  assert.ok(Math.abs(h.times[0] - 2) < 1e-6);
+  // Thirty frames a second against a 20 ms interval.
+  const slow = makeHistory(1, 0.02, 30);
+  resetHistory(slow, 1);
+  for (let k = 0; k <= 70 * 30; k++) record(slow, k / 30, [1]);
+  const span = slow.times[slow.times.length - 1] - slow.times[0];
+  assert.ok(span <= 30 && span > 29.9, String(span));
 });
 
 test('nothing is recorded before a starting energy is known', () => {

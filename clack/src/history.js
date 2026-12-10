@@ -18,10 +18,12 @@ export function record(h, t, energies) {
   h.times.push(t);
   h.shares.push(Float64Array.from(energies, (e) => e / h.start));
   h.next = (Math.floor(t / h.interval) + 1) * h.interval;
-  const keep = Math.round(h.span / h.interval);
-  if (h.times.length > keep) {
-    h.times.splice(0, h.times.length - keep);
-    h.shares.splice(0, h.shares.length - keep);
+  // Trim by time, since frames slower than the interval give fewer samples.
+  let drop = 0;
+  while (drop < h.times.length && h.times[drop] < t - h.span) drop++;
+  if (drop) {
+    h.times.splice(0, drop);
+    h.shares.splice(0, drop);
   }
   return true;
 }
