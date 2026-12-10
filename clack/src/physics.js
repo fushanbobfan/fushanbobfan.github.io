@@ -110,6 +110,7 @@ export function makeCradle(options = {}) {
     time: 0,
     pushing: false,
     episode: null,
+    firstEpisode: null,
     lastEpisode: null,
     impacts: 0,
     prev: new Float64Array(n),
@@ -262,6 +263,7 @@ function track(c, dt) {
     e.energyAfter = energy(c);
     e.end = e.last;
     c.lastEpisode = e;
+    if (!c.firstEpisode) c.firstEpisode = e;
     c.episode = null;
     c.impacts++;
   }
@@ -312,6 +314,7 @@ export function lift(c, lifts) {
     }
   }
   c.episode = null;
+  c.firstEpisode = null;
   c.lastEpisode = null;
   c.impacts = 0;
   c.time = 0;

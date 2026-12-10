@@ -48,7 +48,6 @@ let view = null;
 let lifts = PRESETS.one.lifts;
 let startEnergy = 0;
 let summary = null;
-let seenImpacts = 0;
 let running = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let held = -1;
 let frameId = 0;
@@ -88,7 +87,6 @@ function applyLifts() {
   lifts = fit.map(({ side, count }) => ({ side, count }));
   startEnergy = energy(cradle);
   summary = null;
-  seenImpacts = 0;
   lastTime = null;
   updateFigures();
   updateWhy();
@@ -134,7 +132,7 @@ function updateFigures() {
 function drawAll() {
   drawCradle(ctx.cradle, cradle, view, palette, held);
   drawSplit(ctx.split, summary, palette);
-  drawForces(ctx.forces, cradle.lastEpisode, cradle.mode, palette);
+  drawForces(ctx.forces, cradle.firstEpisode, cradle.mode, palette);
 }
 
 function frame(now) {
@@ -146,9 +144,10 @@ function frame(now) {
     advance(cradle, dt * Number(controls.speed.value));
   }
   lastTime = now;
-  if (cradle.impacts !== seenImpacts) {
-    seenImpacts = cradle.impacts;
-    summary = summarize(cradle.lastEpisode, cradle.masses);
+  // The first impact after letting go is the clean experiment; later ones meet
+  // balls still jiggling from the last.
+  if (!summary && cradle.firstEpisode) {
+    summary = summarize(cradle.firstEpisode, cradle.masses);
     $('story').textContent = story(summary, cradle.mode);
   }
   updateFigures();

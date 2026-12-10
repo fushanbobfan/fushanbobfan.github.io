@@ -172,8 +172,8 @@ export function drawForces(ctx, episode, mode, p) {
     }
     ctx.stroke();
     ctx.fillStyle = pairColour(k);
-    ctx.textAlign = 'left';
-    ctx.fillText(`${k + 1}–${k + 2}`, box.x + box.w - 44, box.y + 14 + 16 * k);
+    ctx.textAlign = 'right';
+    ctx.fillText(`${k + 1}–${k + 2}`, box.x + box.w - 34 * (pairs - 1 - k), box.y - 8);
   }
   return frame;
 }
