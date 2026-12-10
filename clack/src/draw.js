@@ -115,7 +115,7 @@ function message(ctx, p, text) {
 }
 
 // Contact colours run from the first pair to the last.
-const PAIR_COLOURS = ['#2b7bb9', '#3a9a5b', '#d08a1e', '#c2412d', '#8a4fb5', '#6b7780'];
+const PAIR_COLOURS = ['#2b7bb9', '#3a9a5b', '#d08a1e', '#c2412d', '#8a4fb5', '#6b7780', '#a3842c'];
 export function pairColour(i) {
   return PAIR_COLOURS[i % PAIR_COLOURS.length];
 }
@@ -230,6 +230,61 @@ export function drawSplit(ctx, summary, p) {
     ctx.fillStyle = p.muted;
     ctx.fillText(`ball ${i + 1}`, cx, box.y + box.h + 18);
     ctx.fillText(summary.ratios[i].toFixed(2), cx, box.y + box.h + 34);
+  }
+  return frame;
+}
+
+// Stacked bands, ball 1 at the bottom: each ball's share of the starting
+// energy over time. The top edge is the energy still swinging.
+export function historyFrame(history, width, height) {
+  const { times } = history;
+  const first = times.length ? times[0] : 0;
+  const last = times.length ? times[times.length - 1] : 0;
+  return {
+    box: { x: 48, y: 30, w: width - 64, h: height - 72 },
+    t0: first,
+    t1: Math.max(last, first + 10),
+  };
+}
+
+export function drawHistory(ctx, history, p) {
+  const { width, height } = ctx.canvas;
+  ctx.clearRect(0, 0, width, height);
+  if (history.times.length < 2) {
+    message(ctx, p, 'Let go to see where the energy goes over many swings.');
+    return null;
+  }
+  const frame = historyFrame(history, width, height);
+  const { box, t0, t1 } = frame;
+  axes(ctx, box, p, 'time (s)', 'share of the starting energy in each ball');
+  const xOf = (t) => box.x + (box.w * (t - t0)) / (t1 - t0);
+  const yOf = (v) => box.y + box.h * (1 - Math.min(1, v));
+  ctx.fillStyle = p.muted;
+  ctx.font = FONT;
+  ctx.textAlign = 'right';
+  for (const v of [0, 0.5, 1]) ctx.fillText(`${Math.round(v * 100)}%`, box.x - 6, yOf(v) + 4);
+  ctx.textAlign = 'center';
+  const step = t1 - t0 > 20 ? 5 : 2;
+  for (let t = Math.ceil(t0 / step) * step; t <= t1 + 1e-9; t += step) ctx.fillText(String(t), xOf(t), box.y + box.h + 16);
+  const n = history.n;
+  const below = new Float64Array(history.times.length);
+  for (let i = 0; i < n; i++) {
+    ctx.fillStyle = pairColour(i);
+    ctx.beginPath();
+    history.times.forEach((t, k) => {
+      const x = xOf(t);
+      const y = yOf(below[k] + history.shares[k][i]);
+      if (k === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    for (let k = history.times.length - 1; k >= 0; k--) ctx.lineTo(xOf(history.times[k]), yOf(below[k]));
+    ctx.closePath();
+    ctx.fill();
+    history.times.forEach((_, k) => {
+      below[k] += history.shares[k][i];
+    });
+    ctx.textAlign = 'right';
+    ctx.fillText(`ball ${i + 1}`, box.x + box.w - 52 * (n - 1 - i), box.y - 10);
   }
   return frame;
 }

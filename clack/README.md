@@ -42,6 +42,8 @@ Run the tests with `npm test` (Node 20 or later).
   impact, as a fraction of the incoming speed.
 - **The push**: the force between each pair of neighbours through that impact,
   in microseconds.
+- **Where the energy goes**: each ball's share of the starting energy over
+  the last 30 seconds, stacked, so the top edge is what is still swinging.
 - **Why only k out?** For k balls in, every number of balls that could leave,
   the speed momentum would give them and the energy they would then carry.
 
@@ -85,6 +87,10 @@ Run the tests with `npm test` (Node 20 or later).
   behind. The push is not a series of separate collisions but one compression
   wave crossing the row. With two balls in, the last ball leaves faster than
   they came in (about 1.14 v) and the next one slower.
+- Over many swings, perfectly elastic touching balls keep swapping nearly all
+  the energy between the end balls, while five balls with a bounce of 0.9
+  drain to about a fifth of it within ten seconds, by which time the three
+  middle balls carry about two fifths of what is left.
 - Hang the balls a millimetre apart and each pair meets on its own: the result
   is the clean textbook one, over a few milliseconds instead of a fifth of one.
 
@@ -106,6 +112,9 @@ Run the tests with `npm test` (Node 20 or later).
   mode; energy lost when they are not.
 - The why table for 3 to 7 balls: momentum always balanced, energy only at
   n = k. Impact bursts: one push, separate knocks, light taps left out.
+- Each ball's energy adds up to the total; the history samples once per
+  interval, keeps only its span and averages a recent window; its bands stay
+  inside the chart.
 - Sentences for each case, chart lines inside their plots, every ball on the
   canvas at the widest lift, picking a ball and the angle under the pointer.
 - The page script against a stand-in for the browser: the opening state,
@@ -124,7 +133,8 @@ grows with speed.
 
 - `src/physics.js` the balls, their contacts, the stepping and impact tracking
 - `src/readout.js` units, the why table, impact summaries and sentences
-- `src/draw.js` the cradle, the contact forces and the speed bars
+- `src/history.js` each ball's share of the starting energy over time
+- `src/draw.js` the cradle, the contact forces, the speed bars and the energy history
 - `src/main.js` the page
 
 ## Licence

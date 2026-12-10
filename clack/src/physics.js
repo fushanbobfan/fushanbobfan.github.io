@@ -302,6 +302,16 @@ export function energy(c) {
   return e;
 }
 
+// Each ball's own energy of motion and height; the small amount stored in a
+// squeeze belongs to no ball and is left out.
+export function ballEnergies(c, out = new Float64Array(c.n)) {
+  const L = c.length;
+  for (let i = 0; i < c.n; i++) {
+    out[i] = 0.5 * c.masses[i] * (L * c.omega[i]) ** 2 + c.masses[i] * G * L * (1 - Math.cos(c.theta[i]));
+  }
+  return out;
+}
+
 export function momentum(c) {
   const v = velocities(c);
   let p = 0;

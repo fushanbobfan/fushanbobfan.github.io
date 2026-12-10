@@ -237,3 +237,14 @@ test('a click away from every ball is not a grab', () => {
   canvas.dispatch('pointerdown', { clientX: 2, clientY: 2 });
   assert.ok(!canvas.classList.has('held'));
 });
+
+test('the page keeps running with the history chart and shows energy drained by soft balls', () => {
+  preset('one');
+  runFor(2000);
+  const drawn = byId.history.getContext('2d');
+  assert.ok(drawn);
+  assert.match(text('r-energy'), /%$/);
+  preset('soft');
+  runFor(3000);
+  assert.ok(Number.parseFloat(text('r-energy')) < 90, text('r-energy'));
+});

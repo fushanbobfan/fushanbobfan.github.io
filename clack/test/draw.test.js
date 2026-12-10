@@ -127,3 +127,29 @@ test('each contact has its own colour', () => {
   const colours = new Set([0, 1, 2, 3, 4, 5].map(pairColour));
   assert.equal(colours.size, 6);
 });
+
+test('the energy history bands stay inside the plot and stack to the energy left', async () => {
+  const { drawHistory, historyFrame } = await import('../src/draw.js');
+  const { makeHistory, resetHistory, record } = await import('../src/history.js');
+  const { energy, ballEnergies } = await import('../src/physics.js');
+  const c = makeCradle({ restitution: 0.9 });
+  lift(c, [{ side: 'left', count: 1, angle: 30 * DEG }]);
+  const h = makeHistory(c.n);
+  resetHistory(h, energy(c));
+  for (let k = 0; k < 300; k++) {
+    advance(c, 0.02);
+    record(h, c.time, ballEnergies(c));
+  }
+  assert.ok(h.times.length > 250);
+  const ctx = recorder(1040, 240);
+  const frame = drawHistory(ctx, h, palette);
+  const { box } = frame;
+  for (const q of ctx.points.filter((p) => p.name === 'lineTo' || p.name === 'moveTo')) {
+    assert.ok(q.x >= box.x - 1e-9 && q.x <= box.x + box.w + 1e-9, `x ${q.x}`);
+    assert.ok(q.y >= box.y - 1e-9 && q.y <= box.y + box.h + 1e-9, `y ${q.y}`);
+  }
+  const last = h.shares[h.shares.length - 1].reduce((s, x) => s + x, 0);
+  assert.ok(last < 0.9 && last > 0, String(last));
+  assert.ok(historyFrame(h, 1040, 240).t1 >= 10);
+  assert.equal(drawHistory(recorder(1040, 240), makeHistory(5), palette), null);
+});

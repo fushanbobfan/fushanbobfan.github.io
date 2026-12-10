@@ -1,6 +1,7 @@
-import { makeCradle, lift, advance, energy } from './physics.js';
+import { makeCradle, lift, advance, energy, ballEnergies } from './physics.js';
+import { makeHistory, resetHistory, record } from './history.js';
 import {
-  layout, ballAt, angleUnder, drawCradle, drawForces, drawSplit,
+  layout, ballAt, angleUnder, drawCradle, drawForces, drawSplit, drawHistory,
 } from './draw.js';
 import { summarize, story, whyTable, speed, percent, plural, MODE_NOTE } from './readout.js';
 
@@ -10,11 +11,12 @@ const controls = {
   count: $('count'), mode: $('mode'), bounce: $('bounce'), gap: $('gap'), angle: $('angle'), speed: $('speed'),
 };
 const outputs = { bounce: $('bounce-value'), gap: $('gap-value'), angle: $('angle-value') };
-const canvases = { cradle: $('cradle'), split: $('split'), forces: $('forces') };
+const canvases = { cradle: $('cradle'), split: $('split'), forces: $('forces'), history: $('history') };
 const ctx = {
   cradle: canvases.cradle.getContext('2d'),
   split: canvases.split.getContext('2d'),
   forces: canvases.forces.getContext('2d'),
+  history: canvases.history.getContext('2d'),
 };
 const pauseButton = $('pause');
 
@@ -44,6 +46,7 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () 
 });
 
 let cradle = null;
+let history = null;
 let view = null;
 let lifts = PRESETS.one.lifts;
 let startEnergy = 0;
@@ -69,6 +72,7 @@ function liftAngle() {
 // A fresh cradle with the current settings, lifted as `lifts` says.
 function rebuild() {
   cradle = makeCradle(options());
+  history = makeHistory(cradle.n);
   view = layout(cradle, canvases.cradle.width, canvases.cradle.height);
   applyLifts();
 }
@@ -86,6 +90,8 @@ function applyLifts() {
   lift(cradle, fit);
   lifts = fit.map(({ side, count }) => ({ side, count }));
   startEnergy = energy(cradle);
+  resetHistory(history, startEnergy);
+  record(history, 0, ballEnergies(cradle));
   summary = null;
   lastTime = null;
   updateFigures();
@@ -133,6 +139,7 @@ function drawAll() {
   drawCradle(ctx.cradle, cradle, view, palette, held);
   drawSplit(ctx.split, summary, palette);
   drawForces(ctx.forces, cradle.firstEpisode, cradle.mode, palette);
+  drawHistory(ctx.history, history, palette);
 }
 
 function frame(now) {
@@ -142,6 +149,7 @@ function frame(now) {
     // Skip long gaps such as a hidden tab rather than catch up on them.
     const dt = Math.min(now - lastTime, 50) / 1000;
     advance(cradle, dt * Number(controls.speed.value));
+    record(history, cradle.time, ballEnergies(cradle));
   }
   lastTime = now;
   // The first impact after letting go is the clean experiment; later ones meet

@@ -122,6 +122,8 @@ figcaption { color: var(--muted); font-size: 0.93rem; margin-top: 6px; }
   align-items: start;
 }
 
+.history { margin-top: 24px; }
+
 .why table { border-collapse: collapse; width: 100%; max-width: 760px; font-variant-numeric: tabular-nums; }
 .why th, .why td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--rule); }
 .why td:nth-child(2) { white-space: nowrap; }

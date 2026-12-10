@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   G, ballMass, hertzStiffness, hertzCollision, bounceOf, dampingFor, makeCradle, lift, advance, step,
-  energy, momentum, velocities, REFERENCE_SPEED,
+  energy, momentum, velocities, ballEnergies, REFERENCE_SPEED,
 } from '../src/physics.js';
 
 const DEG = Math.PI / 180;
@@ -185,4 +185,16 @@ test('many short advances add up to exactly the time asked', () => {
   close(c.time, 0.05, 1e-12);
   for (let i = 0; i < 144; i++) advance(c, 1 / 144);
   close(c.time, 1.05, 1e-9);
+});
+
+test("each ball's energy adds up to the total when no pair is squeezed", () => {
+  const c = makeCradle({ drag: 0 });
+  lift(c, [{ side: 'left', count: 2, angle: 30 * DEG }]);
+  const sum = (a) => a.reduce((s, x) => s + x, 0);
+  close(sum(ballEnergies(c)), energy(c), 1e-15);
+  const e = ballEnergies(c);
+  close(e[0], e[1], 1e-15);
+  assert.equal(e[2], 0);
+  advance(c, 1);
+  if (!c.pushing) close(sum(ballEnergies(c)), energy(c), energy(c) * 1e-6);
 });
