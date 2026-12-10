@@ -17,7 +17,7 @@ export const DEFAULTS = {
 // The bounce is calibrated for two balls meeting at this speed.
 export const REFERENCE_SPEED = 0.5;
 // Contact steps keep ω dt below this, with ω the contact's own frequency.
-const CONTACT_STEP = 0.02;
+const CONTACT_STEP = 0.01;
 const FREE_STEP = 5e-4;
 const MIN_STEP = 1e-9;
 // Two balls this close count as touching in the instant-bounce model.
