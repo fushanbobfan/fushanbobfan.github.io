@@ -130,3 +130,11 @@ test('a light striker bounces back and says why; a heavy one shares its speed al
   assert.equal(strikerSentence({ striker: null }), '');
   assert.match(strikerSentence({ striker: { after: -0.2, massRatio: 1 } }), /^ The striker bounced back at 20% of its speed\.$/);
 });
+
+test('equal balls hung apart are never blamed on different masses', () => {
+  const { s } = first({ mode: 'ideal', gap: 0.001 }, [{ side: 'left', count: 1, angle: 5 * DEG }]);
+  assert.ok(s.equalMasses);
+  const text = story(s, 'ideal', 0.001);
+  assert.doesNotMatch(text, /different masses/);
+  assert.doesNotMatch(text, /not perfectly elastic/);
+});

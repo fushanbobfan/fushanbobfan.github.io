@@ -90,6 +90,7 @@ export function summarize(episode, masses) {
   return {
     speed: v0,
     striker,
+    equalMasses: masses.every((m) => Math.abs(m - masses[0]) <= 1e-9 * masses[0]),
     before: before.map((v) => v / v0),
     ratios,
     shares,
@@ -135,14 +136,20 @@ function storyCore(s, mode, gap) {
       return `${came} and exactly ${s.strikers} left at the same speed; every ball between stayed put. `
         + 'Each bounce passes the whole speed on to the next ball, so it arrives at the far end intact.';
     }
-    if (s.kept < 0.999) {
+    if (s.kept < 0.999 && s.equalMasses) {
       return `${came}; ${plural(s.leavers, 'ball')} left and ${percent(s.kept)} of the energy is still moving. `
         + 'Bounces that are not perfectly elastic leave some speed behind at every step.';
     }
     const fastest = Math.max(...s.ratios.map(Math.abs));
-    return `${came}; the fastest ball left at ${percent(fastest)} of that speed and the slower balls kept `
-      + `${percent(strayShare(s))} of the energy. Between balls of different masses no bounce passes the whole `
-      + 'speed on, so it is shared out along the row.';
+    const opening = `${came}; the fastest ball left at ${percent(fastest)} of that speed and the slower balls kept `
+      + `${percent(strayShare(s))} of the energy.`;
+    if (!s.equalMasses) {
+      return `${opening} Between balls of different masses no bounce passes the whole speed on, so it is shared `
+        + 'out along the row.';
+    }
+    return gap > 0
+      ? `${opening} Hung apart, the balls swing a little under gravity between one knock and the next.`
+      : opening;
   }
   const fastest = Math.max(...s.ratios.map(Math.abs));
   const stray = strayShare(s);
