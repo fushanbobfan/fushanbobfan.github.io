@@ -76,8 +76,20 @@ export function summarize(episode, masses) {
   // A ball still moving at half the incoming speed or more is on its way out,
   // whether or not it was one of the balls that came in.
   const leaving = ratios.map((r) => Math.abs(r) > 0.5);
+  // With one ball in, how it moves afterwards, signed along its own way in,
+  // and how heavy it is against the ball it hit.
+  let striker = null;
+  if (struck.filter(Boolean).length === 1) {
+    const i = struck.indexOf(true);
+    const j = before[i] > 0 ? i + 1 : i - 1;
+    striker = {
+      after: after[i] / before[i],
+      massRatio: j >= 0 && j < masses.length ? masses[i] / masses[j] : 1,
+    };
+  }
   return {
     speed: v0,
+    striker,
     before: before.map((v) => v / v0),
     ratios,
     shares,
@@ -97,15 +109,40 @@ function strayShare(s) {
   return stray;
 }
 
+// What the lone striker did after the impact, when that is worth a sentence.
+export function strikerSentence(s) {
+  const st = s.striker;
+  if (!st || Math.abs(st.after) < 0.1) return '';
+  const share = percent(Math.abs(st.after), 0);
+  if (st.after > 0) {
+    return st.massRatio > 1.01
+      ? ` The striker kept going forward at ${share} of its speed: a heavier ball cannot hand all its speed to a lighter one.`
+      : ` The striker kept going forward at ${share} of its speed.`;
+  }
+  return st.massRatio < 0.99
+    ? ` The striker bounced back at ${share} of its speed: a lighter ball cannot set a heavier one moving at its own speed.`
+    : ` The striker bounced back at ${share} of its speed.`;
+}
+
 export function story(s, mode, gap = 0) {
+  return storyCore(s, mode, gap) + strikerSentence(s);
+}
+
+function storyCore(s, mode, gap) {
   const came = `${plural(s.strikers, 'ball')} came in at ${speed(s.speed)}`;
   if (mode === 'ideal') {
     if (s.leavers === s.strikers && strayShare(s) < 1e-4 && Math.abs(s.kept - 1) < 1e-3) {
       return `${came} and exactly ${s.strikers} left at the same speed; every ball between stayed put. `
         + 'Each bounce passes the whole speed on to the next ball, so it arrives at the far end intact.';
     }
-    return `${came}; ${plural(s.leavers, 'ball')} left and ${percent(s.kept)} of the energy is still moving. `
-      + 'Bounces that are not perfectly elastic leave some speed behind at every step.';
+    if (s.kept < 0.999) {
+      return `${came}; ${plural(s.leavers, 'ball')} left and ${percent(s.kept)} of the energy is still moving. `
+        + 'Bounces that are not perfectly elastic leave some speed behind at every step.';
+    }
+    const fastest = Math.max(...s.ratios.map(Math.abs));
+    return `${came}; the fastest ball left at ${percent(fastest)} of that speed and the slower balls kept `
+      + `${percent(strayShare(s))} of the energy. Between balls of different masses no bounce passes the whole `
+      + 'speed on, so it is shared out along the row.';
   }
   const fastest = Math.max(...s.ratios.map(Math.abs));
   const stray = strayShare(s);

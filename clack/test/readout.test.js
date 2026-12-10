@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  speed, percent, micro, plural, whyTable, pushBursts, summarize, story, MODE_NOTE,
+  speed, percent, micro, plural, whyTable, pushBursts, summarize, story, strikerSentence, MODE_NOTE,
 } from '../src/readout.js';
 import { makeCradle, lift, advance } from '../src/physics.js';
 
@@ -112,4 +112,21 @@ test('touching balls get the spring explanation even when little is left behind'
   const { s } = first({ count: 3 }, [{ side: 'left', count: 2, angle: 25 * DEG }]);
   assert.match(story(s, 'hertz', 0), /springs pressed together/);
   assert.doesNotMatch(story(s, 'hertz', 0), /Hung apart/);
+});
+
+test('a light striker bounces back and says why; a heavy one shares its speed along the row', () => {
+  const light = first({ materials: ['aluminium'], mode: 'ideal' }, [{ side: 'left', count: 1, angle: 25 * DEG }]).s;
+  assert.ok(light.striker.massRatio < 0.5);
+  assert.ok(light.striker.after < -0.4);
+  assert.match(story(light, 'ideal'), /bounced back at 4\d% of its speed: a lighter ball/);
+  assert.match(story(light, 'ideal'), /no bounce passes the whole speed on/);
+  assert.doesNotMatch(story(light, 'ideal'), /not perfectly elastic/);
+
+  const heavy = first({ materials: ['carbide'] }, [{ side: 'left', count: 1, angle: 25 * DEG }]).s;
+  assert.ok(heavy.striker.massRatio > 1.9);
+  assert.ok(Math.max(...heavy.ratios) > 1.2, 'the last ball leaves faster than the striker came in');
+  assert.ok(strikerSentence({ striker: { after: 0.33, massRatio: 2 } }).includes('a heavier ball cannot hand all its speed'));
+  assert.equal(strikerSentence({ striker: { after: 0.05, massRatio: 2 } }), '');
+  assert.equal(strikerSentence({ striker: null }), '');
+  assert.match(strikerSentence({ striker: { after: -0.2, massRatio: 1 } }), /^ The striker bounced back at 20% of its speed\.$/);
 });
