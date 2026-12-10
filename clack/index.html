@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>clack · why a Newton's cradle sends out as many balls as you drop</title>
+  <meta name="description" content="Why a Newton's cradle sends out as many balls as you drop: swing steel balls into a row, see why momentum and energy together allow only one outcome, and watch the push run through real steel in a few hundred microseconds.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>clack</h1>
+    <p class="lede">Drop one ball on a row of hanging steel balls and one ball flies off the far end; drop two
+      and two fly off. Why not one ball at twice the speed, or three balls slower? Each of those would carry
+      the same momentum, but only the same number of balls at the same speed also carries the same energy.
+      Drag a ball up and let go, then look at what the impact did to every ball, and at the push itself,
+      which crosses the whole row in a fraction of a millisecond.</p>
+  </header>
+
+  <main>
+    <section class="controls" aria-label="The cradle">
+      <div class="field">
+        <label for="count">Balls</label>
+        <select id="count">
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5" selected>5</option>
+          <option value="6">6</option>
+          <option value="7">7</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="mode">How balls meet</label>
+        <select id="mode">
+          <option value="hertz" selected>real steel balls that squeeze</option>
+          <option value="ideal">instant bounces, one pair at a time</option>
+        </select>
+      </div>
+      <div class="field grow">
+        <label for="bounce">Bounce (restitution): <output id="bounce-value" for="bounce"></output></label>
+        <input id="bounce" type="range" min="0.8" max="1" step="0.01" value="1">
+      </div>
+      <div class="field grow">
+        <label for="gap">Space between hanging balls: <output id="gap-value" for="gap"></output></label>
+        <input id="gap" type="range" min="0" max="2" step="0.1" value="0">
+      </div>
+      <div class="field grow">
+        <label for="angle">Lift: <output id="angle-value" for="angle"></output></label>
+        <input id="angle" type="range" min="5" max="60" step="1" value="30">
+      </div>
+      <div class="field wide">
+        <div class="row">
+          <button type="button" id="release">Let go again</button>
+          <button type="button" id="pause">Pause</button>
+          <label class="inline" for="speed">Speed</label>
+          <select id="speed">
+            <option value="1" selected>real time</option>
+            <option value="0.25">¼ speed</option>
+            <option value="0.05">1/20 speed</option>
+          </select>
+        </div>
+      </div>
+      <div class="field wide">
+        <span class="label" id="presets-label">Try</span>
+        <div class="row" role="group" aria-labelledby="presets-label">
+          <button type="button" data-preset="one">One ball</button>
+          <button type="button" data-preset="two">Two balls</button>
+          <button type="button" data-preset="three">Three balls</button>
+          <button type="button" data-preset="sides">One from each side</button>
+          <button type="button" data-preset="spaced">Balls hung apart</button>
+          <button type="button" data-preset="textbook">The textbook picture</button>
+          <button type="button" data-preset="soft">Balls that lose energy</button>
+        </div>
+      </div>
+    </section>
+
+    <p id="mode-note" class="note"></p>
+
+    <figure class="stage">
+      <canvas id="cradle" width="900" height="380" role="img" aria-label="A Newton's cradle: a row of steel balls hanging from a frame, each on its own string. Drag a ball sideways to lift it and the balls beyond it on that side."></canvas>
+      <figcaption>Drag any ball sideways to lift it, together with every ball beyond it on that side, and
+        let go.</figcaption>
+    </figure>
+
+    <p id="story" aria-live="polite"></p>
+
+    <dl class="figures">
+      <div><dt>Incoming speed</dt><dd id="r-speed">–</dd></div>
+      <div><dt>Energy still swinging</dt><dd id="r-energy">–</dd></div>
+      <div><dt>Impacts</dt><dd id="r-impacts">0</dd></div>
+      <div><dt>Time</dt><dd id="r-time">0.0 s</dd></div>
+    </dl>
+
+    <div class="pair">
+      <figure>
+        <canvas id="split" width="520" height="280" role="img" aria-label="Bar chart of each ball's speed just before and just after the last impact"></canvas>
+        <figcaption>The last impact, ball by ball: speed just before (outline) and just after (filled), as a
+          fraction of the incoming speed v. Right is positive.</figcaption>
+      </figure>
+      <figure>
+        <canvas id="forces" width="520" height="280" role="img" aria-label="Line chart of the force between each pair of neighbouring balls during the last impact"></canvas>
+        <figcaption>The force between each pair of neighbours during the last impact. The push passes from
+          pair to pair like a wave.</figcaption>
+      </figure>
+    </div>
+
+    <section class="why" aria-labelledby="why-title">
+      <h2 id="why-title">Why only <span id="why-k">1</span> out?</h2>
+      <p>Suppose <span id="why-k2">1</span> came in at speed v and some other number of balls left together.
+        Momentum fixes how fast they would have to go; the last column shows what that does to the energy.</p>
+      <table>
+        <thead>
+          <tr><th scope="col">Balls out</th><th scope="col">Speed each</th><th scope="col">Energy out ÷ energy in</th><th scope="col">So it</th></tr>
+        </thead>
+        <tbody id="why-rows"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer>
+    <p>Steel balls 25 mm across on 20 cm strings. <a href="https://github.com/fushanbobfan/fushanbobfan.github.io/tree/main/clack">Source and notes on the model</a>.</p>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
