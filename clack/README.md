@@ -101,8 +101,8 @@ Run the tests with `npm test` (Node 20 or later).
   middle balls carry about two fifths of what is left.
 - The rule needs equal balls. An aluminium striker bounces back at about half
   its speed and the last steel ball leaves at about half; a carbide striker
-  nearly stops after pushing several times, while the whole row moves off and
-  the last ball leaves at about 1.36 v.
+  comes almost to rest while every steel ball moves off, the last at about
+  1.36 v.
 - Hang the balls a millimetre apart and each pair meets on its own: the result
   is the clean textbook one, over a few milliseconds instead of a fifth of one.
 
