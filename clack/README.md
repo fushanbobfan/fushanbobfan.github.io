@@ -1,8 +1,8 @@
 # clack
 
 Why a Newton's cradle sends out as many balls as you drop. One ball in at
-speed v could, as far as momentum goes, send out two balls at v/2 or one at
-2v: each carries the same momentum. Energy rules them out. Momentum fixes the
+speed v could, as far as momentum goes, send out two balls at v/2 or three
+at v/3: each carries the same momentum. Energy rules them out. Momentum fixes the
 speed of n balls leaving together at k v / n, and they then carry k / n of
 the energy that came in, so only n = k keeps both. Real steel balls do nearly
 that, and the page shows how nearly: the push runs through the row in about
