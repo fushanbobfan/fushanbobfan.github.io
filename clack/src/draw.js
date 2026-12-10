@@ -1,3 +1,5 @@
+import { pushBursts } from './readout.js';
+
 // Canvas drawing: the cradle, the forces through each contact during the last
 // impact, and each ball's speed before and after it.
 
@@ -98,7 +100,7 @@ function axes(ctx, box, p, xLabel, yLabel) {
   ctx.fillStyle = p.muted;
   ctx.font = FONT;
   ctx.textAlign = 'right';
-  ctx.fillText(xLabel, box.x + box.w, box.y + box.h + 30);
+  ctx.fillText(xLabel, box.x + box.w, box.y + box.h + 36);
   ctx.textAlign = 'left';
   ctx.fillText(yLabel, box.x, box.y - 8);
 }
@@ -113,22 +115,17 @@ function message(ctx, p, text) {
 }
 
 // Contact colours run from the first pair to the last.
-export function pairColour(i, pairs) {
-  const hue = 200 - (170 * i) / Math.max(1, pairs - 1);
-  return `hsl(${hue.toFixed(0)}, 65%, 48%)`;
+const PAIR_COLOURS = ['#2b7bb9', '#3a9a5b', '#d08a1e', '#c2412d', '#8a4fb5', '#6b7780'];
+export function pairColour(i) {
+  return PAIR_COLOURS[i % PAIR_COLOURS.length];
 }
 
 export function forceFrame(samples, width, height) {
-  let tMax = 0;
+  const tMax = pushBursts(samples).end;
   let fMax = 0;
-  for (const s of samples) {
-    for (const f of s.f) {
-      if (f > 0) tMax = Math.max(tMax, s.t);
-      fMax = Math.max(fMax, f);
-    }
-  }
+  for (const s of samples) for (const f of s.f) fMax = Math.max(fMax, f);
   return {
-    box: { x: 56, y: 28, w: width - 76, h: height - 72 },
+    box: { x: 56, y: 28, w: width - 76, h: height - 84 },
     tMax: Math.max(tMax * 1.08, 1e-6),
     fMax: Math.max(fMax * 1.1, 1e-6),
   };
@@ -161,7 +158,7 @@ export function drawForces(ctx, episode, mode, p) {
   }
   const pairs = episode.samples.length ? episode.samples[0].f.length : 0;
   for (let k = 0; k < pairs; k++) {
-    ctx.strokeStyle = pairColour(k, pairs);
+    ctx.strokeStyle = pairColour(k);
     ctx.lineWidth = 2;
     ctx.beginPath();
     let started = false;
@@ -174,7 +171,7 @@ export function drawForces(ctx, episode, mode, p) {
       started = true;
     }
     ctx.stroke();
-    ctx.fillStyle = pairColour(k, pairs);
+    ctx.fillStyle = pairColour(k);
     ctx.textAlign = 'left';
     ctx.fillText(`${k + 1}–${k + 2}`, box.x + box.w - 44, box.y + 14 + 16 * k);
   }

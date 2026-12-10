@@ -31,6 +31,35 @@ export function whyTable(n, k) {
   return rows;
 }
 
+// When the pushes of an impact are over. The pushes come in bursts split by
+// quiet spells; a burst counts if it carries a tenth of the impulse or more,
+// so the separate collisions of balls hung apart stay in and the light taps
+// of jiggling balls afterwards are left out.
+export function pushBursts(samples, quiet = 5e-4, share = 0.1) {
+  const sum = (s) => s.f.reduce((a, b) => a + b, 0);
+  let peak = 0;
+  for (const s of samples) peak = Math.max(peak, sum(s));
+  if (peak <= 0) return { end: 0, count: 0 };
+  const bursts = [];
+  let current = null;
+  let lastOn = -Infinity;
+  for (let i = 1; i < samples.length; i++) {
+    const on = sum(samples[i]) > 0.01 * peak;
+    if (on && (!current || samples[i].t - lastOn > quiet)) {
+      current = { impulse: 0, end: samples[i].t };
+      bursts.push(current);
+    }
+    if (on) lastOn = samples[i].t;
+    if (current) {
+      current.impulse += 0.5 * (sum(samples[i]) + sum(samples[i - 1])) * (samples[i].t - samples[i - 1].t);
+      if (on) current.end = samples[i].t;
+    }
+  }
+  const total = bursts.reduce((a, x) => a + x.impulse, 0);
+  const kept = bursts.filter((x) => x.impulse >= share * total);
+  return { end: kept.length ? kept[kept.length - 1].end : 0, count: kept.length };
+}
+
 // What one impact did, as fractions of the fastest incoming ball.
 export function summarize(episode, masses) {
   const before = [...episode.before];
@@ -39,6 +68,9 @@ export function summarize(episode, masses) {
   const ke = (v, i) => 0.5 * masses[i] * v * v;
   const total = before.reduce((s, v, i) => s + ke(v, i), 0);
   const shares = after.map((v, i) => ke(v, i) / total);
+  // Gravity trades height for speed during a long impact, so what was lost is
+  // read from the whole energy, not the speeds.
+  const kept = episode.energyAfter / episode.energyBefore;
   const ratios = after.map((v) => v / v0);
   const struck = before.map((v) => Math.abs(v) > 0.5 * v0);
   const leaving = ratios.map((r, i) => Math.abs(r) > 0.5 && !struck[i]);
@@ -47,10 +79,10 @@ export function summarize(episode, masses) {
     before: before.map((v) => v / v0),
     ratios,
     shares,
-    kept: shares.reduce((s, x) => s + x, 0),
+    kept,
     strikers: struck.filter(Boolean).length,
     leavers: leaving.filter(Boolean).length,
-    duration: episode.end - episode.start,
+    ...(({ end, count }) => ({ duration: end, knocks: count }))(pushBursts(episode.samples)),
   };
 }
 
@@ -75,11 +107,16 @@ export function story(s, mode) {
   }
   const fastest = Math.max(...s.ratios.map(Math.abs));
   const stray = strayShare(s);
-  return `${came}. The impact took ${micro(s.duration)}; the fastest ball left at `
-    + `${percent(fastest)} of that speed, and the balls that were meant to stay still kept `
+  const timing = s.knocks > 1
+    ? `The balls met in ${s.knocks} separate knocks over ${micro(s.duration)}`
+    : `The push crossed the row in ${micro(s.duration)}`;
+  return `${came}. ${timing}; the fastest ball left at `
+    + `${percent(fastest)} of that speed, and the slow balls left behind kept `
     + `${percent(stray)} of the energy. `
-    + (s.kept < 0.999 ? `${percent(1 - s.kept)} was lost to the squeeze. ` : '')
-    + 'Real balls are springs, so the push spreads a little as it travels.';
+    + (s.kept < 0.995 ? `${percent(1 - s.kept)} was lost to the squeeze. ` : '')
+    + (stray < 0.002
+      ? 'Hung apart, the balls meet one pair at a time, and each meeting is a clean swap of speeds.'
+      : 'Touching balls are springs pressed together, so the push spreads a little as it travels.');
 }
 
 export const MODE_NOTE = {

@@ -26,8 +26,9 @@ const TOUCH = 1e-9;
 const QUIET = 1e-3;
 const MAX_SAMPLES = 6000;
 // A pair pressing harder than this, or bouncing faster than BOUNCE_MIN, is in
-// an impact. Pairs about to meet within LOOKAHEAD keep the impact open.
-const PUSH_MIN = 0.01;
+// an impact. Pairs closing at a tenth of the incoming speed or more that will
+// meet within LOOKAHEAD keep the impact open.
+const PUSH_MIN = 1;
 const BOUNCE_MIN = 1e-6;
 const LOOKAHEAD = 0.05;
 const LONGEST = 0.3;
@@ -229,17 +230,26 @@ export function step(c) {
   return dt;
 }
 
-function aboutToMeet(c) {
+function aboutToMeet(c, incoming) {
   for (let i = 0; i < c.n - 1; i++) {
     const p = pairGeometry(c, c.theta, c.omega, i);
-    if (p.closing > 0 && -p.overlap < p.closing * LOOKAHEAD) return true;
+    if (p.closing > 0.1 * incoming && -p.overlap < p.closing * LOOKAHEAD) return true;
   }
   return false;
 }
 
 function track(c, dt) {
   if (c.pushing && !c.episode) {
-    c.episode = { start: c.mode === 'hertz' ? c.time - dt : c.time, last: c.time, before: Float64Array.from(c.prev), samples: [], after: null };
+    const before = Float64Array.from(c.prev);
+    c.episode = {
+      start: c.mode === 'hertz' ? c.time - dt : c.time,
+      last: c.time,
+      before,
+      incoming: Math.max(...before.map(Math.abs)),
+      energyBefore: energy(c),
+      samples: [],
+      after: null,
+    };
   }
   const e = c.episode;
   if (!e) return;
@@ -247,8 +257,9 @@ function track(c, dt) {
   if (c.mode === 'hertz' && e.samples.length < MAX_SAMPLES) {
     e.samples.push({ t: c.time - e.start, f: Float64Array.from(c.forces) });
   }
-  if ((c.time - e.last > QUIET && !aboutToMeet(c)) || c.time - e.start > LONGEST) {
+  if ((c.time - e.last > QUIET && !aboutToMeet(c, e.incoming)) || c.time - e.start > LONGEST) {
     e.after = velocities(c);
+    e.energyAfter = energy(c);
     e.end = e.last;
     c.lastEpisode = e;
     c.episode = null;
