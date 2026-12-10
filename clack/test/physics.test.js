@@ -177,3 +177,12 @@ test('a few seconds of a touching steel chain take a modest number of steps', ()
   assert.ok(steps < 150000, `${steps} steps`);
   assert.ok(c.impacts >= 6);
 });
+
+test('many short advances add up to exactly the time asked', () => {
+  const c = makeCradle();
+  lift(c, [{ side: 'left', count: 1, angle: 30 * DEG }]);
+  for (let i = 0; i < 60; i++) advance(c, 0.05 / 60);
+  close(c.time, 0.05, 1e-12);
+  for (let i = 0; i < 144; i++) advance(c, 1 / 144);
+  close(c.time, 1.05, 1e-9);
+});

@@ -73,7 +73,9 @@ export function summarize(episode, masses) {
   const kept = episode.energyAfter / episode.energyBefore;
   const ratios = after.map((v) => v / v0);
   const struck = before.map((v) => Math.abs(v) > 0.5 * v0);
-  const leaving = ratios.map((r, i) => Math.abs(r) > 0.5 && !struck[i]);
+  // A ball still moving at half the incoming speed or more is on its way out,
+  // whether or not it was one of the balls that came in.
+  const leaving = ratios.map((r) => Math.abs(r) > 0.5);
   return {
     speed: v0,
     before: before.map((v) => v / v0),
@@ -95,7 +97,7 @@ function strayShare(s) {
   return stray;
 }
 
-export function story(s, mode) {
+export function story(s, mode, gap = 0) {
   const came = `${plural(s.strikers, 'ball')} came in at ${speed(s.speed)}`;
   if (mode === 'ideal') {
     if (s.leavers === s.strikers && strayShare(s) < 1e-4 && Math.abs(s.kept - 1) < 1e-3) {
@@ -114,8 +116,8 @@ export function story(s, mode) {
     + `${percent(fastest)} of that speed, and the slow balls left behind kept `
     + `${percent(stray)} of the energy. `
     + (s.kept < 0.995 ? `${percent(1 - s.kept)} was lost to the squeeze. ` : '')
-    + (stray < 0.002
-      ? 'Hung apart, the balls meet one pair at a time, and each meeting is a clean swap of speeds.'
+    + (gap > 0
+      ? 'Hung apart, the balls meet one pair at a time, as in the textbook picture.'
       : 'Touching balls are springs pressed together, so the push spreads a little as it travels.');
 }
 

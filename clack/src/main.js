@@ -148,7 +148,7 @@ function frame(now) {
   // balls still jiggling from the last.
   if (!summary && cradle.firstEpisode) {
     summary = summarize(cradle.firstEpisode, cradle.masses);
-    $('story').textContent = story(summary, cradle.mode);
+    $('story').textContent = story(summary, cradle.mode, cradle.gap);
   }
   updateFigures();
   drawAll();
@@ -248,8 +248,8 @@ function letGo() {
   if (held < 0) return;
   held = -1;
   canvases.cradle.classList?.remove('held');
-  $('story').textContent = liftSentence();
   setRunning(true);
+  $('story').textContent = liftSentence();
   drawAll();
 }
 canvases.cradle.addEventListener('pointerup', letGo);

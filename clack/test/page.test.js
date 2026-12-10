@@ -211,7 +211,7 @@ test('dragging the second ball to the left lifts two balls and letting go swings
   canvas.dispatch('pointerup', {});
   assert.ok(!canvas.classList.has('held'));
   assert.equal(text('pause'), 'Pause');
-  assert.match(text('story'), /^2 balls on the left lifted to 20°/);
+  assert.match(text('story'), /^2 balls on the left lifted to 20°\. Watch what comes out/);
   runFor(800);
   assert.match(text('story'), /^2 balls came in/);
 });

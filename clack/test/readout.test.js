@@ -84,8 +84,8 @@ test('the summary of touching steel balls: one push, a little left behind', () =
 test('balls hung apart meet in separate knocks', () => {
   const { c, s } = first({ gap: 0.001 }, [{ side: 'left', count: 1, angle: 25 * DEG }]);
   assert.equal(s.knocks, c.n - 1);
-  assert.match(story(s, 'hertz'), /met in 4 separate knocks over [\d.]+ ms/);
-  assert.match(story(s, 'hertz'), /one pair at a time/);
+  assert.match(story(s, 'hertz', 0.001), /met in 4 separate knocks over [\d.]+ ms/);
+  assert.match(story(s, 'hertz', 0.001), /one pair at a time/);
 });
 
 test('steel balls that lose energy say how much went into the squeeze', () => {
@@ -96,4 +96,20 @@ test('steel balls that lose energy say how much went into the squeeze', () => {
 
 test('every mode has a note', () => {
   assert.deepEqual(Object.keys(MODE_NOTE).sort(), ['hertz', 'ideal']);
+});
+
+test('balls that came in and also leave count as leaving', () => {
+  const three = first({ mode: 'ideal' }, [{ side: 'left', count: 3, angle: 25 * DEG }]).s;
+  assert.equal(three.strikers, 3);
+  assert.equal(three.leavers, 3);
+  assert.match(story(three, 'ideal'), /exactly 3 left/);
+  const sides = first({ mode: 'ideal' }, [{ side: 'left', count: 1, angle: 25 * DEG }, { side: 'right', count: 1, angle: 25 * DEG }]).s;
+  assert.equal(sides.leavers, 2);
+  assert.match(story(sides, 'ideal'), /exactly 2 left/);
+});
+
+test('touching balls get the spring explanation even when little is left behind', () => {
+  const { s } = first({ count: 3 }, [{ side: 'left', count: 2, angle: 25 * DEG }]);
+  assert.match(story(s, 'hertz', 0), /springs pressed together/);
+  assert.doesNotMatch(story(s, 'hertz', 0), /Hung apart/);
 });
