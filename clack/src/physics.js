@@ -114,6 +114,7 @@ export function makeCradle(options = {}) {
     lastEpisode: null,
     impacts: 0,
     prev: new Float64Array(n),
+    prevEnergy: 0,
   };
   accelerations(c, c.theta, c.omega, c.acc);
   return c;
@@ -214,7 +215,11 @@ export function resolveBounces(c) {
 export function step(c) {
   const dt = stepSize(c);
   const { theta, omega, acc, n } = c;
-  if (!c.episode) velocities(c, c.prev);
+  // Kept from before the step, since an instant bounce happens inside it.
+  if (!c.episode) {
+    velocities(c, c.prev);
+    c.prevEnergy = energy(c);
+  }
   const half = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     half[i] = omega[i] + 0.5 * dt * acc[i];
@@ -247,7 +252,7 @@ function track(c, dt) {
       last: c.time,
       before,
       incoming: Math.max(...before.map(Math.abs)),
-      energyBefore: energy(c),
+      energyBefore: c.prevEnergy,
       samples: [],
       after: null,
     };
