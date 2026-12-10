@@ -198,3 +198,37 @@ test("each ball's energy adds up to the total when no pair is squeezed", () => {
   advance(c, 1);
   if (!c.pushing) close(sum(ballEnergies(c)), energy(c), energy(c) * 1e-6);
 });
+
+test('the Hertz constant for two different materials', async () => {
+  const { pairStiffness, MATERIALS } = await import('../src/physics.js');
+  close(pairStiffness(0.0125, MATERIALS.steel, MATERIALS.steel), hertzStiffness(0.0125), 1e-3);
+  const { steel, carbide } = MATERIALS;
+  const eStar = 1 / ((1 - 0.29 ** 2) / 200e9 + (1 - 0.22 ** 2) / 600e9);
+  close(pairStiffness(0.0125, steel, carbide), (4 / 3) * eStar * Math.sqrt(0.00625), 1);
+  assert.ok(pairStiffness(0.0125, steel, carbide) > hertzStiffness(0.0125));
+  assert.ok(pairStiffness(0.0125, steel, MATERIALS.aluminium) < hertzStiffness(0.0125));
+});
+
+test('a ball of another material weighs what its density says and meets its neighbour as that pair', async () => {
+  const { MATERIALS } = await import('../src/physics.js');
+  const c = makeCradle({ materials: ['carbide'], restitution: 0.9 });
+  close(c.masses[0], ballMass(0.0125, 15600), 1e-12);
+  close(c.masses[1], ballMass(0.0125), 1e-12);
+  assert.equal(c.materials[0], 'carbide');
+  assert.notEqual(c.stiffness[0], c.stiffness[1]);
+  const m = (c.masses[0] * c.masses[1]) / (c.masses[0] + c.masses[1]);
+  close(bounceOf(c.stiffness[0], m, REFERENCE_SPEED, c.alpha[0]), 0.9, 1e-6);
+  close(bounceOf(c.stiffness[1], ballMass(0.0125) / 2, REFERENCE_SPEED, c.alpha[1]), 0.9, 1e-6);
+  assert.ok(MATERIALS.aluminium.density < MATERIALS.steel.density);
+});
+
+test('a heavy or light striker hitting a steel ball shares speed by the rule for two masses', () => {
+  for (const material of ['carbide', 'aluminium']) {
+    const c = makeCradle({ count: 2, materials: [material], drag: 0 });
+    lift(c, [{ side: 'left', count: 1, angle: 20 * DEG }]);
+    const [a, b] = ratios(firstImpact(c));
+    const [m1, m2] = c.masses;
+    close(a, (m1 - m2) / (m1 + m2), 2e-3, material);
+    close(b, (2 * m1) / (m1 + m2), 2e-3, material);
+  }
+});

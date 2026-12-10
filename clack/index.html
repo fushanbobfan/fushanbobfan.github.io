@@ -37,6 +37,14 @@
           <option value="ideal">instant bounces, one pair at a time</option>
         </select>
       </div>
+      <div class="field">
+        <label for="striker">First ball, on the left</label>
+        <select id="striker">
+          <option value="steel" selected>steel</option>
+          <option value="carbide">tungsten carbide, twice as heavy</option>
+          <option value="aluminium">aluminium, a third as heavy</option>
+        </select>
+      </div>
       <div class="field grow">
         <label for="bounce">Bounce (restitution): <output id="bounce-value" for="bounce"></output></label>
         <input id="bounce" type="range" min="0.8" max="1" step="0.01" value="1">
@@ -71,6 +79,8 @@
           <button type="button" data-preset="spaced">Balls hung apart</button>
           <button type="button" data-preset="textbook">The textbook picture</button>
           <button type="button" data-preset="soft">Balls that lose energy</button>
+          <button type="button" data-preset="heavy">A heavy striker</button>
+          <button type="button" data-preset="light">A light striker</button>
         </div>
       </div>
     </section>
@@ -122,6 +132,7 @@
         </thead>
         <tbody id="why-rows"></tbody>
       </table>
+      <p id="why-note" class="note"></p>
     </section>
   </main>
 

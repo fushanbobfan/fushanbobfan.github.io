@@ -8,7 +8,7 @@ import { summarize, story, whyTable, speed, percent, plural, MODE_NOTE } from '.
 const DEG = Math.PI / 180;
 const $ = (id) => document.getElementById(id);
 const controls = {
-  count: $('count'), mode: $('mode'), bounce: $('bounce'), gap: $('gap'), angle: $('angle'), speed: $('speed'),
+  count: $('count'), mode: $('mode'), striker: $('striker'), bounce: $('bounce'), gap: $('gap'), angle: $('angle'), speed: $('speed'),
 };
 const outputs = { bounce: $('bounce-value'), gap: $('gap-value'), angle: $('angle-value') };
 const canvases = { cradle: $('cradle'), split: $('split'), forces: $('forces'), history: $('history') };
@@ -22,6 +22,8 @@ const pauseButton = $('pause');
 
 export const PRESETS = {
   one: { lifts: [{ side: 'left', count: 1 }], mode: 'hertz', gap: 0, bounce: 1 },
+  heavy: { lifts: [{ side: 'left', count: 1 }], mode: 'hertz', gap: 0, bounce: 1, striker: 'carbide' },
+  light: { lifts: [{ side: 'left', count: 1 }], mode: 'hertz', gap: 0, bounce: 1, striker: 'aluminium' },
   two: { lifts: [{ side: 'left', count: 2 }], mode: 'hertz', gap: 0, bounce: 1 },
   three: { lifts: [{ side: 'left', count: 3 }], mode: 'hertz', gap: 0, bounce: 1 },
   sides: { lifts: [{ side: 'left', count: 1 }, { side: 'right', count: 1 }], mode: 'hertz', gap: 0, bounce: 1 },
@@ -36,7 +38,7 @@ function colours() {
   return {
     paper: v('--paper'), panel: v('--panel'), ink: v('--ink'), muted: v('--muted'), rule: v('--rule'),
     accent: v('--accent'), frame: v('--frame'), base: v('--base'), string: v('--string'), steel: v('--steel'),
-    shine: v('--shine'),
+    shine: v('--shine'), carbide: v('--carbide'), aluminium: v('--aluminium'),
   };
 }
 let palette = colours();
@@ -62,6 +64,7 @@ function options() {
     mode: controls.mode.value,
     restitution: Number(controls.bounce.value),
     gap: Number(controls.gap.value) / 1000,
+    materials: [controls.striker.value],
   };
 }
 
@@ -117,6 +120,8 @@ function updateWhy() {
   const rows = whyTable(cradle.n, k);
   $('why-rows').innerHTML = rows.map((r) => `<tr class="${r.works ? 'works' : 'fails'}"><td>${r.out}</td>`
     + `<td>${r.speed.toFixed(2)} v</td><td>${r.energy.toFixed(2)}</td><td>${r.verdict}</td></tr>`).join('');
+  $('why-note').textContent = controls.striker.value === 'steel' ? ''
+    : 'The table is for equal balls. A heavier or lighter first ball cannot hand its speed on whole, so the rule breaks.';
 }
 
 function updateOutputs() {
@@ -178,8 +183,8 @@ function setRunning(on) {
   }
 }
 
-for (const key of ['count', 'mode', 'bounce', 'gap']) {
-  controls[key].addEventListener(key === 'count' || key === 'mode' ? 'change' : 'input', () => {
+for (const key of ['count', 'mode', 'striker', 'bounce', 'gap']) {
+  controls[key].addEventListener(['count', 'mode', 'striker'].includes(key) ? 'change' : 'input', () => {
     updateOutputs();
     rebuild();
     schedule();
@@ -205,6 +210,7 @@ for (const button of document.querySelectorAll('[data-preset]')) {
     controls.mode.value = p.mode;
     controls.gap.value = String(p.gap);
     controls.bounce.value = String(p.bounce);
+    controls.striker.value = p.striker || 'steel';
     lifts = p.lifts;
     updateOutputs();
     rebuild();

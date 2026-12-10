@@ -5,6 +5,12 @@
 
 export const G = 9.81;
 export const STEEL = { density: 7850, young: 200e9, poisson: 0.29 };
+// Balls of other materials, the same size as the steel ones.
+export const MATERIALS = {
+  steel: STEEL,
+  carbide: { density: 15600, young: 600e9, poisson: 0.22 },
+  aluminium: { density: 2700, young: 70e9, poisson: 0.33 },
+};
 export const DEFAULTS = {
   count: 5,
   radius: 0.0125,
@@ -40,6 +46,13 @@ export function ballMass(radius, density = STEEL.density) {
 // F = K δ^{3/2} for two identical spheres pressed together by δ.
 export function hertzStiffness(radius, young = STEEL.young, poisson = STEEL.poisson) {
   const eStar = young / (2 * (1 - poisson * poisson));
+  return (4 / 3) * eStar * Math.sqrt(radius / 2);
+}
+
+// F = K δ^{3/2} for two spheres of radius R of materials a and b:
+// K = (4/3) E* sqrt(R/2), with 1/E* = (1 - νa²)/Ea + (1 - νb²)/Eb.
+export function pairStiffness(radius, a, b) {
+  const eStar = 1 / ((1 - a.poisson ** 2) / a.young + (1 - b.poisson ** 2) / b.young);
   return (4 / 3) * eStar * Math.sqrt(radius / 2);
 }
 
@@ -86,11 +99,20 @@ export function dampingFor(stiffness, reducedMass, restitution) {
 export function makeCradle(options = {}) {
   const o = { ...DEFAULTS, ...options };
   const n = o.count;
-  const masses = Float64Array.from({ length: n }, (_, i) => (o.masses ? o.masses[i] : ballMass(o.radius)));
+  const materials = Array.from({ length: n }, (_, i) => (o.materials && o.materials[i]) || 'steel');
+  const masses = Float64Array.from({ length: n }, (_, i) => (
+    o.masses ? o.masses[i] : ballMass(o.radius, MATERIALS[materials[i]].density)));
   const spacing = 2 * o.radius + o.gap;
   const pivots = Float64Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * spacing);
-  const stiffness = hertzStiffness(o.radius);
-  const reduced = (masses[0] * masses[1]) / (masses[0] + masses[1]);
+  // Each pair of neighbours has its own stiffness and, when the bounce is
+  // below 1, its own damping calibrated for that pair's masses.
+  const stiffness = Float64Array.from({ length: n - 1 }, (_, i) => (
+    pairStiffness(o.radius, MATERIALS[materials[i]], MATERIALS[materials[i + 1]])));
+  const alpha = Float64Array.from({ length: n - 1 }, (_, i) => {
+    if (o.mode !== 'hertz') return 0;
+    const reduced = (masses[i] * masses[i + 1]) / (masses[i] + masses[i + 1]);
+    return dampingFor(stiffness[i], reduced, o.restitution);
+  });
   const c = {
     n,
     radius: o.radius,
@@ -99,10 +121,11 @@ export function makeCradle(options = {}) {
     mode: o.mode,
     restitution: o.restitution,
     drag: o.drag,
+    materials,
     masses,
     pivots,
     stiffness,
-    alpha: o.mode === 'hertz' ? dampingFor(stiffness, reduced, o.restitution) : 0,
+    alpha,
     theta: new Float64Array(n),
     omega: new Float64Array(n),
     acc: new Float64Array(n),
@@ -160,7 +183,7 @@ function accelerations(c, theta, omega, out) {
     const p = pairGeometry(c, theta, omega, i);
     let f = 0;
     if (p.overlap > 0) {
-      f = Math.max(0, c.stiffness * p.overlap ** 1.5 * (1 + c.alpha * p.closing));
+      f = Math.max(0, c.stiffness[i] * p.overlap ** 1.5 * (1 + c.alpha[i] * p.closing));
       if (f > PUSH_MIN) pushing = true;
       out[i] -= (f * p.ai) / (masses[i] * L);
       out[i + 1] += (f * p.aj) / (masses[i + 1] * L);
@@ -180,7 +203,7 @@ function stepSize(c) {
       for (let k = 0; k < 3; k++) {
         const squeeze = p.overlap + Math.max(p.closing, 0) * dt;
         if (squeeze <= 0) break;
-        const omega = Math.sqrt((1.5 * c.stiffness * Math.sqrt(squeeze)) / m);
+        const omega = Math.sqrt((1.5 * c.stiffness[i] * Math.sqrt(squeeze)) / m);
         dt = Math.min(dt, CONTACT_STEP / omega);
       }
     } else if (p.closing > 0 && -p.overlap > TOUCH) {
@@ -296,7 +319,7 @@ export function energy(c) {
   if (c.mode === 'hertz') {
     for (let i = 0; i < c.n - 1; i++) {
       const { overlap } = pairGeometry(c, c.theta, c.omega, i);
-      if (overlap > 0) e += 0.4 * c.stiffness * overlap ** 2.5;
+      if (overlap > 0) e += 0.4 * c.stiffness[i] * overlap ** 2.5;
     }
   }
   return e;

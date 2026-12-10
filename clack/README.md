@@ -28,11 +28,13 @@ Run the tests with `npm test` (Node 20 or later).
 ## What is on the page
 
 - **Controls** for the number of balls (3 to 7), how they meet (real steel
-  balls that squeeze, or instant bounces one pair at a time), the bounce
+  balls that squeeze, or instant bounces one pair at a time), what the
+  left-hand ball is made of (steel, tungsten carbide or aluminium), the bounce
   (coefficient of restitution, 0.8 to 1), the space between the hanging balls
   (touching up to 2 mm) and the lift (5° to 60°), with real time, ¼ and 1/20
-  speed. Seven set-ups to try: one, two or three balls, one from each side,
-  balls hung apart, the textbook picture and balls that lose energy.
+  speed. Nine set-ups to try: one, two or three balls, one from each side,
+  balls hung apart, the textbook picture, balls that lose energy, and a heavy
+  or a light striker.
 - **The cradle**, side on. Drag any ball sideways to lift it together with
   every ball beyond it on that side, and let go.
 - **What happened**: a sentence on the first impact after letting go, the
@@ -61,6 +63,12 @@ Run the tests with `npm test` (Node 20 or later).
   damping, F = K δ^{3/2} (1 + α δ'), with α found by bisection so that two
   free balls meeting at 0.5 m/s separate at the restitution set; faster
   meetings lose a little more, as with real balls.
+- **Other materials**: the left-hand ball can be tungsten carbide
+  (15 600 kg/m³, E = 600 GPa, ν = 0.22, about twice the mass of steel) or
+  aluminium (2700 kg/m³, E = 70 GPa, ν = 0.33, about a third of it), the same
+  size. Each pair of neighbours gets its own Hertz constant, with
+  1/E* = (1 − ν₁²)/E₁ + (1 − ν₂²)/E₂, and its own damping, calibrated for that
+  pair's masses.
 - **Instant bounces**: no contact force. Whenever touching neighbours are
   closing, an impulse along the line between their centres, sized for the
   restitution set, is applied to the pair; pairs are swept until none is
@@ -91,6 +99,10 @@ Run the tests with `npm test` (Node 20 or later).
   the energy between the end balls, while five balls with a bounce of 0.9
   drain to about a fifth of it within ten seconds, by which time the three
   middle balls carry about two fifths of what is left.
+- The rule needs equal balls. An aluminium striker bounces back at about half
+  its speed and the last steel ball leaves at about half; a carbide striker
+  comes almost to rest while every steel ball moves off, the last at about
+  1.36 v.
 - Hang the balls a millimetre apart and each pair meets on its own: the result
   is the clean textbook one, over a few milliseconds instead of a fifth of one.
 
@@ -105,6 +117,10 @@ Run the tests with `npm test` (Node 20 or later).
 - Instant bounces: k balls in, k out for k = 1 to 4; one from each side bounce
   both back; restitution e shares the speed as (1 − e)/2 and (1 + e)/2; a
   striker twice as heavy sends a ball off at 4/3 of its speed.
+- Other materials: the Hertz constant for two materials, masses from density,
+  each pair's damping hitting the restitution asked for, and carbide or
+  aluminium striking steel sharing speed as (m₁ − m₂)/(m₁ + m₂) and
+  2m₁/(m₁ + m₂).
 - Steel balls hung apart behave like instant bounces; touching ones leave the
   last ball a little slow, move the next one and bounce the striker back; two
   in send the last ball off faster than v.
@@ -119,8 +135,8 @@ Run the tests with `npm test` (Node 20 or later).
   canvas at the widest lift, picking a ball and the angle under the pointer.
 - The page script against a stand-in for the browser: the opening state,
   each preset, too many balls lifted, pause and resume, long frame gaps,
-  dragging the second ball up, pulling an end ball into the row, and a click
-  that misses every ball.
+  dragging the second ball up, pulling an end ball into the row, a click
+  that misses every ball, and the striker presets with the table's note.
 
 ## What it leaves out
 
