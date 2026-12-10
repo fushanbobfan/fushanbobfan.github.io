@@ -24,7 +24,7 @@ const MIN_STEP = 1e-9;
 const TOUCH = 1e-9;
 // An impact has ended once no pair has pushed for this long.
 const QUIET = 1e-3;
-const MAX_SAMPLES = 6000;
+const MAX_SAMPLES = 40000;
 // A pair pressing harder than this, or bouncing faster than BOUNCE_MIN, is in
 // an impact. Pairs closing at a tenth of the incoming speed or more that will
 // meet within LOOKAHEAD keep the impact open.
