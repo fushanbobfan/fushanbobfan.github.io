@@ -88,9 +88,9 @@ Run the tests with `npm test` (Node 20 or later).
   wave crossing the row. With two balls in, the last ball leaves faster than
   they came in (about 1.14 v) and the next one slower.
 - Over many swings, perfectly elastic touching balls keep swapping nearly all
-  the energy between the end balls, while balls with a bounce of 0.9 drain
-  to under a fifth of it within ten seconds, most of what is left shared out
-  among balls swinging close together.
+  the energy between the end balls, while five balls with a bounce of 0.9
+  drain to about a fifth of it within ten seconds, by which time the three
+  middle balls carry about two fifths of what is left.
 - Hang the balls a millimetre apart and each pair meets on its own: the result
   is the clean textbook one, over a few milliseconds instead of a fifth of one.
 
