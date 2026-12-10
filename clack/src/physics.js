@@ -212,8 +212,9 @@ export function resolveBounces(c) {
   return fastest;
 }
 
-export function step(c) {
-  const dt = stepSize(c);
+// One step, no longer than `cap` seconds.
+export function step(c, cap = Infinity) {
+  const dt = Math.min(stepSize(c), cap);
   const { theta, omega, acc, n } = c;
   // Kept from before the step, since an instant bounce happens inside it.
   if (!c.episode) {
@@ -278,8 +279,9 @@ function track(c, dt) {
 export function advance(c, duration, maxSteps = 200000) {
   const end = c.time + duration;
   let steps = 0;
+  // The last step is cut short so that calls add up to exactly the time asked.
   while (c.time < end && steps < maxSteps) {
-    step(c);
+    step(c, end - c.time);
     steps++;
   }
   return steps;
