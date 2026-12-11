@@ -142,8 +142,15 @@ export function spot({ mask, n, gapWidth, height, elevation, eclipse = 0, moonAn
   const h = half ?? viewHalfWidth(gapWidth, image);
   const p = (2 * h) / m;
   const gap = rasterGap(mask, n, gapWidth, m, h);
-  const rowsCount = Math.max(8, Math.min(m, Math.ceil((2 * image.along) / p)));
+  // A thin crescent needs more rows than a whole disc to keep its shape.
+  const least = eclipse > 0 ? 48 : 8;
+  const rowsCount = Math.max(least, Math.min(m, Math.ceil((2 * image.along) / p)));
   const kernel = kernelRows(image, rowsCount, moonOffset(eclipse, moonAngle));
+  // Rows sampled at their midpoints misjudge how much of the Sun a thin
+  // crescent leaves; scale the rows so the visible share is the exact one.
+  const sampledLit = kernel.rows.reduce((s, r) => s + r.weight * r.spans.reduce((t, [a, b]) => t + b - a, 0), 0);
+  const exact = visibleShare(eclipse, moonAngle) * kernel.full;
+  const norm = sampledLit > 0 ? (exact / sampledLit) / kernel.full : 0;
 
   // Running sums along each row of the gap raster, so that the light from a
   // stretch of the Sun's image is a difference of two lookups.
@@ -165,6 +172,7 @@ export function spot({ mask, n, gapWidth, height, elevation, eclipse = 0, moonAn
   };
 
   const light = new Float64Array(m * m);
+  if (!gap.some((v) => v > 0)) return { light, m, half: h, pixel: p, image };
   for (const { y: ky, weight, spans } of kernel.rows) {
     if (!spans.length) continue;
     const shift = ky / p;
@@ -186,7 +194,7 @@ export function spot({ mask, n, gapWidth, height, elevation, eclipse = 0, moonAn
       }
     }
   }
-  for (let k = 0; k < light.length; k++) light[k] /= kernel.full;
+  for (let k = 0; k < light.length; k++) light[k] *= norm;
   return { light, m, half: h, pixel: p, image };
 }
 

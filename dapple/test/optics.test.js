@@ -117,3 +117,15 @@ test('the ratio of Sun image to gap, and the height that gives a ratio, agree', 
   assert.equal(sunToGap(1, 90, { width: 0, length: 0 }), Infinity);
   assert.ok(viewHalfWidth(0.04, sunImage(h, 60)) > 0.04);
 });
+
+test('a thin crescent near totality still lets through exactly the uncovered share', () => {
+  const mask = makeMask('square');
+  const g = gapExtent(mask, GRID, 0.1);
+  const r = spot({ mask, n: GRID, gapWidth: 0.1, height: 0.02 * 10 ** (73 / 40), elevation: 90, eclipse: 0.95 });
+  close(measure(r).total, g.area * visibleShare(0.95), 1e-3 * g.area * visibleShare(0.95));
+});
+
+test('a closed gap gives a dark ground without running the convolution', () => {
+  const r = spot({ mask: new Uint8Array(GRID * GRID), n: GRID, gapWidth: 0.04, height: 5, elevation: 90 });
+  assert.equal(measure(r).peak, 0);
+});
