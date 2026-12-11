@@ -17,7 +17,7 @@ export const PRESETS = {
   star: { shape: 'star', width: 3, height: 16, elevation: 90, eclipse: 0 },
 };
 
-const state = { mask: makeMask('triangle'), pending: 0, painting: null, last: null, down: false };
+const state = { mask: makeMask('triangle'), pending: 0, painting: null, last: null, down: false, coarse: false, settle: 0 };
 
 function colours() {
   const css = getComputedStyle(document.documentElement);
@@ -45,8 +45,15 @@ function settings() {
   };
 }
 
+// While a slider or the brush is moving, draw the spot on a coarser grid
+// so the page keeps up; a full-detail drawing follows once it stops.
+const FINE = 160;
+const COARSE = 96;
+
 function render() {
   state.pending = 0;
+  const m = state.coarse ? COARSE : FINE;
+  state.coarse = false;
   const s = settings();
   const c = colours();
   $('width-value').textContent = formatLength(s.width);
@@ -60,7 +67,7 @@ function render() {
 
   const gap = gapExtent(state.mask, GRID, s.width);
   const result = spot({
-    mask: state.mask, n: GRID, gapWidth: s.width, height: s.height, elevation: s.elevation, eclipse: s.eclipse,
+    mask: state.mask, n: GRID, gapWidth: s.width, height: s.height, elevation: s.elevation, eclipse: s.eclipse, m,
   });
   const stats = measure(result);
   const ground = $('ground').getContext('2d');
@@ -80,6 +87,13 @@ function render() {
 
 function schedule() {
   if (!state.pending) state.pending = requestAnimationFrame(render);
+}
+
+function scheduleWhileMoving() {
+  state.coarse = true;
+  schedule();
+  clearTimeout(state.settle);
+  state.settle = setTimeout(schedule, 180);
 }
 
 function setShape(shape) {
@@ -111,10 +125,10 @@ function paintAt(event) {
   }
   state.last = cell;
   $('shape').value = 'custom';
-  schedule();
+  scheduleWhileMoving();
 }
 
-for (const id of ['width', 'height', 'elevation', 'eclipse']) $(id).addEventListener('input', schedule);
+for (const id of ['width', 'height', 'elevation', 'eclipse']) $(id).addEventListener('input', scheduleWhileMoving);
 $('brightness').addEventListener('change', schedule);
 $('shape').addEventListener('change', () => setShape($('shape').value));
 $('clear').addEventListener('click', () => {

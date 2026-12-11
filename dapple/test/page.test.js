@@ -213,3 +213,17 @@ test('choosing a shape from the menu replaces the drawing', () => {
   assert.equal(byId.shape.value, 'pair');
   assert.doesNotMatch(text('story'), /4\.0 cm by 4\.0 cm/);
 });
+
+test('a moving slider draws quickly, then once more in full detail after it stops', async () => {
+  const ground = byId.ground.getContext('2d');
+  const before = ground.puts;
+  byId.height.value = '100';
+  byId.height.dispatch('input');
+  flush();
+  assert.equal(ground.puts, before + 1);
+  assert.equal(frames.size, 0);
+  await new Promise((resolve) => setTimeout(resolve, 250));
+  assert.equal(frames.size, 1);
+  flush();
+  assert.equal(ground.puts, before + 2);
+});
