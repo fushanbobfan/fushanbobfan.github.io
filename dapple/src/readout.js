@@ -106,11 +106,18 @@ export function canopyStory({ height, elevation, eclipse, spots, peak, mean }) {
   const picture = `At ${formatLength(height)} the Sun's picture from each point of a gap is ${formatLength(d)} across`;
   const shape = eclipse > 0 ? 'crescents' : elevation < 75 ? 'ovals' : 'round';
   const suns = shape === 'round' ? 'round pictures of the Sun' : `pictures of the Sun, ${shape}`;
+  // A typical gap is about 2 cm: the same quarter, one and four times that
+  // mark the steps used for a single gap. A slant stretches the picture
+  // along the Sun's direction, so the long side decides when shapes blur.
+  const long = 2 * image.along;
+  const smear = long > 0.02 && long > 2 * d ? ', though the slanting light smears them out towards the Sun' : '';
   let what;
-  if (d < 0.005) {
+  if (long < 0.005) {
     what = `${picture}, smaller than nearly every gap, so the spots on the floor are the gaps' own shapes.`;
+  } else if (d < 0.02) {
+    what = `${picture}, smaller than most gaps, so most spots keep their gap's shape with soft edges${smear}.`;
   } else if (d < 0.08) {
-    what = `${picture}, as big as the gaps or a few times bigger: the small gaps already cast ${suns}, the bigger ones still show their corners.`;
+    what = `${picture}, as big as a typical gap or up to four times bigger: the small gaps already cast ${suns}, the bigger ones still show their corners.`;
   } else if (d < 0.16) {
     what = `${picture}, four times a typical gap, so most spots are ${suns}, and spots from neighbouring gaps run together.`;
   } else {
