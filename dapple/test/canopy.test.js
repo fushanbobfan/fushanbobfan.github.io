@@ -54,3 +54,11 @@ test('spot counting joins pixels across the repeating edges', () => {
   assert.equal(countSpots({ light, m }), 2);
   assert.equal(countSpots({ light: new Float64Array(m * m), m }), 0);
 });
+
+test('a very low Sun, whose picture is taller than the floor, still gets the brightest spot right', () => {
+  // Reference: the same floor with the Sun's picture sampled at two rows per
+  // pixel and no averaging, which gives 0.00738.
+  const r = floor({ mask, width: 1, height: 20, elevation: 10, eclipse: 0.6, m: 160 });
+  const peak = measure(r).peak;
+  assert.ok(Math.abs(peak - 0.00738) < 0.03 * 0.00738, `${peak}`);
+});
