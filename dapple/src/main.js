@@ -17,7 +17,7 @@ export const PRESETS = {
   star: { shape: 'star', width: 3, height: 16, elevation: 90, eclipse: 0 },
 };
 
-const state = { mask: makeMask('triangle'), pending: 0, painting: null, down: false };
+const state = { mask: makeMask('triangle'), pending: 0, painting: null, last: null, down: false };
 
 function colours() {
   const css = getComputedStyle(document.documentElement);
@@ -99,10 +99,17 @@ function applyPreset(p) {
 function paintAt(event) {
   const cell = cellAt($('gap'), event.clientX, event.clientY, GRID);
   if (!cell) return;
-  const k = cell[1] * GRID + cell[0];
-  if (state.painting === null) state.painting = state.mask[k] ? 0 : 1;
-  if (state.mask[k] === state.painting) return;
-  state.mask[k] = state.painting;
+  if (state.painting === null) state.painting = state.mask[cell[1] * GRID + cell[0]] ? 0 : 1;
+  // A quick drag skips cells between pointer events; fill in the line.
+  const from = state.last || cell;
+  const steps = Math.max(Math.abs(cell[0] - from[0]), Math.abs(cell[1] - from[1]));
+  for (let s = 0; s <= steps; s++) {
+    const t = steps ? s / steps : 0;
+    const i = Math.round(from[0] + (cell[0] - from[0]) * t);
+    const j = Math.round(from[1] + (cell[1] - from[1]) * t);
+    state.mask[j * GRID + i] = state.painting;
+  }
+  state.last = cell;
   $('shape').value = 'custom';
   schedule();
 }
@@ -128,6 +135,7 @@ const canvas = $('gap');
 canvas.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
   state.painting = null;
+  state.last = null;
   state.down = true;
   canvas.setPointerCapture(e.pointerId);
   canvas.classList.add('painting');
@@ -140,6 +148,7 @@ const stop = () => {
   canvas.classList.remove('painting');
   state.down = false;
   state.painting = null;
+  state.last = null;
 };
 canvas.addEventListener('pointerup', stop);
 canvas.addEventListener('pointercancel', stop);
