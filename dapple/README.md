@@ -51,6 +51,12 @@ Run the tests with `npm test` (Node 20 or later).
   chosen height is outlined, and a click moves the gap to that height, held
   between 2 cm and 20 m (a note names a last rung above 20 m). With true brightness the
   panels show how the spot dims as it grows.
+- **Under a whole tree**: a metre-wide patch of canopy with about forty
+  gaps, most of them 1 to 4 cm across, and the floor beneath it, lit by the
+  same height, Sun and eclipse. The patch repeats in every direction, so the
+  floor is lit as under a wide tree. A sentence compares the Sun's picture
+  with the gaps and counts the patches lit to at least half the brightest
+  point; "Grow other leaves" scatters a new set of gaps.
 
 ## The model
 
@@ -74,6 +80,12 @@ Run the tests with `npm test` (Node 20 or later).
   from a stretch is a difference of running sums along a row of the gap,
   blended between neighbouring rows. The ground grid is 160 × 160 over a view
   sized to hold the whole spot.
+- The canopy is the same calculation over a 240 × 240 mask of the whole
+  patch, with the view taken as one tile of an endless repeat: rows and
+  running sums wrap round, so light thrown past one edge comes in at the
+  other and the floor's average is always the canopy's open share times the
+  share of the Sun left uncovered. The gaps are random polygons of three to
+  six corners from a seeded generator, kept off the patch's edge.
 - The tests check the limits: close to the ground the spot is the gap in full
   sunlight; far from it every gap gives a spot the size of the Sun's picture
   whose brightest point is the gap's area over the picture's area. The total
