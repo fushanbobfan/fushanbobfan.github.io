@@ -1,7 +1,7 @@
 // Words and numbers for the page: lengths, heights and the sentence that
 // says what the spot is and why.
 
-import { sunImage, sunToGap, heightForRatio } from './optics.js';
+import { sunImage, sunToGap, heightForRatio, visibleShare } from './optics.js';
 
 export function formatLength(m) {
   if (!(m > 0)) return '0 mm';
@@ -43,6 +43,16 @@ export function sunShape(elevation, eclipse) {
   return 'round';
 }
 
+// How bright the middle of a spot that still has the gap's shape is.
+export function brightness(peak, eclipse) {
+  if (peak > 0.995) return ', in full sunlight';
+  const share = visibleShare(eclipse);
+  if (eclipse > 0 && peak >= 0.98 * share) {
+    return `, lit to ${formatPercent(peak)} of open sunlight: all that the uncovered part of the Sun gives`;
+  }
+  return `, but even its brightest point gets only ${formatPercent(peak)} of open sunlight`;
+}
+
 export function story({ gap, height, elevation, eclipse, stats }) {
   if (!(gap.area > 0)) return 'The gap is closed, so no sunlight gets through. Paint a gap in the leaves.';
   const image = sunImage(height, elevation);
@@ -55,11 +65,20 @@ export function story({ gap, height, elevation, eclipse, stats }) {
     `Every point of it lets through a picture of the Sun ${formatLength(2 * image.across)} across${stretched}.`,
   ];
   const kind = regime(ratio);
-  if (kind === 'gap') {
-    parts.push('That is far smaller than the gap, so the spot is a sharp copy of the gap, in full sunlight.');
+  // The gap's narrow way can be smaller than the Sun's picture even while
+  // its long way is not; a slant stretches the picture along the Sun's
+  // direction too.
+  const narrow = Math.max((2 * image.across) / gap.width, (2 * image.along) / gap.length);
+  const lit = brightness(stats.peak, eclipse);
+  if ((kind === 'gap' || kind === 'soft') && narrow >= 1) {
+    parts.push(
+      "That is smaller than the gap's long way but not its narrow way, so the spot keeps the gap's length " +
+      `and is smeared across to the Sun's width${lit}.`,
+    );
+  } else if (kind === 'gap') {
+    parts.push(`That is far smaller than the gap, so the spot is a sharp copy of the gap${lit}.`);
   } else if (kind === 'soft') {
-    const middle = stats.peak > 0.995 ? ', and its middle still gets full sunlight' : '';
-    parts.push(`That is smaller than the gap, so the spot keeps the gap's shape with soft edges${middle}.`);
+    parts.push(`That is smaller than the gap, so the spot keeps the gap's shape with soft edges${lit}.`);
   } else if (kind === 'between') {
     parts.push('That is about as big as the gap, so the corners round off: the spot is half gap, half Sun.');
   } else {

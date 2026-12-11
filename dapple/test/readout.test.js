@@ -54,7 +54,7 @@ test('the story names the regime and says how high the gap must go', () => {
   assert.match(low, /Raise the gap to about 15 m and the spot turns round\.$/);
 
   const soft = story({ gap, height: 1, elevation: 90, eclipse: 0, stats: { peak: 1 } });
-  assert.match(soft, /soft edges, and its middle still gets full sunlight\./);
+  assert.match(soft, /soft edges, in full sunlight\./);
 
   const mid = story({ gap, height: 5, elevation: 90, eclipse: 0.5, stats: { peak: 0.4 } });
   assert.match(mid, /half gap, half Sun/);
@@ -76,4 +76,13 @@ test('the story says when the gap would have to be higher than the page goes', (
 test('a closed gap lets nothing through', () => {
   assert.match(story({ gap: { width: 0, length: 0, area: 0 }, height: 1, elevation: 90, eclipse: 0, stats: { peak: 0 } }),
     /no sunlight gets through/);
+});
+
+test('the story does not promise full sunlight that the spot does not get', () => {
+  const slit = gapExtent(makeMask('slit'), GRID, 0.1);
+  const slanted = story({ gap: slit, height: 0.2, elevation: 10, eclipse: 0, stats: { peak: 0.205 } });
+  assert.match(slanted, /keeps the gap's length and is smeared across to the Sun's width, but even its brightest point gets only 21% of open sunlight\./);
+  const eclipsed = story({ gap, height: 0.2, elevation: 90, eclipse: 0.95, stats: { peak: 0.0636 } });
+  assert.match(eclipsed, /sharp copy of the gap, lit to 6\.4% of open sunlight: all that the uncovered part of the Sun gives\./);
+  assert.doesNotMatch(eclipsed, /full sunlight/);
 });
