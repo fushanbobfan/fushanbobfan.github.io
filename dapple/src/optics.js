@@ -137,11 +137,14 @@ function cutSpan(l, r, ml, mr) {
 // Sunlight on the ground under the gap, as a share of the sunlight on open
 // ground, on an m × m grid over [-half, half]². A point gets the share of
 // the Sun's disc it can see through the gap.
-export function spot({ mask, n, gapWidth, height, elevation, eclipse = 0, moonAngle = 45, m = 160, half }) {
+// With `wrap`, the view is one tile of an endless repeat of the gap mask:
+// light that leaves one side comes in from the other, as under a canopy
+// that goes on in every direction.
+export function spot({ mask, n, gapWidth, height, elevation, eclipse = 0, moonAngle = 45, m = 160, half, wrap = false }) {
   const image = sunImage(height, elevation);
   const h = half ?? viewHalfWidth(gapWidth, image);
   const p = (2 * h) / m;
-  const gap = rasterGap(mask, n, gapWidth, m, h);
+  let gap = rasterGap(mask, n, gapWidth, m, h);
   // A thin crescent needs more rows than a whole disc to keep its shape.
   const least = eclipse > 0 ? 48 : 8;
   const rowsCount = Math.max(least, Math.min(m, Math.ceil((2 * image.along) / p)));
@@ -151,6 +154,12 @@ export function spot({ mask, n, gapWidth, height, elevation, eclipse = 0, moonAn
   const sampledLit = kernel.rows.reduce((s, r) => s + r.weight * r.spans.reduce((t, [a, b]) => t + b - a, 0), 0);
   const exact = visibleShare(eclipse, moonAngle) * kernel.full;
   const norm = sampledLit > 0 ? (exact / sampledLit) / kernel.full : 0;
+
+  // When the Sun's picture is taller than the view (only on a repeating
+  // view), its rows lie further apart than the pixels. Each row then stands
+  // for a strip of the picture, so it sees the gap averaged over that strip.
+  const strip = (2 * image.along) / rowsCount / p;
+  if (strip > 1) gap = smoothRows(gap, m, strip, wrap);
 
   // Running sums along each row of the gap raster, so that the light from a
   // stretch of the Sun's image is a difference of two lookups.
@@ -164,11 +173,17 @@ export function spot({ mask, n, gapWidth, height, elevation, eclipse = 0, moonAn
     }
   }
   const cumulative = (row, t) => {
-    if (t <= 0) return 0;
     const base = row * (m + 1);
-    if (t >= m) return sums[base + m];
-    const k = Math.floor(t);
-    return sums[base + k] + (t - k) * gap[row * m + k];
+    let laps = 0;
+    if (wrap) {
+      laps = Math.floor(t / m);
+      t -= laps * m;
+    } else {
+      if (t <= 0) return 0;
+      if (t >= m) return sums[base + m];
+    }
+    const k = Math.min(m - 1, Math.floor(t));
+    return laps * sums[base + m] + sums[base + k] + (t - k) * gap[row * m + k];
   };
 
   const light = new Float64Array(m * m);
@@ -183,7 +198,8 @@ export function spot({ mask, n, gapWidth, height, elevation, eclipse = 0, moonAn
       const at = j + shift;
       const r0 = Math.floor(at);
       const f = at - r0;
-      for (const [row, share] of [[r0, 1 - f], [r0 + 1, f]]) {
+      for (const [r, share] of [[r0, 1 - f], [r0 + 1, f]]) {
+        const row = wrap ? ((r % m) + m) % m : r;
         if (row < 0 || row >= m || share <= 0) continue;
         for (let i = 0; i < m; i++) {
           const t = i + 0.5;
@@ -196,6 +212,33 @@ export function spot({ mask, n, gapWidth, height, elevation, eclipse = 0, moonAn
   }
   for (let k = 0; k < light.length; k++) light[k] *= norm;
   return { light, m, half: h, pixel: p, image };
+}
+
+// The gap raster averaged down each column over a window `width` pixels
+// tall, centred on each row.
+export function smoothRows(gap, m, width, wrap) {
+  const out = new Float64Array(m * m);
+  const column = new Float64Array(m + 1);
+  const cumulative = (t) => {
+    let laps = 0;
+    if (wrap) {
+      laps = Math.floor(t / m);
+      t -= laps * m;
+    } else {
+      if (t <= 0) return 0;
+      if (t >= m) return column[m];
+    }
+    const k = Math.min(m - 1, Math.floor(t));
+    return laps * column[m] + column[k] + (t - k) * (column[k + 1] - column[k]);
+  };
+  for (let i = 0; i < m; i++) {
+    for (let j = 0; j < m; j++) column[j + 1] = column[j] + gap[j * m + i];
+    for (let j = 0; j < m; j++) {
+      const c = j + 0.5;
+      out[j * m + i] = (cumulative(c + width / 2) - cumulative(c - width / 2)) / width;
+    }
+  }
+  return out;
 }
 
 // Summary of a spot: the brightest share, the total light (in m², which

@@ -129,3 +129,23 @@ test('a closed gap gives a dark ground without running the convolution', () => {
   const r = spot({ mask: new Uint8Array(GRID * GRID), n: GRID, gapWidth: 0.04, height: 5, elevation: 90 });
   assert.equal(measure(r).peak, 0);
 });
+
+test('on a repeating canopy no light is lost off the edge, even with a low Sun', () => {
+  const mask = makeMask('star');
+  const g = gapExtent(mask, GRID, 0.05);
+  for (const [height, elevation] of [[2, 90], [20, 20], [20, 10]]) {
+    const r = spot({ mask, n: GRID, gapWidth: 0.05, height, elevation, m: 100, half: 0.025, wrap: true });
+    close(measure(r).total, g.area, 2e-3 * g.area, `${height} m ${elevation}°`);
+  }
+  const clipped = spot({ mask, n: GRID, gapWidth: 0.05, height: 20, elevation: 20, m: 100, half: 0.025 });
+  assert.ok(measure(clipped).total < 0.5 * g.area);
+});
+
+test('wrapping changes nothing while the spot stays inside the view', () => {
+  const mask = makeMask('triangle');
+  const a = spot({ mask, n: GRID, gapWidth: 0.04, height: 1, elevation: 90, m: 80 });
+  const b = spot({ mask, n: GRID, gapWidth: 0.04, height: 1, elevation: 90, m: 80, half: a.half, wrap: true });
+  let worst = 0;
+  for (let k = 0; k < a.light.length; k++) worst = Math.max(worst, Math.abs(a.light[k] - b.light[k]));
+  assert.ok(worst < 1e-9, `${worst}`);
+});

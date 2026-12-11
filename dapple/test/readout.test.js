@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  formatLength, formatPercent, formatEclipse, heightFromSlider, sliderFromHeight, regime, sunShape, story, MAX_HEIGHT,
+  formatLength, formatPercent, formatEclipse, heightFromSlider, sliderFromHeight, regime, sunShape, story, canopyStory, MAX_HEIGHT,
 } from '../src/readout.js';
 import { gapExtent, heightForRatio } from '../src/optics.js';
 import { makeMask, GRID } from '../src/shapes.js';
@@ -85,4 +85,15 @@ test('the story does not promise full sunlight that the spot does not get', () =
   const eclipsed = story({ gap, height: 0.2, elevation: 90, eclipse: 0.95, stats: { peak: 0.0636 } });
   assert.match(eclipsed, /sharp copy of the gap, lit to 6\.4% of open sunlight: all that the uncovered part of the Sun gives\./);
   assert.doesNotMatch(eclipsed, /full sunlight/);
+});
+
+test('the canopy story follows the Sun\'s picture from smaller than the gaps to larger than all of them', () => {
+  const base = { elevation: 90, eclipse: 0, spots: 40, peak: 1, mean: 0.013 };
+  assert.match(canopyStory({ ...base, height: 0.2 }), /the gaps' own shapes\. The floor shows 40 patches lit to at least half its brightest point, which gets 100% of open sunlight; on average the floor gets 1\.3%, the same at any height\.$/);
+  assert.match(canopyStory({ ...base, height: 1 }), /smaller than most gaps, so most spots keep their gap's shape with soft edges\./);
+  assert.match(canopyStory({ ...base, height: 4 }), /small gaps already cast round pictures of the Sun, the bigger ones still show their corners/);
+  // A low Sun at 8 cm: 4 mm across but 2.5 cm long.
+  assert.match(canopyStory({ ...base, height: 0.0796, elevation: 10 }), /soft edges, though the slanting light smears them out towards the Sun\./);
+  assert.match(canopyStory({ ...base, height: 12, eclipse: 0.6 }), /most spots are pictures of the Sun, crescents/);
+  assert.match(canopyStory({ ...base, height: 20, elevation: 40, spots: 1 }), /every spot is a picture of the Sun, all ovals, .*1 patch lit/);
 });
