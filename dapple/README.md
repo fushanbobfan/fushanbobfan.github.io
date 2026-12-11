@@ -45,6 +45,12 @@ Run the tests with `npm test` (Node 20 or later).
   spot to turn round; the Sun as you face it, with the Moon over it during
   an eclipse; the size of the Sun's picture, the size of the spot, its
   brightest point and the height at which it turns round.
+- **The same gap at six heights**, side by side: the heights at which the
+  Sun's picture is 1/8, 1/2, 1, 2, 4 and 8 times the gap's larger side, each
+  panel on its own scale with the gap dashed inside it. The panel nearest the
+  chosen height is outlined, and a click moves the gap to that height (up to
+  20 m; a note names a last rung above that). With true brightness the
+  panels show how the spot dims as it grows.
 
 ## The model
 
