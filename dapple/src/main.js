@@ -1,10 +1,11 @@
 import { spot, measure, gapExtent, sunImage, heightForRatio } from './optics.js';
 import { GRID, makeMask } from './shapes.js';
 import {
-  formatLength, formatPercent, formatEclipse, heightFromSlider, sliderFromHeight, story, MAX_HEIGHT,
+  formatLength, formatPercent, formatEclipse, heightFromSlider, sliderFromHeight, story, canopyStory, MAX_HEIGHT,
 } from './readout.js';
 import { cellAt, drawGap, drawGapOutline, drawLadder, drawScaleBar, drawSky, paintSpot, panelAt } from './draw.js';
 import { ladder } from './ladder.js';
+import { CANOPY_GRID, countSpots, floor, makeCanopy } from './canopy.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -18,7 +19,7 @@ export const PRESETS = {
   star: { shape: 'star', width: 3, height: 16, elevation: 90, eclipse: 0 },
 };
 
-const state = { rungs: [], rungsKey: '', mask: makeMask('triangle'), pending: 0, painting: null, last: null, down: false, coarse: false, settle: 0 };
+const state = { rungs: [], rungsKey: '', seed: 7, canopy: makeCanopy({ seed: 7 }), mask: makeMask('triangle'), pending: 0, painting: null, last: null, down: false, coarse: false, settle: 0 };
 
 function colours() {
   const css = getComputedStyle(document.documentElement);
@@ -87,6 +88,7 @@ function render() {
   $('r-peak').textContent = stats.peak > 0 ? `${formatPercent(stats.peak)} of open sunlight` : '–';
   $('r-round').textContent = gap.area > 0 ? formatLength(heightForRatio(4, s.elevation, gap)) : '–';
   drawRungs(s, gap, c, m);
+  drawFloor(s, c, m);
   $('story').textContent = story({ gap, height: s.height, elevation: s.elevation, eclipse: s.eclipse, stats });
 }
 
@@ -123,6 +125,24 @@ function drawRungs(s, gap, c, m) {
   $('ladder-note').textContent = top > MAX_HEIGHT
     ? `This gap needs ${formatLength(top)} for the last panel, taller than most trees.`
     : '';
+}
+
+// The floor under the canopy patch, a metre across.
+const CANOPY_WIDTH = 1;
+
+function drawFloor(s, c, m) {
+  drawGap($('canopy').getContext('2d'), state.canopy, CANOPY_GRID, c, { grid: false });
+  const result = floor({
+    mask: state.canopy, width: CANOPY_WIDTH, height: s.height, elevation: s.elevation, eclipse: s.eclipse, m,
+  });
+  const stats = measure(result);
+  const ctx = $('floor').getContext('2d');
+  paintSpot(ctx, result, c, s.scaled && stats.peak > 0 ? stats.peak : 1);
+  drawScaleBar(ctx, result.half, c);
+  $('canopy-story').textContent = canopyStory({
+    height: s.height, elevation: s.elevation, eclipse: s.eclipse,
+    spots: countSpots(result), peak: stats.peak, mean: stats.total / CANOPY_WIDTH ** 2,
+  });
 }
 
 function schedule() {
@@ -216,6 +236,12 @@ $('ladder').addEventListener('click', (e) => {
   if (!rung) return;
   const h = Math.min(MAX_HEIGHT, Math.max(heightFromSlider(0), rung.height));
   $('height').value = String(sliderFromHeight(h));
+  schedule();
+});
+
+$('reseed').addEventListener('click', () => {
+  state.seed += 1;
+  state.canopy = makeCanopy({ seed: state.seed });
   schedule();
 });
 

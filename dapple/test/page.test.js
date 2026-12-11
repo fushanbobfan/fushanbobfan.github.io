@@ -274,3 +274,17 @@ test('a height change reuses the rungs, and a click on a CSS-scaled strip finds 
   assert.equal(text('height-value'), '20 m');
   strip.getBoundingClientRect = real;
 });
+
+test('the canopy floor follows the shared sliders and grows other leaves on request', () => {
+  preset('near');
+  assert.match(text('canopy-story'), /^At 20 cm .* the gaps' own shapes\. The floor shows \d+ patches/);
+  preset('eclipse');
+  assert.match(text('canopy-story'), /crescents/);
+  const floorPuts = byId.floor.getContext('2d').puts;
+  const before = text('canopy-story');
+  byId.reseed.click();
+  flush();
+  assert.ok(byId.floor.getContext('2d').puts > floorPuts);
+  assert.notEqual(text('canopy-story'), before);
+  assert.match(text('canopy-story'), /on average the floor gets 0\.\d+%, the same at any height\.$/);
+});

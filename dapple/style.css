@@ -120,6 +120,8 @@ figcaption { color: var(--muted); font-size: 0.93rem; margin-top: 6px; }
 }
 .sky { width: 120px; }
 .ladder { margin-top: 24px; }
+.canopy .tools { margin: 4px 0 12px; }
+#canopy-story { min-height: 3.2em; }
 #ladder { cursor: pointer; }
 .sky canvas { border-radius: 50%; }
 .figures {

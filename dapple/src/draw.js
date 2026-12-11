@@ -27,7 +27,7 @@ export function cellAt(canvas, clientX, clientY, n) {
   return [Math.floor(x), Math.floor(y)];
 }
 
-export function drawGap(ctx, mask, n, colours) {
+export function drawGap(ctx, mask, n, colours, { grid = true } = {}) {
   const { width: w, height: h } = ctx.canvas;
   ctx.fillStyle = colours.leaf;
   ctx.fillRect(0, 0, w, h);
@@ -36,6 +36,7 @@ export function drawGap(ctx, mask, n, colours) {
   for (let j = 0; j < n; j++) {
     for (let i = 0; i < n; i++) if (mask[j * n + i]) ctx.fillRect(i * c, j * c, Math.ceil(c), Math.ceil(c));
   }
+  if (!grid) return;
   ctx.strokeStyle = colours.grid;
   ctx.lineWidth = 1;
   ctx.beginPath();
