@@ -119,6 +119,8 @@ figcaption { color: var(--muted); font-size: 0.93rem; margin-top: 6px; }
   flex-wrap: wrap;
 }
 .sky { width: 120px; }
+.ladder { margin-top: 24px; }
+#ladder { cursor: pointer; }
 .sky canvas { border-radius: 50%; }
 .figures {
   display: grid;

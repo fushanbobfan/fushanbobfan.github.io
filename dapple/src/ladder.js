@@ -15,6 +15,7 @@ export function ladder({ mask, n, gapWidth, gap, elevation, eclipse = 0, m = 72 
   return ladderHeights(gap, elevation).map(({ ratio, height }) => ({
     ratio,
     height,
+    label: ratioLabel(ratio),
     result: spot({ mask, n, gapWidth, height, elevation, eclipse, m }),
   }));
 }

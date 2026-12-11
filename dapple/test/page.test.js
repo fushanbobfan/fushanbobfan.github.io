@@ -227,3 +227,35 @@ test('a moving slider draws quickly, then once more in full detail after it stop
   flush();
   assert.equal(ground.puts, before + 2);
 });
+
+test('the ladder draws six panels and a click moves the gap to that rung\'s height', () => {
+  preset('near');
+  const strip = byId.ladder;
+  strip.dispatch('click', { clientX: strip.width * (4.5 / 6), clientY: 40 });
+  flush();
+  assert.equal(text('height-value'), '16 m');
+  assert.match(text('story'), /4\.1 times the gap/);
+  assert.match(text('ladder-note'), /needs 31 m for the last panel/);
+  strip.dispatch('click', { clientX: strip.width + 5, clientY: 40 });
+  flush();
+  assert.equal(text('height-value'), '16 m');
+});
+
+test('a rung above the slider\'s range stops at 20 m and is named in the note', () => {
+  preset('slit');
+  assert.match(text('ladder-note'), /^This gap needs 49 m for the last panel/);
+  const strip = byId.ladder;
+  strip.dispatch('click', { clientX: strip.width - 2, clientY: 40 });
+  flush();
+  assert.equal(text('height-value'), '20 m');
+});
+
+test('a closed gap empties the ladder', () => {
+  byId.clear.click();
+  flush();
+  assert.equal(text('ladder-note'), '');
+  byId.ladder.dispatch('click', { clientX: 10, clientY: 40 });
+  flush();
+  byId.fill.click();
+  flush();
+});
