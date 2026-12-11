@@ -1,0 +1,21 @@
+{
+  "name": "dapple",
+  "version": "0.1.0",
+  "description": "Why sunlight under a tree falls in round spots: any gap in the leaves, far enough above the ground, casts a picture of the Sun.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "serve": "node scripts/serve.js"
+  },
+  "keywords": [
+    "pinhole",
+    "camera obscura",
+    "optics",
+    "eclipse",
+    "simulation",
+    "education"
+  ],
+  "license": "MIT",
+  "author": "Jiayi Fan",
+  "private": false
+}
