@@ -20,12 +20,6 @@ export function ladder({ mask, n, gapWidth, gap, elevation, eclipse = 0, m = 72 
   }));
 }
 
-// Which rung a point on the strip falls in.
-export function rungAt(x, width, count = RATIOS.length) {
-  if (x < 0 || x >= width) return -1;
-  return Math.floor((x / width) * count);
-}
-
 export function ratioLabel(ratio) {
   if (ratio < 1) return `Sun 1/${Math.round(1 / ratio)} of the gap`;
   if (ratio === 1) return 'Sun as wide as the gap';

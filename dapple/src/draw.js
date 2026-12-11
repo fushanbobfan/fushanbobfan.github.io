@@ -146,12 +146,27 @@ export function drawSky(ctx, eclipse, moonAngle, colours) {
 
 // The same gap at each rung of the ladder, side by side, each panel on its
 // own scale, with the rung nearest the chosen height outlined.
+const PANEL_GAP = 10;
+
+export function panelSize(width, count) {
+  return Math.floor((width - PANEL_GAP * (count + 1)) / count);
+}
+
+// Which panel a point in canvas pixels falls in, or -1 between panels.
+export function panelAt(x, width, count) {
+  const size = panelSize(width, count);
+  const k = Math.floor((x - PANEL_GAP) / (size + PANEL_GAP));
+  if (k < 0 || k >= count) return -1;
+  const left = PANEL_GAP + k * (size + PANEL_GAP);
+  return x >= left && x < left + size ? k : -1;
+}
+
 export function drawLadder(ctx, rungs, { mask, n, gapWidth, colours, scaled, current }) {
   const { width: w, height: h } = ctx.canvas;
   ctx.fillStyle = colours.panel;
   ctx.fillRect(0, 0, w, h);
-  const gap = 10;
-  const size = Math.floor((w - gap * (rungs.length + 1)) / rungs.length);
+  const gap = PANEL_GAP;
+  const size = panelSize(w, rungs.length);
   rungs.forEach((rung, k) => {
     const box = { x: gap + k * (size + gap), y: gap, w: size, h: size };
     let peak = 0;

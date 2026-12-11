@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hexToRgb, groundColour, cellAt, niceLength, paintSpot, drawGapOutline, drawLadder } from '../src/draw.js';
+import { hexToRgb, groundColour, cellAt, niceLength, paintSpot, drawGapOutline, drawLadder, panelAt, panelSize } from '../src/draw.js';
 import { makeMask, GRID } from '../src/shapes.js';
 
 test('colours parse and blend from shade to sunlight', () => {
@@ -82,4 +82,16 @@ test('the ladder panels sit side by side, each painted into its own box', () => 
   assert.deepEqual(puts.map((c) => [c[2], c[3]]), [[10, 10], [106, 10], [202, 10]]);
   assert.equal(puts[0][1].width, 86);
   assert.equal(calls.filter((c) => c[0] === 'strokeRect').length, 1);
+});
+
+test('clicks map to the painted panels, not to equal strips', () => {
+  const size = panelSize(960, 6);
+  assert.equal(size, 148);
+  assert.equal(panelAt(10, 960, 6), 0);
+  assert.equal(panelAt(5, 960, 6), -1);
+  assert.equal(panelAt(10 + 148 + 4, 960, 6), -1);
+  const sixth = 10 + 5 * (148 + 10);
+  assert.equal(panelAt(sixth, 960, 6), 5);
+  assert.equal(panelAt(sixth - 1, 960, 6), -1);
+  assert.equal(panelAt(959, 960, 6), -1);
 });

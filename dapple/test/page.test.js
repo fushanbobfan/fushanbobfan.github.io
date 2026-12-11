@@ -245,7 +245,7 @@ test('a rung above the slider\'s range stops at 20 m and is named in the note', 
   preset('slit');
   assert.match(text('ladder-note'), /^This gap needs 49 m for the last panel/);
   const strip = byId.ladder;
-  strip.dispatch('click', { clientX: strip.width - 2, clientY: 40 });
+  strip.dispatch('click', { clientX: strip.width - 20, clientY: 40 });
   flush();
   assert.equal(text('height-value'), '20 m');
 });
@@ -258,4 +258,19 @@ test('a closed gap empties the ladder', () => {
   flush();
   byId.fill.click();
   flush();
+});
+
+test('a height change reuses the rungs, and a click on a CSS-scaled strip finds the panel under it', () => {
+  preset('near');
+  const rungs = (() => byId.ladder.ctx.puts)();
+  set('height', 60);
+  assert.ok(byId.ladder.ctx.puts > rungs);
+  const strip = byId.ladder;
+  const real = strip.getBoundingClientRect;
+  strip.getBoundingClientRect = () => ({ left: 0, top: 0, width: 480, height: 116 });
+  // The sixth panel's left edge at half size.
+  strip.dispatch('click', { clientX: (10 + 5 * 158 + 1) / 2, clientY: 40 });
+  flush();
+  assert.equal(text('height-value'), '20 m');
+  strip.getBoundingClientRect = real;
 });

@@ -3,8 +3,8 @@ import { GRID, makeMask } from './shapes.js';
 import {
   formatLength, formatPercent, formatEclipse, heightFromSlider, sliderFromHeight, story, MAX_HEIGHT,
 } from './readout.js';
-import { cellAt, drawGap, drawGapOutline, drawLadder, drawScaleBar, drawSky, paintSpot } from './draw.js';
-import { ladder, rungAt } from './ladder.js';
+import { cellAt, drawGap, drawGapOutline, drawLadder, drawScaleBar, drawSky, paintSpot, panelAt } from './draw.js';
+import { ladder } from './ladder.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -18,7 +18,7 @@ export const PRESETS = {
   star: { shape: 'star', width: 3, height: 16, elevation: 90, eclipse: 0 },
 };
 
-const state = { rungs: [], mask: makeMask('triangle'), pending: 0, painting: null, last: null, down: false, coarse: false, settle: 0 };
+const state = { rungs: [], rungsKey: '', mask: makeMask('triangle'), pending: 0, painting: null, last: null, down: false, coarse: false, settle: 0 };
 
 function colours() {
   const css = getComputedStyle(document.documentElement);
@@ -95,16 +95,23 @@ function render() {
 function drawRungs(s, gap, c, m) {
   if (!(gap.area > 0)) {
     state.rungs = [];
+    state.rungsKey = '';
     const ctx = $('ladder').getContext('2d');
     ctx.fillStyle = c.panel;
     ctx.fillRect(0, 0, $('ladder').width, $('ladder').height);
     $('ladder-note').textContent = '';
     return;
   }
-  state.rungs = ladder({
-    mask: state.mask, n: GRID, gapWidth: s.width, gap, elevation: s.elevation, eclipse: s.eclipse,
-    m: m === FINE ? 72 : 48,
-  });
+  // The rungs depend on the gap and the Sun, not on the chosen height, so a
+  // height change only moves the outline.
+  const detail = m === FINE ? 72 : 48;
+  const key = [state.mask.join(''), s.width, s.elevation, s.eclipse, detail].join('|');
+  if (key !== state.rungsKey) {
+    state.rungs = ladder({
+      mask: state.mask, n: GRID, gapWidth: s.width, gap, elevation: s.elevation, eclipse: s.eclipse, m: detail,
+    });
+    state.rungsKey = key;
+  }
   let current = 0;
   state.rungs.forEach((r, k) => {
     if (Math.abs(Math.log(r.height / s.height)) < Math.abs(Math.log(state.rungs[current].height / s.height))) current = k;
@@ -201,8 +208,10 @@ canvas.addEventListener('pointerup', stop);
 canvas.addEventListener('pointercancel', stop);
 
 $('ladder').addEventListener('click', (e) => {
-  const box = $('ladder').getBoundingClientRect();
-  const k = rungAt(e.clientX - box.left, box.width, state.rungs.length || 1);
+  const strip = $('ladder');
+  const box = strip.getBoundingClientRect();
+  const x = ((e.clientX - box.left) / box.width) * strip.width;
+  const k = panelAt(x, strip.width, state.rungs.length || 1);
   const rung = state.rungs[k];
   if (!rung) return;
   const h = Math.min(MAX_HEIGHT, Math.max(heightFromSlider(0), rung.height));
