@@ -1,0 +1,80 @@
+// Words and numbers for the page: lengths, heights and the sentence that
+// says what the spot is and why.
+
+import { sunImage, sunToGap, heightForRatio } from './optics.js';
+
+export function formatLength(m) {
+  if (!(m > 0)) return '0 mm';
+  if (m < 0.01) return `${Math.max(1, Math.round(m * 1000))} mm`;
+  if (m < 0.1) return `${(m * 100).toFixed(1)} cm`;
+  if (m < 1) return `${Math.round(m * 100)} cm`;
+  if (m < 10) return `${m.toFixed(1)} m`;
+  return `${Math.round(m)} m`;
+}
+
+// Height slider: 0…120 in steps of one fortieth of a decade, 2 cm to 20 m.
+export const MAX_HEIGHT = 20;
+export const heightFromSlider = (v) => 0.02 * 10 ** (Number(v) / 40);
+export const sliderFromHeight = (h) => Math.round(40 * Math.log10(h / 0.02));
+
+export function formatPercent(share) {
+  const p = share * 100;
+  if (p >= 99.5) return '100%';
+  if (p >= 10) return `${Math.round(p)}%`;
+  if (p >= 1) return `${p.toFixed(1)}%`;
+  return `${p.toFixed(2)}%`;
+}
+
+export function formatEclipse(magnitude) {
+  return magnitude > 0 ? `${Math.round(magnitude * 100)}% of the Sun's width covered` : 'none';
+}
+
+// The regime the spot is in, from the ratio of the Sun's image to the gap.
+export function regime(ratio) {
+  if (ratio < 0.25) return 'gap';
+  if (ratio < 1) return 'soft';
+  if (ratio < 4) return 'between';
+  return 'sun';
+}
+
+export function sunShape(elevation, eclipse) {
+  if (eclipse > 0) return 'a crescent';
+  if (elevation < 75) return 'an oval';
+  return 'round';
+}
+
+export function story({ gap, height, elevation, eclipse, stats }) {
+  if (!(gap.area > 0)) return 'The gap is closed, so no sunlight gets through. Paint a gap in the leaves.';
+  const image = sunImage(height, elevation);
+  const ratio = sunToGap(height, elevation, gap);
+  const stretched = elevation < 75
+    ? `, stretched to ${formatLength(2 * image.along)} long because the light comes in at a slant`
+    : '';
+  const parts = [
+    `A gap ${formatLength(gap.width)} by ${formatLength(gap.length)}, ${formatLength(height)} above the ground.`,
+    `Every point of it lets through a picture of the Sun ${formatLength(2 * image.across)} across${stretched}.`,
+  ];
+  const kind = regime(ratio);
+  if (kind === 'gap') {
+    parts.push('That is far smaller than the gap, so the spot is a sharp copy of the gap, in full sunlight.');
+  } else if (kind === 'soft') {
+    const middle = stats.peak > 0.995 ? ', and its middle still gets full sunlight' : '';
+    parts.push(`That is smaller than the gap, so the spot keeps the gap's shape with soft edges${middle}.`);
+  } else if (kind === 'between') {
+    parts.push('That is about as big as the gap, so the corners round off: the spot is half gap, half Sun.');
+  } else {
+    const times = ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1);
+    parts.push(
+      `That is ${times} times the gap, so the spot is a picture of the Sun: ${sunShape(elevation, eclipse)}, ` +
+      `and dim, getting ${formatPercent(stats.peak)} of open sunlight at its brightest.`,
+    );
+  }
+  if (kind !== 'sun') {
+    const turn = eclipse > 0 ? 'becomes a crescent' : 'turns round';
+    const needed = heightForRatio(4, elevation, gap);
+    parts.push(needed <= MAX_HEIGHT
+      ? `Raise the gap to about ${formatLength(needed)} and the spot ${turn}.`
+      : `The spot ${turn} only with the gap about ${formatLength(needed)} up, higher than most trees.`);
+  }
+  return parts.join(' ');
+}

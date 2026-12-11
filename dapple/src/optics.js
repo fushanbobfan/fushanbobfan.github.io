@@ -169,14 +169,20 @@ export function spot({ mask, n, gapWidth, height, elevation, eclipse = 0, moonAn
     if (!spans.length) continue;
     const shift = ky / p;
     for (let j = 0; j < m; j++) {
-      // Ground row j sees the gap row at y - ky.
-      const row = Math.floor(j + 0.5 + shift);
-      if (row < 0 || row >= m) continue;
-      for (let i = 0; i < m; i++) {
-        const t = i + 0.5;
-        let s = 0;
-        for (const [l, r] of spans) s += cumulative(row, t - l / p) - cumulative(row, t - r / p);
-        light[j * m + i] += s * p * weight;
+      // Ground row j sees the gap at y - ky, which falls between two gap
+      // rows; blend them so that rows of the Sun's image spaced unlike the
+      // pixels do not leave stripes.
+      const at = j + shift;
+      const r0 = Math.floor(at);
+      const f = at - r0;
+      for (const [row, share] of [[r0, 1 - f], [r0 + 1, f]]) {
+        if (row < 0 || row >= m || share <= 0) continue;
+        for (let i = 0; i < m; i++) {
+          const t = i + 0.5;
+          let s = 0;
+          for (const [l, r] of spans) s += cumulative(row, t - l / p) - cumulative(row, t - r / p);
+          light[j * m + i] += s * p * weight * share;
+        }
       }
     }
   }

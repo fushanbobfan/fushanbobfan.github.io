@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>dapple · why sunlight under a tree falls in round spots</title>
+  <meta name="description" content="Why sunlight under a tree falls in round spots: draw a gap in the leaves, raise it above the ground and watch its spot of light turn from the gap's shape into a picture of the Sun, and into crescents during an eclipse.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>dapple</h1>
+    <p class="lede">The gaps between leaves are triangles, slits and ragged holes, yet the spots of sunlight
+      on the ground below are round, and during a partial eclipse they all turn into crescents. Each spot
+      is not a shadow of its gap but a picture of the Sun: every point of the gap lets through light from
+      the whole disc of the Sun, and the higher the gap, the bigger that picture grows, until it swamps the
+      gap's own shape. Draw a gap, raise it, and watch.</p>
+  </header>
+
+  <main>
+    <section class="controls" aria-label="The gap and the Sun">
+      <div class="field">
+        <label for="shape">Gap shape</label>
+        <select id="shape">
+          <option value="triangle" selected>triangle</option>
+          <option value="square">square</option>
+          <option value="slit">long slit</option>
+          <option value="star">star</option>
+          <option value="pair">two small gaps</option>
+          <option value="ragged">ragged gap</option>
+          <option value="custom">your own drawing</option>
+        </select>
+      </div>
+      <div class="field grow">
+        <label for="width">Drawing square: <output id="width-value" for="width"></output></label>
+        <input id="width" type="range" min="1" max="10" step="0.5" value="4">
+      </div>
+      <div class="field grow">
+        <label for="height">Height above the ground: <output id="height-value" for="height"></output></label>
+        <input id="height" type="range" min="0" max="120" step="1" value="40">
+      </div>
+      <div class="field grow">
+        <label for="elevation">Sun's height in the sky: <output id="elevation-value" for="elevation"></output></label>
+        <input id="elevation" type="range" min="10" max="90" step="1" value="90">
+      </div>
+      <div class="field grow">
+        <label for="eclipse">Partial eclipse: <output id="eclipse-value" for="eclipse"></output></label>
+        <input id="eclipse" type="range" min="0" max="0.95" step="0.05" value="0">
+      </div>
+      <div class="field">
+        <label for="brightness">Shade the spot</label>
+        <select id="brightness">
+          <option value="scaled" selected>scaled to its brightest point</option>
+          <option value="true">as bright as it really is</option>
+        </select>
+      </div>
+      <div class="field wide">
+        <span class="label" id="presets-label">Try</span>
+        <div class="row" role="group" aria-labelledby="presets-label">
+          <button type="button" data-preset="near">Just above the ground</button>
+          <button type="button" data-preset="metre">A metre up</button>
+          <button type="button" data-preset="tree">Up in a tree</button>
+          <button type="button" data-preset="evening">Late afternoon</button>
+          <button type="button" data-preset="eclipse">A partial eclipse</button>
+          <button type="button" data-preset="slit">A long slit</button>
+          <button type="button" data-preset="star">A star, high up</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="pair">
+      <figure>
+        <canvas id="gap" width="440" height="440" role="img" aria-label="The gap in the leaves, seen from above and drawn on a square grid: light cells are open, dark cells are leaves. Click or drag to open and close cells."></canvas>
+        <figcaption>The gap in the leaves, seen from above like the ground beside it. Click or drag to open
+          or close cells; the drawing square is <span id="gap-size">4 cm</span> across.</figcaption>
+        <div class="row tools">
+          <button type="button" id="clear">Close every cell</button>
+          <button type="button" id="fill">Open every cell</button>
+        </div>
+      </figure>
+      <figure>
+        <canvas id="ground" width="440" height="440" role="img" aria-label="The spot of sunlight on the ground under the gap, seen from above, with the gap's outline dashed at its true size."></canvas>
+        <figcaption>The spot on the ground, seen from above with the side towards the Sun at the top. The
+          dashed outline is the gap at its true size; the view zooms out as the spot grows.</figcaption>
+      </figure>
+    </div>
+
+    <p id="story" aria-live="polite"></p>
+
+    <div class="readouts">
+      <figure class="sky">
+        <canvas id="sky" width="120" height="120" role="img" aria-label="The Sun as seen through the gap, with the Moon over it during an eclipse."></canvas>
+        <figcaption>The Sun, as you face it</figcaption>
+      </figure>
+      <dl class="figures">
+        <div><dt>The Sun's picture from one point</dt><dd id="r-sun">–</dd></div>
+        <div><dt>Spot, lit to half its brightest</dt><dd id="r-spot">–</dd></div>
+        <div><dt>Brightest point</dt><dd id="r-peak">–</dd></div>
+        <div><dt>Spot turns round at about</dt><dd id="r-round">–</dd></div>
+      </dl>
+    </div>
+
+    <section class="why" aria-labelledby="why-title">
+      <h2 id="why-title">Why the spot turns into the Sun</h2>
+      <p>Stand on a point of the ground and look up through the gap: you see the part of the Sun's disc that
+        the gap's edges leave uncovered. Move across the ground and that window slides over the Sun. Seen
+        from the gap, the Sun is a disc about half a degree wide, so the light that passes any single point
+        of the gap spreads into a disc about 1/108 of the height across: 9 mm from a gap 1 m up, 9 cm from
+        a gap 10 m up. The spot is the gap's shape with each of its points replaced by that disc.</p>
+      <p>While the disc is small next to the gap, the gap's shape wins and its middle is in full sunlight.
+        Once the disc is several times the gap, the gap is only a pinhole and the Sun's disc wins: the spot
+        is round, or an oval when the Sun is low and its light strikes the ground at a slant, or a crescent
+        when the Moon has taken a bite out of the Sun. The gap then only sets how bright the spot is, its
+        area divided by the area of the Sun's picture.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>The Sun taken as a disc 0.533° across; the Moon as a disc of the same size. <a href="https://github.com/fushanbobfan/fushanbobfan.github.io/tree/main/dapple">Source and notes on the model</a>.</p>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
