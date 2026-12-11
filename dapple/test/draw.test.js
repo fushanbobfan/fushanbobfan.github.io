@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hexToRgb, groundColour, cellAt, niceLength, paintSpot, drawGapOutline } from '../src/draw.js';
+import { hexToRgb, groundColour, cellAt, niceLength, paintSpot, drawGapOutline, drawLadder, panelAt, panelSize } from '../src/draw.js';
 import { makeMask, GRID } from '../src/shapes.js';
 
 test('colours parse and blend from shade to sunlight', () => {
@@ -68,4 +68,30 @@ test('the gap outline traces only the edges of open cells', () => {
   drawGapOutline(ctx2, makeMask('square'), GRID, 0.04, 0.05, '#f00');
   // A 28 × 28 block of cells has 4 × 28 edge segments.
   assert.equal(calls2.filter((c) => c[0] === 'lineTo').length, 112);
+});
+
+test('the ladder panels sit side by side, each painted into its own box', () => {
+  const { ctx, calls } = recorder(300, 120);
+  const light = new Float64Array(16).fill(0.5);
+  const rung = (height) => ({ height, label: 'x', result: { light, m: 4, half: 0.05 } });
+  const size = drawLadder(ctx, [rung(1), rung(2), rung(4)], {
+    mask: makeMask('square'), n: GRID, gapWidth: 0.04, colours: { shade: '#000000', sun: '#ffffff' }, scaled: true, current: 1,
+  });
+  assert.equal(size, 86);
+  const puts = calls.filter((c) => c[0] === 'putImageData');
+  assert.deepEqual(puts.map((c) => [c[2], c[3]]), [[10, 10], [106, 10], [202, 10]]);
+  assert.equal(puts[0][1].width, 86);
+  assert.equal(calls.filter((c) => c[0] === 'strokeRect').length, 1);
+});
+
+test('clicks map to the painted panels, not to equal strips', () => {
+  const size = panelSize(960, 6);
+  assert.equal(size, 148);
+  assert.equal(panelAt(10, 960, 6), 0);
+  assert.equal(panelAt(5, 960, 6), -1);
+  assert.equal(panelAt(10 + 148 + 4, 960, 6), -1);
+  const sixth = 10 + 5 * (148 + 10);
+  assert.equal(panelAt(sixth, 960, 6), 5);
+  assert.equal(panelAt(sixth - 1, 960, 6), -1);
+  assert.equal(panelAt(959, 960, 6), -1);
 });

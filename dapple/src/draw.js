@@ -54,9 +54,10 @@ export function niceLength(span) {
   return p;
 }
 
-// Light on the ground canvas: sample the spot grid at every canvas pixel.
-export function paintSpot(ctx, result, colours, scaleTo = 1) {
-  const { width: w, height: h } = ctx.canvas;
+// Light on the ground canvas: sample the spot grid at every canvas pixel of
+// `box` (the whole canvas unless given).
+export function paintSpot(ctx, result, colours, scaleTo = 1, box = null) {
+  const { x: bx, y: by, w, h } = box || { x: 0, y: 0, w: ctx.canvas.width, h: ctx.canvas.height };
   const { light, m } = result;
   const shade = hexToRgb(colours.shade), sun = hexToRgb(colours.sun);
   const img = ctx.createImageData(w, h);
@@ -74,17 +75,17 @@ export function paintSpot(ctx, result, colours, scaleTo = 1) {
       data[k] = r; data[k + 1] = g; data[k + 2] = b; data[k + 3] = 255;
     }
   }
-  ctx.putImageData(img, 0, 0);
+  ctx.putImageData(img, bx, by);
 }
 
 // The gap's outline at its true size, dashed, so the spot can be compared
 // with the hole that made it.
-export function drawGapOutline(ctx, mask, n, gapWidth, half, colour) {
-  const { width: w } = ctx.canvas;
+export function drawGapOutline(ctx, mask, n, gapWidth, half, colour, box = null) {
+  const { x: bx, y: by, w } = box || { x: 0, y: 0, w: ctx.canvas.width };
   const s = w / (2 * half);
   const c = gapWidth / n;
-  const X = (i) => (-gapWidth / 2 + i * c + half) * s;
-  const Y = (j) => (half - gapWidth / 2 + j * c) * s;
+  const X = (i) => bx + (-gapWidth / 2 + i * c + half) * s;
+  const Y = (j) => by + (half - gapWidth / 2 + j * c) * s;
   const open = (i, j) => i >= 0 && j >= 0 && i < n && j < n && mask[j * n + i];
   ctx.save();
   ctx.strokeStyle = colour;
@@ -141,4 +142,51 @@ export function drawSky(ctx, eclipse, moonAngle, colours) {
     ctx.arc(cx + m.x * r, cy - m.y * r, MOON_TO_SUN * r, 0, 2 * Math.PI);
     ctx.fill();
   }
+}
+
+// The same gap at each rung of the ladder, side by side, each panel on its
+// own scale, with the rung nearest the chosen height outlined.
+const PANEL_GAP = 10;
+
+export function panelSize(width, count) {
+  return Math.floor((width - PANEL_GAP * (count + 1)) / count);
+}
+
+// Which panel a point in canvas pixels falls in, or -1 between panels.
+export function panelAt(x, width, count) {
+  const size = panelSize(width, count);
+  const k = Math.floor((x - PANEL_GAP) / (size + PANEL_GAP));
+  if (k < 0 || k >= count) return -1;
+  const left = PANEL_GAP + k * (size + PANEL_GAP);
+  return x >= left && x < left + size ? k : -1;
+}
+
+export function drawLadder(ctx, rungs, { mask, n, gapWidth, colours, scaled, current }) {
+  const { width: w, height: h } = ctx.canvas;
+  ctx.fillStyle = colours.panel;
+  ctx.fillRect(0, 0, w, h);
+  const gap = PANEL_GAP;
+  const size = panelSize(w, rungs.length);
+  rungs.forEach((rung, k) => {
+    const box = { x: gap + k * (size + gap), y: gap, w: size, h: size };
+    let peak = 0;
+    for (const v of rung.result.light) peak = Math.max(peak, v);
+    paintSpot(ctx, rung.result, colours, scaled && peak > 0 ? peak : 1, box);
+    drawGapOutline(ctx, mask, n, gapWidth, rung.result.half, colours.outline, box);
+    if (k === current) {
+      ctx.strokeStyle = colours.outline;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(box.x - 2, box.y - 2, size + 4, size + 4);
+    }
+    ctx.fillStyle = colours.ink;
+    ctx.font = 'bold 14px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(formatLength(rung.height), box.x + size / 2, box.y + size + 20);
+    ctx.font = '12px Georgia, serif';
+    ctx.fillStyle = colours.muted;
+    ctx.fillText(rung.label, box.x + size / 2, box.y + size + 37);
+    ctx.fillText(`view ${formatLength(2 * rung.result.half)} wide`, box.x + size / 2, box.y + size + 53);
+  });
+  ctx.textAlign = 'start';
+  return size;
 }

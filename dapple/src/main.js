@@ -1,9 +1,10 @@
 import { spot, measure, gapExtent, sunImage, heightForRatio } from './optics.js';
 import { GRID, makeMask } from './shapes.js';
 import {
-  formatLength, formatPercent, formatEclipse, heightFromSlider, sliderFromHeight, story,
+  formatLength, formatPercent, formatEclipse, heightFromSlider, sliderFromHeight, story, MAX_HEIGHT,
 } from './readout.js';
-import { cellAt, drawGap, drawGapOutline, drawScaleBar, drawSky, paintSpot } from './draw.js';
+import { cellAt, drawGap, drawGapOutline, drawLadder, drawScaleBar, drawSky, paintSpot, panelAt } from './draw.js';
+import { ladder } from './ladder.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -17,7 +18,7 @@ export const PRESETS = {
   star: { shape: 'star', width: 3, height: 16, elevation: 90, eclipse: 0 },
 };
 
-const state = { mask: makeMask('triangle'), pending: 0, painting: null, last: null, down: false, coarse: false, settle: 0 };
+const state = { rungs: [], rungsKey: '', mask: makeMask('triangle'), pending: 0, painting: null, last: null, down: false, coarse: false, settle: 0 };
 
 function colours() {
   const css = getComputedStyle(document.documentElement);
@@ -30,6 +31,9 @@ function colours() {
     sun: v('--sunlit', '#f3e3b0'),
     outline: v('--accent', '#b5482d'),
     label: v('--label', '#ffffff'),
+    panel: v('--panel', '#fbfaf6'),
+    ink: v('--ink', '#23271f'),
+    muted: v('--muted', '#5f6659'),
     sunDisc: v('--sun-disc', '#fff4c8'),
     moon: v('--moon', '#b9d2e6'),
   };
@@ -82,7 +86,43 @@ function render() {
   $('r-spot').textContent = stats.peak > 0 ? `${formatLength(stats.width)} by ${formatLength(stats.length)}` : '–';
   $('r-peak').textContent = stats.peak > 0 ? `${formatPercent(stats.peak)} of open sunlight` : '–';
   $('r-round').textContent = gap.area > 0 ? formatLength(heightForRatio(4, s.elevation, gap)) : '–';
+  drawRungs(s, gap, c, m);
   $('story').textContent = story({ gap, height: s.height, elevation: s.elevation, eclipse: s.eclipse, stats });
+}
+
+// The ladder: the rung nearest the chosen height, on a log scale, is
+// outlined.
+function drawRungs(s, gap, c, m) {
+  if (!(gap.area > 0)) {
+    state.rungs = [];
+    state.rungsKey = '';
+    const ctx = $('ladder').getContext('2d');
+    ctx.fillStyle = c.panel;
+    ctx.fillRect(0, 0, $('ladder').width, $('ladder').height);
+    $('ladder-note').textContent = '';
+    return;
+  }
+  // The rungs depend on the gap and the Sun, not on the chosen height, so a
+  // height change only moves the outline.
+  const detail = m === FINE ? 72 : 48;
+  const key = [state.mask.join(''), s.width, s.elevation, s.eclipse, detail].join('|');
+  if (key !== state.rungsKey) {
+    state.rungs = ladder({
+      mask: state.mask, n: GRID, gapWidth: s.width, gap, elevation: s.elevation, eclipse: s.eclipse, m: detail,
+    });
+    state.rungsKey = key;
+  }
+  let current = 0;
+  state.rungs.forEach((r, k) => {
+    if (Math.abs(Math.log(r.height / s.height)) < Math.abs(Math.log(state.rungs[current].height / s.height))) current = k;
+  });
+  drawLadder($('ladder').getContext('2d'), state.rungs, {
+    mask: state.mask, n: GRID, gapWidth: s.width, colours: c, scaled: s.scaled, current,
+  });
+  const top = state.rungs.at(-1).height;
+  $('ladder-note').textContent = top > MAX_HEIGHT
+    ? `This gap needs ${formatLength(top)} for the last panel, taller than most trees.`
+    : '';
 }
 
 function schedule() {
@@ -166,6 +206,18 @@ const stop = () => {
 };
 canvas.addEventListener('pointerup', stop);
 canvas.addEventListener('pointercancel', stop);
+
+$('ladder').addEventListener('click', (e) => {
+  const strip = $('ladder');
+  const box = strip.getBoundingClientRect();
+  const x = ((e.clientX - box.left) / box.width) * strip.width;
+  const k = panelAt(x, strip.width, state.rungs.length || 1);
+  const rung = state.rungs[k];
+  if (!rung) return;
+  const h = Math.min(MAX_HEIGHT, Math.max(heightFromSlider(0), rung.height));
+  $('height').value = String(sliderFromHeight(h));
+  schedule();
+});
 
 const scheme = window.matchMedia('(prefers-color-scheme: dark)');
 scheme.addEventListener('change', schedule);
