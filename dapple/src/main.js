@@ -19,7 +19,7 @@ export const PRESETS = {
   star: { shape: 'star', width: 3, height: 16, elevation: 90, eclipse: 0 },
 };
 
-const state = { rungs: [], rungsKey: '', seed: 7, canopy: makeCanopy({ seed: 7 }), mask: makeMask('triangle'), pending: 0, painting: null, last: null, down: false, coarse: false, settle: 0 };
+const state = { floor: null, floorKey: '', rungs: [], rungsKey: '', seed: 7, canopy: makeCanopy({ seed: 7 }), mask: makeMask('triangle'), pending: 0, painting: null, last: null, down: false, coarse: false, settle: 0 };
 
 function colours() {
   const css = getComputedStyle(document.documentElement);
@@ -132,16 +132,25 @@ const CANOPY_WIDTH = 1;
 
 function drawFloor(s, c, m) {
   drawGap($('canopy').getContext('2d'), state.canopy, CANOPY_GRID, c, { grid: false });
-  const result = floor({
-    mask: state.canopy, width: CANOPY_WIDTH, height: s.height, elevation: s.elevation, eclipse: s.eclipse, m,
-  });
-  const stats = measure(result);
+  // The floor depends on the canopy and the Sun, not on the single gap, so
+  // painting the gap or changing its size reuses it; while a slider moves it
+  // is drawn coarser still, being the slowest view on the page.
+  const detail = m === FINE ? FINE : 64;
+  const key = [state.seed, s.height, s.elevation, s.eclipse].join('|');
+  if (key !== state.floorKey || state.floor.detail < detail) {
+    const result = floor({
+      mask: state.canopy, width: CANOPY_WIDTH, height: s.height, elevation: s.elevation, eclipse: s.eclipse, m: detail,
+    });
+    state.floor = { result, stats: measure(result), spots: countSpots(result), detail };
+    state.floorKey = key;
+  }
+  const { result, stats, spots } = state.floor;
   const ctx = $('floor').getContext('2d');
   paintSpot(ctx, result, c, s.scaled && stats.peak > 0 ? stats.peak : 1);
   drawScaleBar(ctx, result.half, c);
   $('canopy-story').textContent = canopyStory({
     height: s.height, elevation: s.elevation, eclipse: s.eclipse,
-    spots: countSpots(result), peak: stats.peak, mean: stats.total / CANOPY_WIDTH ** 2,
+    spots, peak: stats.peak, mean: stats.total / CANOPY_WIDTH ** 2,
   });
 }
 

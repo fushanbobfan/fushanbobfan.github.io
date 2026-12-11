@@ -288,3 +288,19 @@ test('the canopy floor follows the shared sliders and grows other leaves on requ
   assert.notEqual(text('canopy-story'), before);
   assert.match(text('canopy-story'), /on average the floor gets 0\.\d+%, the same at any height\.$/);
 });
+
+test('painting the single gap leaves the canopy floor as it was', () => {
+  preset('tree');
+  const ctx = byId.floor.getContext('2d');
+  const before = ctx.last;
+  const canvas = byId.gap;
+  const cell = canvas.width / GRID;
+  canvas.dispatch('pointerdown', { clientX: 2 * cell + 1, clientY: 2 * cell + 1 });
+  canvas.dispatch('pointerup', {});
+  flush();
+  const after = ctx.last;
+  assert.notEqual(after, before);
+  let differ = 0;
+  for (let k = 0; k < after.data.length; k++) if (after.data[k] !== before.data[k]) differ++;
+  assert.equal(differ, 0);
+});
