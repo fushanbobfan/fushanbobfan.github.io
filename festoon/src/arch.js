@@ -125,7 +125,16 @@ export function buildArch(curve, thickness, blocks, samples = 6000) {
     const poly = [joints[j].inner, joints[j + 1].inner, joints[j + 1].outer, joints[j].outer];
     parts.push({ poly, ...polygonAreaCentroid(poly) });
   }
-  return { joints, blocks: parts, length: total, thickness };
+  // Near a sharp crown a ring that is thick for its blocks has joints that
+  // reach across the axis into the other half; such a ring cannot be cut
+  // into these blocks at all.
+  const crown = blocks / 2;
+  const valid = joints.every((jt, j) => {
+    if (j < crown) return jt.inner.x <= 1e-9 && jt.outer.x <= 1e-9;
+    if (j > crown) return jt.inner.x >= -1e-9 && jt.outer.x >= -1e-9;
+    return true;
+  });
+  return { joints, blocks: parts, length: total, thickness, valid };
 }
 
 export function polygonAreaCentroid(poly) {
@@ -215,7 +224,9 @@ function rows(arch, d) {
 // A point of a two-variable linear system, or null if it has none. The
 // region is bounded (H is boxed, and each joint bounds z for a given H), so
 // if it is not empty one of its corners, where two rows meet, satisfies all.
-function feasible(list) {
+// Rounding can let a corner pass the rows while just missing a joint, so
+// each candidate must also pass `accept`; otherwise the search goes on.
+function feasible(list, accept = () => true) {
   const scale = list.map(([a, b, c]) => Math.max(Math.abs(a), Math.abs(b), Math.abs(c), 1));
   for (let i = 0; i < list.length; i++) {
     for (let k = i + 1; k < list.length; k++) {
@@ -225,18 +236,21 @@ function feasible(list) {
       if (Math.abs(det) < 1e-14 * (Math.abs(a1 * b2) + Math.abs(a2 * b1) + 1e-300)) continue;
       const H = (c1 * b2 - c2 * b1) / det;
       const z = (a1 * c2 - a2 * c1) / det;
-      let ok = true;
-      for (let m = 0; m < list.length; m++) {
+      let ok = H > 0;
+      for (let m = 0; ok && m < list.length; m++) {
         const [a, b, c] = list[m];
-        if (a * H + b * z - c > 1e-10 * scale[m]) {
-          ok = false;
-          break;
-        }
+        if (a * H + b * z - c > 1e-10 * scale[m]) ok = false;
       }
-      if (ok) return { H, z };
+      if (ok && accept(H, z)) return { H, z };
     }
   }
   return null;
+}
+
+// Accept a corner only if its line really crosses every joint within
+// [d, 1 - d], to a millionth of the thickness.
+function within(n, d) {
+  return (H, z) => crossings(n, H, z / H).every((t) => t >= d - 1e-6 && t <= 1 - d + 1e-6);
 }
 
 // The line of thrust that keeps farthest inside the joints: the largest d
@@ -244,18 +258,19 @@ function feasible(list) {
 // fits and the best one still leaves the stone by -d of the thickness.
 export function bestThrust(arch, { iterations = 40 } = {}) {
   const n = normalise(arch);
+  const at = (d) => feasible(rows(n, d).list, within(n, d));
   // Widen the search downwards until some line, however far outside, exists.
   let lo = -4;
-  let found = feasible(rows(n, lo).list);
+  let found = at(lo);
   while (!found && lo > -1e4) {
     lo *= 4;
-    found = feasible(rows(n, lo).list);
+    found = at(lo);
   }
   if (!found) return null;
   let hi = 0.5;
   for (let i = 0; i < iterations; i++) {
     const mid = (lo + hi) / 2;
-    const p = feasible(rows(n, mid).list);
+    const p = at(mid);
     if (p) {
       lo = mid;
       found = p;
@@ -271,20 +286,20 @@ export function bestThrust(arch, { iterations = 40 } = {}) {
 
 export function stands(arch) {
   const n = normalise(arch);
-  const p = feasible(rows(n, 0).list);
-  if (!p) return false;
-  // Guard against a corner accepted only by the rounding tolerance.
-  return crossings(n, p.H, p.z / p.H).every((t) => t >= -1e-6 && t <= 1 + 1e-6);
+  return feasible(rows(n, 0).list, within(n, 0)) !== null;
 }
 
 // The thinnest ring of this shape that still stands, by bisection between
-// a ten-thousandth of the span and 60% of it. Returns 0 when even the
-// thinnest of these stands, null when even the thickest falls.
+// a ten-thousandth of the span and 60% of it (less if so thick a ring
+// cannot be cut into the blocks). Returns 0 when even the thinnest of
+// these stands, null when even the thickest falls.
 export const THINNEST = 1e-4;
 
 export function minThickness(curve, span, blocks, { iterations = 30 } = {}) {
   let lo = THINNEST * span;
   let hi = 0.6 * span;
+  // Start from the thickest ring that can still be cut into these blocks.
+  while (!buildArch(curve, hi, blocks).valid && hi > lo) hi *= 0.9;
   if (!stands(buildArch(curve, hi, blocks))) return null;
   if (stands(buildArch(curve, lo, blocks))) return 0;
   for (let i = 0; i < iterations; i++) {

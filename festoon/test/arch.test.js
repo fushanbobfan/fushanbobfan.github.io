@@ -115,3 +115,28 @@ test('the line of thrust runs from springing to springing through the joints', (
   const again = crossings(arch, best.H, best.y0);
   assert.deepEqual(again, best.t);
 });
+
+test('the check that an arch stands agrees with its best line of thrust', () => {
+  for (const [rise, t] of [[1, 0.001], [4, 0.001], [9, 0.002523], [9, 0.0026], [9, 0.0024]]) {
+    const arch = buildArch(SHAPES.catenary(10, rise), t, 32);
+    const best = bestThrust(arch);
+    assert.equal(stands(arch), best.margin >= 0, `rise ${rise}, ${t} m: margin ${best.margin}`);
+    const lowest = Math.min(...best.t);
+    const highest = Math.max(...best.t);
+    assert.ok(lowest >= best.margin - 1e-5 && highest <= 1 - best.margin + 1e-5, `rise ${rise}, ${t} m: ${lowest}..${highest}`);
+  }
+  assert.equal(minThickness(SHAPES.catenary(10, 1), 10, 32), 0, 'a low chain-shaped arch stands at the floor');
+  const tall = minThickness(SHAPES.catenary(10, 9), 10, 32);
+  assert.ok(tall > 0.002 && tall < 0.003, `${tall}`);
+});
+
+test('a ring too thick for its blocks near a sharp crown is flagged, and the page never builds one', () => {
+  assert.equal(buildArch(SHAPES.pointed(10), 6, 32).valid, false);
+  for (const shape of ['catenary', 'parabola', 'semicircle', 'pointed']) {
+    for (const rise of [1, 9]) {
+      assert.equal(buildArch(SHAPES[shape](10, rise), 2, 32).valid, true, `${shape} ${rise}`);
+    }
+  }
+  const min = minThickness(SHAPES.pointed(10), 10, 32);
+  assert.ok(min > 0.3 && min < 0.5, `${min}`);
+});
