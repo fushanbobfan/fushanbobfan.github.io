@@ -8,6 +8,12 @@ the lowest point rather than with the horizontal distance. The chain comes
 out flatter at the bottom and steeper at the sides than a parabola of the
 same length.
 
+Turned upside down, the chain's curve becomes the best shape for a stone
+arch, as Robert Hooke put it in 1675: as hangs the flexible line, so but
+inverted will stand the rigid arch. The second half of the page builds
+arches of four shapes and finds whether a line of thrust fits inside their
+stones.
+
 **Live demo:** https://fushanbobfan.github.io/festoon/
 
 No build step and no dependencies. The curves, the chain, the readouts and
@@ -47,6 +53,16 @@ Run the tests with `npm test` (Node 20 or later).
   lower post, the parabola's sag, the largest gap between the two curves,
   the horizontal pull, and the pull and angle at each post.
 
+- **Turn it upside down**: a stone arch 10 m across, shaped like the
+  hanging chain upside down, a parabola, a semicircle or an equilateral
+  pointed arch, with its height at the crown (1 to 9 m, where the shape
+  leaves it free) and the thickness of its ring (5 cm to 2 m). The blocks
+  are drawn with the line of thrust that keeps farthest inside them,
+  orange where it has to leave the stone and dotted where it just touches
+  a face. A sentence says whether the arch stands and how thin a ring of
+  that shape could be; "Copy the chain's sag" gives the arch the shape of
+  the chain above.
+
 ## The model
 
 - The catenary through the posts (x₁, y₁) and (x₂, y₂) with length L has
@@ -73,6 +89,42 @@ Run the tests with `npm test` (Node 20 or later).
   a shallow chain and part for a deep one, and that the simulated chain
   settles within a few millimetres of the catenary for slack, uneven and
   nearly taut chains.
+
+## The arch
+
+- The ring has the same thickness all round, measured square to the
+  centre line, and is cut into 32 blocks of equal length along it by
+  joints square to the line; the crown joint is vertical. Each block's
+  weight acts at the centroid of its four-sided outline.
+- By symmetry the two halves press on each other at the crown with a
+  horizontal force H at some height y₀. Down the right half, the thrust
+  past each joint is H together with the weight S of the blocks above it;
+  it crosses that joint at a fraction t of the way from the inner face to
+  the outer one. With z = H y₀, each condition d ≤ t ≤ 1 − d is linear in
+  (H, z), as is the condition that the thrust crosses each joint outwards,
+  so whether a line fits is a linear program in two unknowns, solved
+  exactly by checking the corners where two conditions meet.
+- The arch stands when a line fits with d = 0 (Heyman's safe theorem: if
+  any line of thrust lies within the masonry, the arch will not collapse,
+  with stone taken as strong in compression, unable to take tension, and
+  not sliding). Bisection on d gives the line kept farthest from both
+  faces: d ≥ 1/3 means it can keep to the middle third. A negative d says
+  how far even the best line must run outside the stone. Bisection on the
+  thickness gives the thinnest ring that stands.
+- The tests check the semicircle against the classical answer with each
+  block's weight at its true centroid, Milankovitch's solution: a ring
+  0.107478 of the radius thick, with the line touching the inner face
+  54.48° from the crown (as tabulated by Rizzi, Rusconi and Cocchetti,
+  2014). Hinges can only form at the joints here, so a ring of 160 blocks
+  needs 0.10745 and the value climbs towards 0.107478 as the blocks get
+  finer. An arch shaped like the hanging chain carries its thrust close
+  to its centre line: one 4 m high still stands at 1 mm, the thinnest ring
+  the page tries, while one 9 m high needs about 2.5 mm.
+- At a pointed arch's sharp crown the two faces of the ring are arcs about
+  the same centres as the centre line, and the crown joint runs between
+  the points where they meet, so the ring keeps its thickness there. A
+  ring too thick for its blocks would have joints reaching across the
+  axis; the search for the thinnest ring starts below that thickness.
 
 ## Licence
 

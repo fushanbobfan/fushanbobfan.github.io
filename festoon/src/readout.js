@@ -79,3 +79,37 @@ export function settleSentence(worst, speed) {
   if (speed > 0.05) return `The chain is still moving; its joints are up to ${formatLength(worst)} from the catenary.`;
   return `The chain is at rest, every joint within ${formatLength(worst)} of the catenary.`;
 }
+
+// The verdict on an arch, from the margin of its most central line of
+// thrust (the share of the thickness it keeps from the nearer face) and
+// the thinnest ring of its shape that stands.
+export function archSentence({ shape, margin, minimum, span }) {
+  const need = minimum === null
+    ? 'Even a ring 60% of the span thick would not stand.'
+    : minimum === 0
+      ? `A ring of this shape stands even at ${formatLength(1e-4 * span)}, the thinnest this page tries.`
+      : `The thinnest ring of this shape that stands is ${formatLength(minimum)}, ${formatShare(minimum / span)} of the span.`;
+  if (margin < 0) {
+    const how = Number.isFinite(margin)
+      ? `the best one still runs ${formatShare(-margin)} of the ring's thickness outside it`
+      : 'every one runs far outside it';
+    return `This arch falls. No line of thrust fits inside the stones: ${how}, so joints open into `
+      + `hinges and the arch folds. ${need}`;
+  }
+  const keep = margin >= 1 / 3
+    ? 'and it can keep to the middle third of the ring, the old builders\' rule that no joint even starts to open.'
+    : 1 - 2 * margin > 0.995
+      ? 'but only just: it needs the whole thickness of the ring, touching its faces.'
+      : `and at best it keeps within the middle ${formatShare(1 - 2 * margin)} of the ring.`;
+  const chain = shape === 'catenary'
+    ? ' This is the hanging chain\'s own shape, so the line of thrust runs down the middle of the ring and a very thin ring stands too.'
+    : '';
+  return `This arch stands. A line of thrust fits inside the stones, ${keep}${chain} ${need}`;
+}
+
+export function formatShare(x) {
+  const pct = x * 100;
+  if (pct < 0.1) return 'under 0.1%';
+  if (pct < 1) return `${pct.toFixed(1)}%`;
+  return `${pct.toFixed(0)}%`;
+}

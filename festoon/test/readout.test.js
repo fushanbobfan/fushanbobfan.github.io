@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { catenary, parabola } from '../src/catenary.js';
-import { summarize, shapeSentence, pullSentence, settleSentence, formatLength, formatTimes, angleText } from '../src/readout.js';
+import { summarize, shapeSentence, pullSentence, settleSentence, formatLength, formatTimes, angleText, archSentence, formatShare } from '../src/readout.js';
 
 const A = { x: 0, y: 0 };
 const B = { x: 10, y: 0 };
@@ -71,4 +71,20 @@ test('a chain that rises from its lower post is not said to pull it down', () =>
   assert.match(angleText(s.angleLeft), /above level/);
   assert.match(angleText(s.angleRight), /below level/);
   assert.equal(angleText(0.2), 'leaving the post level');
+});
+
+test('the arch verdict follows the margin of its best line of thrust', () => {
+  const base = { shape: 'semicircle', minimum: 0.537, span: 10 };
+  assert.match(archSentence({ ...base, margin: 0.4 }), /middle third/);
+  assert.match(archSentence({ ...base, margin: 0.1 }), /middle 80% of the ring/);
+  assert.match(archSentence({ ...base, margin: 0.001 }), /only just/);
+  assert.match(archSentence({ ...base, margin: -0.17 }), /^This arch falls.*17% of the ring's thickness outside/);
+  assert.match(archSentence({ ...base, margin: -0.17 }), /thinnest ring of this shape that stands is 54 cm, 5% of the span/);
+  assert.match(archSentence({ ...base, shape: 'catenary', minimum: 0, margin: 0.49 }), /stands even at 1.0 mm/);
+  assert.match(archSentence({ ...base, minimum: null, margin: -1 }), /Even a ring 60%/);
+  assert.match(archSentence({ ...base, margin: -Infinity }), /every one runs far outside it/);
+  assert.doesNotMatch(archSentence({ ...base, margin: -Infinity }), /Infinity/);
+  assert.equal(formatShare(0.0004), 'under 0.1%');
+  assert.equal(formatShare(0.0054), '0.5%');
+  assert.equal(formatShare(0.054), '5%');
 });
