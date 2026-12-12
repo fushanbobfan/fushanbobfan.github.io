@@ -7,7 +7,7 @@ Gallery: https://fushanbobfan.github.io/
 
 | Project | What it shows | Folder |
 |---|---|---|
-| [festoon](https://fushanbobfan.github.io/festoon/) | The curve of a hanging chain and the arch it becomes upside down: drag two posts, watch a chain settle into a catenary, then see which stone arches a line of thrust can hold up. | [`festoon/`](festoon/) |
+| [festoon](https://fushanbobfan.github.io/festoon/) | The curve of a hanging chain, the arch it becomes upside down and the bridge cable it becomes under a road: watch a chain settle into a catenary, see which stone arches stand, and turn the cable into a parabola. | [`festoon/`](festoon/) |
 | [dapple](https://fushanbobfan.github.io/dapple/) | Why sunlight under a tree falls in round spots: paint a gap in the leaves, raise it, and watch its spot of light turn from the gap's shape into a picture of the Sun, and into crescents during an eclipse. | [`dapple/`](dapple/) |
 | [clack](https://fushanbobfan.github.io/clack/) | Why a Newton's cradle sends out as many balls as you drop: swing steel balls into a row, see why momentum and energy allow only that, and watch the push cross the row in a fifth of a millisecond. | [`clack/`](clack/) |
 | [plimsoll](https://fushanbobfan.github.io/plimsoll/) | Why a ship stays upright: heel a hull, watch its centre of buoyancy slide to the low side, read the righting lever at every angle, and let it roll back, loll or capsize. | [`plimsoll/`](plimsoll/) |
