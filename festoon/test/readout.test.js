@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { catenary, parabola } from '../src/catenary.js';
-import { summarize, shapeSentence, pullSentence, settleSentence, formatLength, formatTimes, angleText, archSentence, formatShare } from '../src/readout.js';
+import { summarize, shapeSentence, pullSentence, settleSentence, formatLength, formatTimes, angleText, archSentence, bridgeSentence, formatShare } from '../src/readout.js';
 
 const A = { x: 0, y: 0 };
 const B = { x: 10, y: 0 };
@@ -87,4 +87,11 @@ test('the arch verdict follows the margin of its best line of thrust', () => {
   assert.equal(formatShare(0.0004), 'under 0.1%');
   assert.equal(formatShare(0.0054), '0.5%');
   assert.equal(formatShare(0.054), '5%');
+});
+
+test('the bridge sentence names the nearer curve', () => {
+  assert.match(bridgeSentence({ q: 0, toCatenary: 0, toParabola: 1.47 }), /catenary, up to 1.47 m from the parabola/);
+  assert.match(bridgeSentence({ q: 1, toCatenary: 1.47, toParabola: 0 }), /exactly a parabola/);
+  assert.match(bridgeSentence({ q: 0.5, toCatenary: 0.8, toParabola: 0.67 }), /50% of the weight.*closer to the parabola/);
+  assert.match(bridgeSentence({ q: 0.2, toCatenary: 0.3, toParabola: 1.1 }), /closer to the catenary/);
 });

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>festoon · the hanging chain and the standing arch</title>
-  <meta name="description" content="Hang a chain between two posts and watch it settle into a catenary: compare it with the parabola of the same length, see how hard it pulls on its posts, then turn it upside down into a stone arch and find which arches stand.">
+  <title>festoon · the hanging chain, the standing arch and the bridge cable</title>
+  <meta name="description" content="Hang a chain between two posts and watch it settle into a catenary: compare it with the parabola of the same length, see how hard it pulls on its posts, turn it upside down into a stone arch and find which arches stand, and hang a road from it as a suspension bridge.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -127,6 +127,40 @@
         <dt>Thinnest ring of this shape that stands</dt><dd id="r-arch-min"></dd>
         <dt>Narrowest band of the ring that holds a line of thrust</dt><dd id="r-arch-margin"></dd>
         <dt>Sideways push on each springing</dt><dd id="r-arch-thrust"></dd>
+      </dl>
+    </section>
+    <section class="bridge" aria-labelledby="bridge-title">
+      <h2 id="bridge-title">Hang a road from it</h2>
+      <p>A suspension bridge's main cable is a chain that carries a road. The cable's own weight is spread
+        along the cable, which makes a catenary, but the road's weight hangs from it on vertical hangers,
+        spread evenly along the span, and a load spread evenly along the span makes a parabola. Move the
+        weight from the cable to the road and watch the curve change from one to the other.</p>
+      <div class="controls">
+        <div class="field grow">
+          <label for="deck-share">Share of the weight in the road: <output id="deck-share-value" for="deck-share"></output></label>
+          <input id="deck-share" type="range" min="0" max="1" step="0.01" value="0.8">
+        </div>
+        <div class="field grow">
+          <label for="cable-sag">Sag of the cable: <output id="cable-sag-value" for="cable-sag"></output></label>
+          <input id="cable-sag" type="range" min="5" max="50" step="0.5" value="10">
+        </div>
+        <div class="field">
+          <span class="label">Towers 100 m apart</span>
+        </div>
+      </div>
+      <canvas id="bridge" width="900" height="420" aria-label="A suspension bridge: towers, the main cable, hangers and the road, with the catenary and the parabola through the same points."></canvas>
+      <p class="legend">
+        <span class="key chain">main cable</span>
+        <span class="key catenary">catenary, same towers and sag</span>
+        <span class="key parabola">parabola, same towers and sag</span>
+      </p>
+      <p id="bridge-sentence"></p>
+      <dl>
+        <dt>Largest gap to the catenary</dt><dd id="r-bridge-cat"></dd>
+        <dt>Largest gap to the parabola</dt><dd id="r-bridge-par"></dd>
+        <dt>Horizontal pull</dt><dd id="r-bridge-h"></dd>
+        <dt>Pull at each tower</dt><dd id="r-bridge-tower"></dd>
+        <dt>Length of cable</dt><dd id="r-bridge-length"></dd>
       </dl>
     </section>
   </main>

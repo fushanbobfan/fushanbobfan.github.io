@@ -1,7 +1,7 @@
 {
   "name": "festoon",
   "version": "0.1.0",
-  "description": "The curve of a hanging chain, and the stone arch it becomes upside down: a chain of links settles into a catenary, and arches of four shapes show whether a line of thrust fits inside their stones.",
+  "description": "The curve of a hanging chain, and the stone arch it becomes upside down: a chain of links settles into a catenary, arches of four shapes show whether a line of thrust fits inside their stones, and a suspension cable turns from catenary to parabola.",
   "type": "module",
   "scripts": {
     "test": "node --test",
@@ -12,6 +12,7 @@
     "hanging chain",
     "mechanics",
     "masonry arch",
+    "suspension bridge",
     "simulation",
     "education"
   ],

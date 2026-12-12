@@ -240,3 +240,48 @@ export function drawArch(ctx, view, arch, points) {
   }
   return outside;
 }
+
+// Towers, the road, the hangers and the main cable, with the two pure
+// curves through the same points drawn over it for comparison.
+export function drawBridge(ctx, view, c, { catenaryY, parabolaY, hangers = 40 }) {
+  const half = c.span / 2;
+  const road = -c.sag - 0.04 * c.span;
+  const px = (x, y) => view.toPx(x, y);
+  // Water or ground under the road.
+  const base = px(0, road - 0.06 * c.span).y;
+  ctx.fillStyle = '#d6e4ec';
+  ctx.fillRect(0, base, view.width, view.height - base);
+  // Towers rise from below the road to the cable's saddles.
+  ctx.fillStyle = COLORS.post;
+  for (const x of [-half, half]) {
+    const top = px(x, 0.02 * c.span);
+    const foot = px(x, road - 0.06 * c.span);
+    const w = Math.max(6, 0.012 * c.span * view.scale);
+    ctx.fillRect(top.x - w / 2, top.y, w, foot.y - top.y);
+  }
+  // Hangers.
+  ctx.strokeStyle = '#7f8c8d';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = 1; i < hangers; i++) {
+    const x = -half + (c.span * i) / hangers;
+    const a = px(x, c.y(x));
+    const b = px(x, road);
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+  }
+  ctx.stroke();
+  // The road, running past the towers.
+  ctx.strokeStyle = '#4d4d4d';
+  ctx.lineWidth = Math.max(4, 0.012 * c.span * view.scale);
+  ctx.beginPath();
+  const r0 = px(-half - 0.08 * c.span, road);
+  const r1 = px(half + 0.08 * c.span, road);
+  ctx.moveTo(r0.x, r0.y);
+  ctx.lineTo(r1.x, r1.y);
+  ctx.stroke();
+  drawCurve(ctx, view, c.y, -half, half, { color: COLORS.chain, width: 3.5 });
+  drawCurve(ctx, view, catenaryY, -half, half, { color: COLORS.catenary, dash: [9, 6], width: 2 });
+  drawCurve(ctx, view, parabolaY, -half, half, { color: COLORS.parabola, dash: [2, 5], width: 2.5 });
+  return road;
+}

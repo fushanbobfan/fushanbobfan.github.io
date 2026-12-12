@@ -113,3 +113,19 @@ export function formatShare(x) {
   if (pct < 1) return `${pct.toFixed(1)}%`;
   return `${pct.toFixed(0)}%`;
 }
+
+// What the cable is closest to, given its gaps to the two pure curves.
+export function bridgeSentence({ q, toCatenary, toParabola }) {
+  if (q === 0) {
+    return 'With no road the cable is just the hanging chain: a catenary, '
+      + `up to ${formatLength(toParabola)} from the parabola through the same points.`;
+  }
+  if (q === 1) {
+    return 'With all the weight in the road the cable is exactly a parabola: every metre of span '
+      + 'hangs the same load from it, as a weightless string under an evenly spread load would hang.';
+  }
+  const closer = toParabola < toCatenary ? 'parabola' : 'catenary';
+  return `With ${formatShare(q)} of the weight in the road the cable lies between the two curves: `
+    + `${formatLength(toParabola)} from the parabola at most and ${formatLength(toCatenary)} from the catenary, `
+    + `closer to the ${closer}.`;
+}
