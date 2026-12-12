@@ -170,3 +170,73 @@ export function drawPull(ctx, view, P, slope, pull, pxPerWeight, side) {
   ctx.fillText(`${pull >= 10 ? pull.toFixed(0) : pull.toFixed(2)} W`, p.x + (side === 'left' ? -10 : 10), p.y - 10);
   return len;
 }
+
+export const STONE = {
+  block: '#cbbf9f',
+  joint: '#8a7d62',
+  ground: '#6b5a48',
+  thrust: '#c0392b',
+  outside: '#e67e22',
+};
+
+// The ground, the abutments, the blocks of the ring, and the line of
+// thrust through them, thick and orange where it runs outside the stone.
+export function drawArch(ctx, view, arch, points) {
+  ctx.lineWidth = 1;
+  for (const block of arch.blocks) {
+    ctx.beginPath();
+    block.poly.forEach((p, i) => {
+      const q = view.toPx(p.x, p.y);
+      if (i === 0) ctx.moveTo(q.x, q.y);
+      else ctx.lineTo(q.x, q.y);
+    });
+    ctx.closePath();
+    ctx.fillStyle = STONE.block;
+    ctx.fill();
+    ctx.strokeStyle = STONE.joint;
+    ctx.stroke();
+  }
+  // Ground and abutments go over the foot of the ring, which is cut square
+  // to the centre line and so dips a little below the springing.
+  const ground = view.toPx(0, 0).y;
+  ctx.fillStyle = STONE.ground;
+  ctx.fillRect(0, ground, view.width, view.height - ground);
+  const t = arch.thickness;
+  for (const side of [-1, 1]) {
+    const j = side < 0 ? arch.joints[0] : arch.joints[arch.joints.length - 1];
+    const xs = [j.inner.x, j.outer.x];
+    const left = Math.min(...xs) - (side < 0 ? t : 0);
+    const right = Math.max(...xs) + (side > 0 ? t : 0);
+    const a = view.toPx(left, Math.max(j.inner.y, j.outer.y));
+    const b = view.toPx(right, 0);
+    ctx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
+  }
+  if (!points) return 0;
+  let outside = 0;
+  for (let i = 0; i + 1 < points.length; i++) {
+    const p = points[i];
+    const q = points[i + 1];
+    const out = p.t < 0 || p.t > 1 || q.t < 0 || q.t > 1;
+    if (out) outside++;
+    const a = view.toPx(p.x, p.y);
+    const b = view.toPx(q.x, q.y);
+    ctx.strokeStyle = out ? STONE.outside : STONE.thrust;
+    ctx.lineWidth = out ? 5 : 2.5;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
+  // Mark where the line just touches a face of the ring: a hinge would
+  // form there.
+  ctx.fillStyle = STONE.thrust;
+  for (const p of points) {
+    if (Math.abs(p.t) <= 0.02 || Math.abs(p.t - 1) <= 0.02) {
+      const a = view.toPx(p.x, p.y);
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  return outside;
+}

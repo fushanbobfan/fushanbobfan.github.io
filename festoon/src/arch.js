@@ -242,11 +242,16 @@ export function stands(arch) {
   return feasible(rows(arch, 0).list) !== null;
 }
 
-// The thinnest ring of this shape that still stands, by bisection.
+// The thinnest ring of this shape that still stands, by bisection between
+// a ten-thousandth of the span and 60% of it. Returns 0 when even the
+// thinnest of these stands, null when even the thickest falls.
+export const THINNEST = 1e-4;
+
 export function minThickness(curve, span, blocks, { iterations = 30 } = {}) {
-  let lo = 1e-4 * span;
+  let lo = THINNEST * span;
   let hi = 0.6 * span;
   if (!stands(buildArch(curve, hi, blocks))) return null;
+  if (stands(buildArch(curve, lo, blocks))) return 0;
   for (let i = 0; i < iterations; i++) {
     const mid = (lo + hi) / 2;
     if (stands(buildArch(curve, mid, blocks))) hi = mid;
