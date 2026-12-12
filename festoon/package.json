@@ -1,0 +1,20 @@
+{
+  "name": "festoon",
+  "version": "0.1.0",
+  "description": "The curve of a hanging chain: watch a chain of links settle into a catenary between two posts and compare it with the parabola of the same length.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "serve": "node scripts/serve.js"
+  },
+  "keywords": [
+    "catenary",
+    "hanging chain",
+    "mechanics",
+    "simulation",
+    "education"
+  ],
+  "license": "MIT",
+  "author": "Jiayi Fan",
+  "private": false
+}
