@@ -129,20 +129,20 @@ canvas {
 }
 
 h2 { font-size: 1.35rem; margin: 40px 0 8px; }
-.arch .controls { margin-top: 14px; }
+.arch .controls, .bridge .controls { margin-top: 14px; }
 .key.stone::before { border-top: 8px solid #cbbf9f; }
 .key.thrust::before { border-top-color: #c0392b; }
 .key.outside::before { border-top: 5px solid #e67e22; }
-#arch-sentence { margin: 12px 0 8px; }
-.arch dl {
+#arch-sentence, #bridge-sentence { margin: 12px 0 8px; }
+.arch dl, .bridge dl {
   display: grid;
   grid-template-columns: minmax(200px, 0.8fr) 1fr;
   gap: 10px 32px;
   margin: 12px 0 0;
   align-items: baseline;
 }
-.arch dt { color: var(--muted); font-size: 0.9rem; }
-.arch dd { margin: 0; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.arch dt, .bridge dt { color: var(--muted); font-size: 0.9rem; }
+.arch dd, .bridge dd { margin: 0; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) {
-  .arch dl { grid-template-columns: 1fr; }
+  .arch dl, .bridge dl { grid-template-columns: 1fr; }
 }

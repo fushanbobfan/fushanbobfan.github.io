@@ -300,3 +300,24 @@ test('the arch can copy the chain\'s sag', () => {
   assert.equal(byId['arch-rise'].value, '3.9');
   assert.equal(text('arch-rise-value'), '3.90 m');
 });
+
+test('the bridge cable moves from catenary to parabola as the road takes the weight', () => {
+  const pick = (id, v) => {
+    byId[id].value = String(v);
+    byId[id].dispatch('input');
+  };
+  assert.equal(text('deck-share-value'), '80%');
+  assert.match(text('bridge-sentence'), /closer to the parabola/);
+  pick('cable-sag', 40);
+  pick('deck-share', 0);
+  assert.equal(text('deck-share-value'), 'none');
+  assert.equal(text('r-bridge-cat'), 'none: the cable is the catenary');
+  assert.match(text('bridge-sentence'), /just the hanging chain/);
+  pick('deck-share', 1);
+  assert.equal(text('r-bridge-par'), 'none: the cable is the parabola');
+  assert.equal(text('r-bridge-cat'), '1.47 m');
+  assert.match(text('bridge-sentence'), /exactly a parabola/);
+  assert.match(text('r-bridge-tower'), /leaving the tower \d+° below level/);
+  const ctx = byId.bridge.getContext('2d');
+  assert.ok(ctx.calls.fillRect.length >= 3, 'water and two towers');
+});

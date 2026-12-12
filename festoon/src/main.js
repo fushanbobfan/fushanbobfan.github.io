@@ -1,8 +1,9 @@
 import { catenary, parabola } from './catenary.js';
 import { createChain, setLength, step, shake, hold, compare, fastest } from './chain.js';
 import { fitView, sceneBox } from './view.js';
-import { clear, drawGrid, drawScaleBar, drawPost, drawCurve, drawChain, drawPull, drawArch, COLORS } from './draw.js';
-import { summarize, shapeSentence, pullSentence, settleSentence, formatLength, formatTimes, angleText, archSentence, formatShare } from './readout.js';
+import { clear, drawGrid, drawScaleBar, drawPost, drawCurve, drawChain, drawPull, drawArch, drawBridge, COLORS } from './draw.js';
+import { summarize, shapeSentence, pullSentence, settleSentence, formatLength, formatTimes, angleText, archSentence, bridgeSentence, formatShare } from './readout.js';
+import { cable, catenaryThrough, parabolaThrough, gapTo } from './bridge.js';
 import { SHAPES, fixedRise, buildArch, bestThrust, minThickness, thrustPoints } from './arch.js';
 
 const $ = (id) => document.getElementById(id);
@@ -350,6 +351,47 @@ $('arch-from-chain').addEventListener('click', () => {
   updateArch();
 });
 
+// The suspension bridge.
+
+const BRIDGE_SPAN = 100;
+const bridgeCanvas = $('bridge');
+const bridgeCtx = bridgeCanvas.getContext('2d');
+
+export function updateBridge() {
+  const q = Number($('deck-share').value);
+  const sag = Number($('cable-sag').value);
+  $('deck-share-value').textContent = q === 0 ? 'none' : formatShare(q);
+  $('cable-sag-value').textContent = `${formatLength(sag)}, ${formatShare(sag / BRIDGE_SPAN)} of the span`;
+  const c = cable(BRIDGE_SPAN, sag, q);
+  const catenaryY = catenaryThrough(BRIDGE_SPAN, sag);
+  const parabolaY = parabolaThrough(BRIDGE_SPAN, sag);
+  const toCatenary = gapTo(c, catenaryY);
+  const toParabola = gapTo(c, parabolaY);
+  const road = -sag - 0.04 * BRIDGE_SPAN;
+  const view = fitView(
+    { left: -0.6 * BRIDGE_SPAN, right: 0.6 * BRIDGE_SPAN, bottom: road - 0.08 * BRIDGE_SPAN, top: 0.05 * BRIDGE_SPAN },
+    bridgeCanvas.width,
+    bridgeCanvas.height,
+    0.04,
+  );
+  clear(bridgeCtx, view);
+  drawBridge(bridgeCtx, view, c, { catenaryY, parabolaY });
+  $('bridge-sentence').textContent = bridgeSentence({ q, toCatenary, toParabola });
+  // The solver matches a pure curve to well under a micrometre.
+  const gap = (g, name) => (g < 1e-6 ? `none: the cable is the ${name}` : formatLength(g));
+  $('r-bridge-cat').textContent = gap(toCatenary, 'catenary');
+  $('r-bridge-par').textContent = gap(toParabola, 'parabola');
+  $('r-bridge-h').textContent = `${formatTimes(c.H)} the weight of cable and road`;
+  $('r-bridge-tower').textContent = `${formatTimes(c.towerPull)} that weight, ${angleText(c.towerAngle).replace('leaving the post', 'leaving the tower')}`;
+  $('r-bridge-length').textContent = `${formatLength(c.length)}, ${formatShare(c.length / BRIDGE_SPAN - 1)} more than the span`;
+  return { c, toCatenary, toParabola };
+}
+
+for (const id of ['deck-share', 'cable-sag']) {
+  $(id).addEventListener('input', () => updateBridge());
+}
+
 changed({ redrop: true });
 updateArch();
+updateBridge();
 requestAnimationFrame(frame);
