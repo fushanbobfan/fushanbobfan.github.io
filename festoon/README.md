@@ -10,9 +10,11 @@ same length.
 
 Turned upside down, the chain's curve becomes the best shape for a stone
 arch, as Robert Hooke put it in 1675: as hangs the flexible line, so but
-inverted will stand the rigid arch. The second half of the page builds
+inverted will stand the rigid arch. The second part of the page builds
 arches of four shapes and finds whether a line of thrust fits inside their
-stones.
+stones. The third hangs a road from the chain, as in a suspension bridge,
+and shows the cable turning from a catenary into a parabola as the road
+takes over the weight.
 
 **Live demo:** https://fushanbobfan.github.io/festoon/
 
@@ -62,6 +64,13 @@ Run the tests with `npm test` (Node 20 or later).
   a face. A sentence says whether the arch stands and how thin a ring of
   that shape could be; "Copy the chain's sag" gives the arch the shape of
   the chain above.
+
+- **Hang a road from it**: a suspension bridge with towers 100 m apart,
+  its cable sagging 5 to 50 m, and the share of the weight carried by the
+  road from none to all. The cable is drawn with its hangers and road, and
+  with the catenary and the parabola through the same towers and lowest
+  point; readouts give the largest gap to each, the horizontal pull, the
+  pull and angle at the towers and the cable's length.
 
 ## The model
 
@@ -125,6 +134,22 @@ Run the tests with `npm test` (Node 20 or later).
   the points where they meet, so the ring keeps its thickness there. A
   ring too thick for its blocks would have joints reaching across the
   axis; the search for the thinnest ring starts below that thickness.
+
+## The bridge
+
+- The cable weighs w_c per metre of its length and the road w_d per metre
+  of span, hung on vertical hangers. With the towers level the horizontal
+  pull H is the same all along, and H y'' = w_c √(1 + y'²) + w_d. From the
+  lowest point (slope zero, depth equal to the sag) this is integrated
+  with fourth-order Runge–Kutta to the tower, and H is found by bisection
+  so the cable reaches the tower's top. The road's share q of the whole
+  weight fixes w_d and w_c once the cable's length is known; the length
+  in turn depends on the shape, so the two are iterated together.
+- With q = 0 the cable is the catenary through the same points; with
+  q = 1 it is the parabola, with H = W s / (8 d) for whole weight W,
+  span s and sag d. The tests check both ends, that
+  the towers together hold up the whole weight, and that the gap to the
+  catenary grows steadily as the road takes more of the weight.
 
 ## Licence
 
