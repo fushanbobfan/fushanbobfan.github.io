@@ -36,6 +36,8 @@ Run the tests with `npm test` (Node 20 or later).
   post to move it; the chain follows. A post cannot be pulled farther than
   the chain reaches, and a chain made shorter than the gap draws the posts
   together. "Shake" kicks the links and "Drop it again" starts over.
+  "Pause" holds the chain still; it keeps hanging from the posts if they
+  move. The chain falls at the same pace whatever the screen's frame rate.
 - **Over the chain**, the catenary of the same length (dashed) and the
   parabola through the same posts with the same length (dotted), and an
   arrow at each post for the chain's pull on it, in multiples of the

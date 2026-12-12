@@ -213,3 +213,43 @@ test('the shortest chain keeps the posts 2 m apart and lowers the right one inst
   assert.ok(Math.hypot(span, rise) < 2.5, 'the chain still reaches');
   assert.doesNotMatch(text('r-sag'), /NaN/);
 });
+
+test("moving a post while paused carries the chain's end with it", () => {
+  set('links', 40);
+  preset('garland');
+  run(300);
+  if (byId.pause.textContent === 'Pause') byId.pause.click();
+  set('span', 3);
+  const arcs = canvas.getContext('2d').calls.arc;
+  const post = arcs[arcs.length - 1];
+  const ellipses = canvas.getContext('2d').calls.ellipse;
+  // The last oval is the second link from the right post; ovals are two
+  // links apart, so it lies about one and a half links from the post.
+  const last = ellipses[ellipses.length - 1];
+  const before = ellipses[ellipses.length - 2];
+  const twoLinks = Math.hypot(last[0] - before[0], last[1] - before[1]);
+  const reach = Math.hypot(last[0] - post[0], last[1] - post[1]);
+  assert.ok(reach < 1.2 * twoLinks, `the chain still reaches the moved post: ${reach} px, links ${twoLinks / 2} px`);
+  byId.drop.click();
+  assert.equal(byId.pause.textContent, 'Pause', 'dropping again lets it fall');
+});
+
+test('the simulation keeps time by the clock, not by the number of frames', () => {
+  preset('garland');
+  // Frames 1/120 s apart for half a second, against 1/60 s apart.
+  const fall = (gap) => {
+    preset('garland');
+    let t = 1000;
+    for (let k = 0; k < 0.5 / gap; k++) {
+      const pending = [...frames.values()];
+      frames.clear();
+      t += gap * 1000;
+      for (const fn of pending) fn(t);
+    }
+    return text('r-sag') && byId.scene.getContext('2d').calls.ellipse.slice(-20).map((c) => c[1]);
+  };
+  const a = fall(1 / 60);
+  const b = fall(1 / 120);
+  const worst = Math.max(...a.map((y, i) => Math.abs(y - b[i])));
+  assert.ok(worst < 3, `positions after 0.5 s differ by ${worst} px`);
+});

@@ -1,8 +1,8 @@
 import { catenary, parabola } from './catenary.js';
-import { createChain, setLength, step, shake, compare, fastest } from './chain.js';
+import { createChain, setLength, step, shake, hold, compare, fastest } from './chain.js';
 import { fitView, sceneBox } from './view.js';
 import { clear, drawGrid, drawScaleBar, drawPost, drawCurve, drawChain, drawPull, COLORS } from './draw.js';
-import { summarize, shapeSentence, pullSentence, settleSentence, formatLength, formatTimes } from './readout.js';
+import { summarize, shapeSentence, pullSentence, settleSentence, formatLength, formatTimes, angleText } from './readout.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('scene');
@@ -105,8 +105,8 @@ function writeReadout() {
   $('r-para').textContent = formatLength(s.paraSag);
   $('r-gap').textContent = formatLength(s.gap);
   $('r-pull-h').textContent = `${formatTimes(s.horizontal)} the chain's weight`;
-  $('r-pull-left').textContent = `${formatTimes(s.left)} W, leaving the post ${s.angleLeft.toFixed(0)}° below level`;
-  $('r-pull-right').textContent = `${formatTimes(s.right)} W, leaving the post ${s.angleRight.toFixed(0)}° below level`;
+  $('r-pull-left').textContent = `${formatTimes(s.left)} W, ${angleText(s.angleLeft)}`;
+  $('r-pull-right').textContent = `${formatTimes(s.right)} W, ${angleText(s.angleRight)}`;
   $('shape-sentence').textContent = shapeSentence(s);
   $('pull-sentence').textContent = pullSentence(s);
 }
@@ -122,6 +122,9 @@ function changed({ redrop = false, refit = true } = {}) {
   if (redrop || !state.chain) drop();
   else {
     setLength(state.chain, state.length);
+    // While paused the chain does not move by itself, but it still hangs
+    // from the posts and keeps its length.
+    if (state.paused) hold(state.chain, state.A, B());
     if (refit) refitView();
   }
 }
@@ -164,7 +167,10 @@ for (const button of document.querySelectorAll('[data-preset]')) {
   });
 }
 
-$('drop').addEventListener('click', () => drop());
+$('drop').addEventListener('click', () => {
+  drop();
+  if (state.paused) togglePause();
+});
 $('shake').addEventListener('click', () => {
   shake(state.chain, Math.max(0.02, state.length * 0.01));
   if (state.paused) togglePause();
@@ -250,12 +256,21 @@ function render() {
   }
 }
 
-function frame() {
-  if (!state.paused) step(state.chain, state.A, B(), DT);
+// Each frame advances by the time since the last one, so the chain falls
+// at the same pace on any screen, in substeps of at most 1/240 s. A long
+// pause (a hidden tab) is not made up.
+let lastTime = null;
+
+function frame(time) {
+  const elapsed = lastTime === null ? DT : (time - lastTime) / 1000;
+  lastTime = time;
+  const dt = elapsed > 0 && elapsed < 0.1 ? elapsed : DT;
+  const substeps = Math.max(1, Math.ceil(dt * 240));
+  if (!state.paused) step(state.chain, state.A, B(), dt, { substeps });
   render();
   if (state.frame++ % 10 === 0) {
     const { worst } = compare(state.chain, state.cat.y);
-    const speed = state.paused ? 0 : fastest(state.chain, DT / 4);
+    const speed = state.paused ? 0 : fastest(state.chain, dt / substeps);
     $('settle-sentence').textContent = settleSentence(worst, speed);
   }
   requestAnimationFrame(frame);
