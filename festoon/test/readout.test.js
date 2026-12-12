@@ -1,0 +1,65 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { catenary, parabola } from '../src/catenary.js';
+import { summarize, shapeSentence, pullSentence, settleSentence, formatLength, formatTimes } from '../src/readout.js';
+
+const A = { x: 0, y: 0 };
+const B = { x: 10, y: 0 };
+const summary = (L, b = B) => summarize(catenary(A, b, L), parabola(A, b, L));
+
+test('lengths read in the unit that suits them', () => {
+  assert.equal(formatLength(12.345), '12.3 m');
+  assert.equal(formatLength(2.5), '2.50 m');
+  assert.equal(formatLength(0.48), '48 cm');
+  assert.equal(formatLength(0.048), '4.8 cm');
+  assert.equal(formatLength(0.0028), '2.8 mm');
+  assert.equal(formatLength(0.00072), '0.72 mm');
+  assert.equal(formatTimes(0.389), '0.39 ×');
+  assert.equal(formatTimes(12.34), '12.3 ×');
+  assert.equal(formatTimes(250), '250 ×');
+});
+
+test('the summary of a level chain', () => {
+  const s = summary(12);
+  assert.equal(s.span, 10);
+  assert.equal(s.rise, 0);
+  assert.ok(Math.abs(s.slack - 0.2) < 1e-12);
+  assert.ok(Math.abs(s.left - s.right) < 1e-12);
+  assert.ok(Math.abs(s.angleLeft - s.angleRight) < 1e-9);
+  assert.ok(s.paraSag > s.sag);
+});
+
+test('the shape sentence moves from "too little to see" to a plain difference', () => {
+  assert.match(shapeSentence(summary(10.2)), /too little to see/);
+  assert.match(shapeSentence(summary(12)), /close, but not the same curve/);
+  assert.match(shapeSentence(summary(20)), /flatter at the bottom and steeper at the sides/);
+});
+
+test('the pull sentence matches how tight the chain is', () => {
+  assert.match(pullSentence(summary(10.05)), /halve the sag and the pull roughly doubles/);
+  assert.match(pullSentence(summary(12)), /the same horizontal pull at every link/);
+  assert.match(pullSentence(summary(30)), /mostly downward/);
+});
+
+test('halving a shallow sag roughly doubles the pull', () => {
+  // Find two lengths whose sags differ by a factor of two.
+  const sagOf = (L) => summary(L).sag;
+  const solve = (target) => {
+    let lo = 10.0001;
+    let hi = 11;
+    for (let i = 0; i < 80; i++) {
+      const mid = (lo + hi) / 2;
+      if (sagOf(mid) < target) lo = mid;
+      else hi = mid;
+    }
+    return lo;
+  };
+  const deep = summary(solve(0.4)).horizontal;
+  const shallow = summary(solve(0.2)).horizontal;
+  assert.ok(Math.abs(shallow / deep - 2) < 0.05, `${shallow / deep}`);
+});
+
+test('the settle sentence says whether the chain still moves', () => {
+  assert.match(settleSentence(0.3, 1), /still moving.*30 cm/);
+  assert.match(settleSentence(0.0021, 0.001), /at rest, every joint within 2.1 mm/);
+});

@@ -1,0 +1,265 @@
+import { catenary, parabola } from './catenary.js';
+import { createChain, setLength, step, shake, compare, fastest } from './chain.js';
+import { fitView, sceneBox } from './view.js';
+import { clear, drawGrid, drawScaleBar, drawPost, drawCurve, drawChain, drawPull, COLORS } from './draw.js';
+import { summarize, shapeSentence, pullSentence, settleSentence, formatLength, formatTimes } from './readout.js';
+
+const $ = (id) => document.getElementById(id);
+const canvas = $('scene');
+const ctx = canvas.getContext('2d');
+
+const inputs = {
+  span: $('span'),
+  rise: $('rise'),
+  length: $('length'),
+  links: $('links'),
+};
+
+export const PRESETS = {
+  line: { span: 12, rise: 0, length: 12.3 },
+  garland: { span: 6, rise: 0, length: 8 },
+  necklace: { span: 3, rise: 0, length: 9 },
+  uneven: { span: 10, rise: 4, length: 14 },
+  taut: { span: 12, rise: 0, length: 12.12 },
+  loop: { span: 2, rise: 0, length: 20 },
+};
+
+// The chain must stay a little longer than the straight line between the
+// posts: a chain pulled perfectly straight would need an endless pull.
+const MIN_SLACK = 1.002;
+const DT = 1 / 60;
+
+const state = {
+  A: { x: 0, y: 0 },
+  span: Number(inputs.span.value),
+  rise: Number(inputs.rise.value),
+  length: Number(inputs.length.value),
+  links: Number(inputs.links.value),
+  paused: false,
+  dragging: null,
+  view: null,
+  chain: null,
+  cat: null,
+  par: null,
+  summary: null,
+  frame: 0,
+};
+
+const B = () => ({ x: state.A.x + state.span, y: state.A.y + state.rise });
+
+function say(text) {
+  $('status').textContent = text;
+}
+
+// Shorten the reach between the posts if the chain cannot span it.
+function keepReachable() {
+  const reach = state.length / MIN_SLACK;
+  const d = Math.hypot(state.span, state.rise);
+  if (d <= reach) return false;
+  // Scale both towards the left post, then round towards zero onto the
+  // sliders' 1 cm steps so the posts never end up out of reach.
+  const k = reach / d;
+  const toStep = (v) => Math.trunc(v * 100) / 100;
+  state.span = toStep(state.span * k);
+  state.rise = toStep(state.rise * k);
+  // The posts stay at least 2 m apart, as on the slider; the height
+  // difference gives way instead.
+  if (state.span < 2) {
+    state.span = 2;
+    state.rise = Math.sign(state.rise) * toStep(Math.sqrt(reach * reach - 4));
+  }
+  return true;
+}
+
+function refitView() {
+  const lowest = Math.min(state.cat.lowest.y, ...state.chain.y);
+  state.view = fitView(sceneBox(state.A, B(), lowest), canvas.width, canvas.height, 0.07);
+}
+
+function updateCurves() {
+  state.cat = catenary(state.A, B(), state.length);
+  state.par = parabola(state.A, B(), state.length);
+  state.summary = summarize(state.cat, state.par);
+  writeReadout();
+}
+
+function syncInputs() {
+  inputs.span.value = state.span.toFixed(2);
+  inputs.rise.value = state.rise.toFixed(2);
+  inputs.length.value = state.length.toFixed(2);
+  inputs.links.value = String(state.links);
+  $('span-value').textContent = formatLength(state.span);
+  $('rise-value').textContent = Math.abs(state.rise) < 0.05
+    ? 'level with the left'
+    : `${formatLength(Math.abs(state.rise))} ${state.rise > 0 ? 'higher' : 'lower'}`;
+  $('length-value').textContent = formatLength(state.length);
+  $('links-value').textContent = String(state.links);
+}
+
+function writeReadout() {
+  const s = state.summary;
+  const level = Math.abs(s.rise) < 0.05;
+  const height = level ? 'level' : `the right ${formatLength(Math.abs(s.rise))} ${s.rise > 0 ? 'higher' : 'lower'}`;
+  $('r-span').textContent = `${formatLength(s.span)} apart, ${height}; chain ${(s.slack * 100).toFixed(1)}% longer than the gap`;
+  $('r-sag').textContent = formatLength(s.sag);
+  $('r-para').textContent = formatLength(s.paraSag);
+  $('r-gap').textContent = formatLength(s.gap);
+  $('r-pull-h').textContent = `${formatTimes(s.horizontal)} the chain's weight`;
+  $('r-pull-left').textContent = `${formatTimes(s.left)} W, leaving the post ${s.angleLeft.toFixed(0)}° below level`;
+  $('r-pull-right').textContent = `${formatTimes(s.right)} W, leaving the post ${s.angleRight.toFixed(0)}° below level`;
+  $('shape-sentence').textContent = shapeSentence(s);
+  $('pull-sentence').textContent = pullSentence(s);
+}
+
+function drop() {
+  state.chain = createChain(state.A, B(), state.length, state.links);
+  refitView();
+}
+
+function changed({ redrop = false, refit = true } = {}) {
+  syncInputs();
+  updateCurves();
+  if (redrop || !state.chain) drop();
+  else {
+    setLength(state.chain, state.length);
+    if (refit) refitView();
+  }
+}
+
+function readInputs(which) {
+  state.span = Number(inputs.span.value);
+  state.rise = Number(inputs.rise.value);
+  state.length = Number(inputs.length.value);
+  if (keepReachable()) {
+    if (which === 'length') {
+      // The chain was made shorter than the gap: move the posts in rather than stretch it.
+      say('The chain is too short to reach that far, so the posts moved closer.');
+    } else {
+      say('The chain is pulled as tight as it goes; the post cannot move farther.');
+    }
+  } else {
+    say('');
+  }
+}
+
+for (const key of ['span', 'rise', 'length']) {
+  inputs[key].addEventListener('input', () => {
+    readInputs(key);
+    changed();
+  });
+}
+
+inputs.links.addEventListener('input', () => {
+  state.links = Number(inputs.links.value);
+  changed({ redrop: true });
+});
+
+for (const button of document.querySelectorAll('[data-preset]')) {
+  button.addEventListener('click', () => {
+    const p = PRESETS[button.dataset.preset];
+    Object.assign(state, p);
+    state.A = { x: 0, y: 0 };
+    say('');
+    changed({ redrop: true });
+  });
+}
+
+$('drop').addEventListener('click', () => drop());
+$('shake').addEventListener('click', () => {
+  shake(state.chain, Math.max(0.02, state.length * 0.01));
+  if (state.paused) togglePause();
+});
+$('pause').addEventListener('click', () => togglePause());
+
+function togglePause() {
+  state.paused = !state.paused;
+  $('pause').setAttribute('aria-pressed', String(state.paused));
+  $('pause').textContent = state.paused ? 'Resume' : 'Pause';
+}
+
+// Dragging a post.
+
+function pointerWorld(e) {
+  const r = canvas.getBoundingClientRect();
+  const px = ((e.clientX - r.left) * canvas.width) / r.width;
+  const py = ((e.clientY - r.top) * canvas.height) / r.height;
+  return { px, py, world: state.view.toWorld(px, py) };
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  const { px, py } = pointerWorld(e);
+  for (const [name, P] of [['right', B()], ['left', state.A]]) {
+    const p = state.view.toPx(P.x, P.y);
+    if (Math.hypot(p.x - px, p.y - py) < 20) {
+      state.dragging = name;
+      canvas.classList.add('dragging');
+      canvas.setPointerCapture(e.pointerId);
+      return;
+    }
+  }
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!state.dragging) return;
+  const { world } = pointerWorld(e);
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const round = (v) => Math.round(v * 100) / 100;
+  const right = B();
+  if (state.dragging === 'right') {
+    state.span = clamp(round(world.x - state.A.x), 2, 16);
+    state.rise = clamp(round(world.y - state.A.y), -6, 6);
+  } else {
+    state.span = clamp(round(right.x - world.x), 2, 16);
+    state.rise = clamp(round(right.y - world.y), -6, 6);
+  }
+  const held = keepReachable();
+  if (state.dragging === 'left') state.A = { x: right.x - state.span, y: right.y - state.rise };
+  say(held ? 'The chain is pulled as tight as it goes; the post cannot move farther.' : '');
+  changed({ refit: false });
+});
+
+function endDrag() {
+  if (!state.dragging) return;
+  state.dragging = null;
+  canvas.classList.remove('dragging');
+  refitView();
+}
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+
+// Drawing.
+
+function render() {
+  const { view, chain, cat, par, summary } = state;
+  clear(ctx, view);
+  const grid = drawGrid(ctx, view);
+  drawScaleBar(ctx, view, grid, formatLength(grid));
+  drawPost(ctx, view, state.A, state.dragging === 'left');
+  drawPost(ctx, view, B(), state.dragging === 'right');
+  if ($('show-parabola').checked) {
+    drawCurve(ctx, view, par.y, par.left.x, par.right.x, { color: COLORS.parabola, dash: [2, 5], width: 2.5 });
+  }
+  drawChain(ctx, view, chain);
+  if ($('show-catenary').checked) {
+    drawCurve(ctx, view, cat.y, cat.left.x, cat.right.x, { color: COLORS.catenary, dash: [9, 6], width: 2 });
+  }
+  if ($('show-pull').checked) {
+    const pxPerWeight = 60;
+    drawPull(ctx, view, cat.left, cat.slope(cat.left.x), summary.left, pxPerWeight, 'left');
+    drawPull(ctx, view, cat.right, cat.slope(cat.right.x), summary.right, pxPerWeight, 'right');
+  }
+}
+
+function frame() {
+  if (!state.paused) step(state.chain, state.A, B(), DT);
+  render();
+  if (state.frame++ % 10 === 0) {
+    const { worst } = compare(state.chain, state.cat.y);
+    const speed = state.paused ? 0 : fastest(state.chain, DT / 4);
+    $('settle-sentence').textContent = settleSentence(worst, speed);
+  }
+  requestAnimationFrame(frame);
+}
+
+changed({ redrop: true });
+requestAnimationFrame(frame);
