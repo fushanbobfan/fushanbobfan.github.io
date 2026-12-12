@@ -67,10 +67,63 @@ export function step(chain, A, B, dt, { substeps = 4, passes = 8, tolerance = 1e
     py[0] = y[0] = A.y;
     px[n] = x[n] = B.x;
     py[n] = y[n] = B.y;
-    for (let k = 0; k < passes; k++) {
-      if (project(chain) < tolerance) break;
-    }
+    restore(chain, { passes, tolerance });
   }
+}
+
+// Bring every link back to its length. The direct solve linearises the
+// errors, which only holds while they are small; after a big change (the
+// chain shortened a lot at once, a post moved far in one go) single links
+// are relaxed one at a time first, which always shrinks the errors, until
+// none is out by more than LARGE.
+const LARGE = 0.01;
+
+function restore(chain, { passes = 8, tolerance = 1e-7, sweeps = 2000 } = {}) {
+  for (let k = 0; k < sweeps && stretch(chain) > LARGE; k++) {
+    if (k % 2 === 0) for (let i = 0; i < chain.n; i++) relax(chain, i);
+    else for (let i = chain.n - 1; i >= 0; i--) relax(chain, i);
+  }
+  for (let k = 0; k < passes; k++) {
+    if (project(chain) < tolerance) break;
+  }
+}
+
+// Hold the chain where it is between the posts, with no motion: used while
+// the page is paused and a post or the length changes.
+export function hold(chain, A, B) {
+  const { n, x, y, px, py } = chain;
+  x[0] = A.x;
+  y[0] = A.y;
+  x[n] = B.x;
+  y[n] = B.y;
+  restore(chain, { passes: 20 });
+  px.set(x);
+  py.set(y);
+}
+
+function stretch(chain) {
+  const { n, x, y, rest } = chain;
+  let worst = 0;
+  for (let i = 0; i < n; i++) {
+    worst = Math.max(worst, Math.abs(Math.hypot(x[i + 1] - x[i], y[i + 1] - y[i]) - rest));
+  }
+  return worst / rest;
+}
+
+function relax(chain, i) {
+  const { n, x, y, rest } = chain;
+  const dx = x[i + 1] - x[i];
+  const dy = y[i + 1] - y[i];
+  const d = Math.hypot(dx, dy) || 1e-12;
+  const diff = (d - rest) / d;
+  const wa = i === 0 ? 0 : 1;
+  const wb = i + 1 === n ? 0 : 1;
+  if (wa + wb === 0) return;
+  const share = diff / (wa + wb);
+  x[i] += dx * share * wa;
+  y[i] += dy * share * wa;
+  x[i + 1] -= dx * share * wb;
+  y[i + 1] -= dy * share * wb;
 }
 
 const scratch = { size: 0 };

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { catenary } from '../src/catenary.js';
-import { createChain, settle, compare, step, setLength, shake } from '../src/chain.js';
+import { createChain, settle, compare, step, setLength, shake, hold } from '../src/chain.js';
 
 const A = { x: 0, y: 0 };
 
@@ -88,4 +88,30 @@ test('a nearly taut chain still reaches the catenary and keeps its length', () =
     assert.ok(worst < 0.002, `${n} links: ${worst} m from a catenary that sags ${-catenary(A, B, 5.01).lowest.y} m`);
     assert.ok(Math.abs(total - 5.01) < 1e-5, `${n} links add up to ${total}`);
   }
+});
+
+test('a big change at once neither tears nor stretches the chain', () => {
+  const B = { x: 2, y: 0 };
+  const chain = createChain(A, B, 20, 40);
+  settle(chain, A, B);
+  setLength(chain, 2.5);
+  step(chain, A, B, 1 / 60);
+  assert.ok(Math.abs(compare(chain, () => 0).total - 2.5) < 1e-6, 'shortened from 20 m to 2.5 m');
+
+  const far = createChain(A, { x: 10, y: 0 }, 12, 40);
+  settle(far, A, { x: 10, y: 0 });
+  step(far, A, { x: 3, y: 5 }, 1 / 60);
+  assert.ok(Math.abs(compare(far, () => 0).total - 12) < 1e-6, 'post jumped 8.6 m');
+});
+
+test('a held chain follows its posts without moving on its own', () => {
+  const B = { x: 6, y: 0 };
+  const chain = createChain(A, B, 8, 30);
+  settle(chain, A, B);
+  const C = { x: 5, y: 1 };
+  hold(chain, A, C);
+  assert.equal(chain.x[30], 5);
+  assert.equal(chain.y[30], 1);
+  assert.ok(Math.abs(compare(chain, () => 0).total - 8) < 1e-6);
+  for (let i = 0; i <= 30; i++) assert.equal(chain.px[i], chain.x[i]);
 });
