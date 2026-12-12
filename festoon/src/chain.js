@@ -75,17 +75,27 @@ export function step(chain, A, B, dt, { substeps = 4, passes = 8, tolerance = 1e
 // errors, which only holds while they are small; after a big change (the
 // chain shortened a lot at once, a post moved far in one go) single links
 // are relaxed one at a time first, which always shrinks the errors, until
-// none is out by more than LARGE.
+// none is out by more than LARGE. If that is still not enough, the chain is
+// laid out afresh as a V between the posts, so its links always end up the
+// right length. Returns true when it had to start over.
 const LARGE = 0.01;
 
-function restore(chain, { passes = 8, tolerance = 1e-7, sweeps = 2000 } = {}) {
+function restore(chain, { passes = 8, tolerance = 1e-7, sweeps = 300 } = {}) {
+  let restarted = false;
   for (let k = 0; k < sweeps && stretch(chain) > LARGE; k++) {
     if (k % 2 === 0) for (let i = 0; i < chain.n; i++) relax(chain, i);
     else for (let i = chain.n - 1; i >= 0; i--) relax(chain, i);
   }
+  if (stretch(chain) > LARGE) {
+    const { n, x, y } = chain;
+    const fresh = createChain({ x: x[0], y: y[0] }, { x: x[n], y: y[n] }, chain.length, n);
+    for (const key of ['x', 'y', 'px', 'py']) chain[key].set(fresh[key]);
+    restarted = true;
+  }
   for (let k = 0; k < passes; k++) {
     if (project(chain) < tolerance) break;
   }
+  return restarted;
 }
 
 // Hold the chain where it is between the posts, with no motion: used while

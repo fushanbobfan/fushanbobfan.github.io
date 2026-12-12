@@ -115,3 +115,15 @@ test('a held chain follows its posts without moving on its own', () => {
   assert.ok(Math.abs(compare(chain, () => 0).total - 8) < 1e-6);
   for (let i = 0; i <= 30; i++) assert.equal(chain.px[i], chain.x[i]);
 });
+
+test('a chain cut from 40 m to 2.5 m at once is laid out again rather than left torn', () => {
+  const B = { x: 2, y: 0 };
+  const chain = createChain(A, B, 40, 80);
+  settle(chain, A, B);
+  setLength(chain, 2.5);
+  hold(chain, A, B);
+  for (let i = 0; i < 80; i++) {
+    const d = Math.hypot(chain.x[i + 1] - chain.x[i], chain.y[i + 1] - chain.y[i]);
+    assert.ok(Math.abs(d - chain.rest) < 1e-6 * chain.rest, `link ${i}: ${d} vs ${chain.rest}`);
+  }
+});
