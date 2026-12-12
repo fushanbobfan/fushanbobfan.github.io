@@ -47,7 +47,7 @@ export const SHAPES = {
   // span * sqrt(3) / 2.
   pointed(span) {
     const r = span;
-    return (u) => {
+    const curve = (u) => {
       if (u <= 0.5) {
         const ang = Math.PI - (Math.PI / 3) * (u / 0.5);
         return { x: span / 2 + r * Math.cos(ang), y: r * Math.sin(ang) };
@@ -55,6 +55,13 @@ export const SHAPES = {
       const ang = Math.PI / 3 - (Math.PI / 3) * ((u - 0.5) / 0.5);
       return { x: -span / 2 + r * Math.cos(ang), y: r * Math.sin(ang) };
     };
+    // The faces of a ring of thickness t are arcs of radius r -/+ t/2 about
+    // the same centres; at the sharp crown each pair meets on x = 0.
+    curve.crownFaces = (t) => ({
+      inner: { x: 0, y: Math.sqrt((r - t / 2) ** 2 - (span / 2) ** 2) },
+      outer: { x: 0, y: Math.sqrt((r + t / 2) ** 2 - (span / 2) ** 2) },
+    });
+    return curve;
   },
 };
 
@@ -67,7 +74,8 @@ export function fixedRise(shape, span) {
 
 // Build the ring: `blocks` (even) blocks of equal length along the centre
 // line, with joints `thickness` long square to it. The crown joint is
-// vertical, which also holds for the pointed arch's sharp crown.
+// vertical; at a sharp crown it runs between the points where the faces
+// meet, given by the shape.
 export function buildArch(curve, thickness, blocks, samples = 6000) {
   if (blocks % 2) throw new Error('an arch needs an even number of blocks');
   const pts = [];
@@ -97,6 +105,11 @@ export function buildArch(curve, thickness, blocks, samples = 6000) {
   for (let j = 0; j <= blocks; j++) {
     let { p, nx, ny } = at((total * j) / blocks);
     if (j === blocks / 2) {
+      if (curve.crownFaces) {
+        const { inner, outer } = curve.crownFaces(thickness);
+        joints.push({ centre: { x: 0, y: (inner.y + outer.y) / 2 }, inner, outer });
+        continue;
+      }
       p = { x: 0, y: p.y };
       nx = 0;
       ny = 1;
@@ -140,6 +153,19 @@ export function polygonAreaCentroid(poly) {
 //   num = H I.y - H y0 + S I.x - Mx,   den = -S dx - H dy,
 // where (dx, dy) = E - I. Thrust that really crosses the joint outwards,
 // from the crown side, has den < 0.
+// The arch scaled so its springings sit about one unit from the crown,
+// which keeps the conditions below well scaled whatever the arch's size.
+// Crossings t are the same in both; H scales with size squared, y0 with size.
+function normalise(arch) {
+  const L = Math.max(...arch.joints.map((j) => Math.max(Math.abs(j.inner.x), Math.abs(j.outer.x))));
+  const sc = (p) => ({ x: p.x / L, y: p.y / L });
+  return {
+    L,
+    joints: arch.joints.map((j) => ({ centre: sc(j.centre), inner: sc(j.inner), outer: sc(j.outer) })),
+    blocks: arch.blocks.map((b) => ({ area: b.area / (L * L), cx: b.cx / L, cy: b.cy / L })),
+  };
+}
+
 function joints(arch) {
   const { joints: js, blocks } = arch;
   const crown = blocks.length / 2;
@@ -190,7 +216,7 @@ function rows(arch, d) {
 // region is bounded (H is boxed, and each joint bounds z for a given H), so
 // if it is not empty one of its corners, where two rows meet, satisfies all.
 function feasible(list) {
-  const scale = list.map(([a, b, c]) => Math.abs(a) + Math.abs(b) + Math.abs(c) || 1);
+  const scale = list.map(([a, b, c]) => Math.max(Math.abs(a), Math.abs(b), Math.abs(c), 1));
   for (let i = 0; i < list.length; i++) {
     for (let k = i + 1; k < list.length; k++) {
       const [a1, b1, c1] = list[i];
@@ -217,12 +243,19 @@ function feasible(list) {
 // such that every crossing lies in [d, 1 - d]. A negative d means no line
 // fits and the best one still leaves the stone by -d of the thickness.
 export function bestThrust(arch, { iterations = 40 } = {}) {
+  const n = normalise(arch);
+  // Widen the search downwards until some line, however far outside, exists.
   let lo = -4;
+  let found = feasible(rows(n, lo).list);
+  while (!found && lo > -1e4) {
+    lo *= 4;
+    found = feasible(rows(n, lo).list);
+  }
+  if (!found) return null;
   let hi = 0.5;
-  let found = null;
   for (let i = 0; i < iterations; i++) {
     const mid = (lo + hi) / 2;
-    const p = feasible(rows(arch, mid).list);
+    const p = feasible(rows(n, mid).list);
     if (p) {
       lo = mid;
       found = p;
@@ -230,16 +263,18 @@ export function bestThrust(arch, { iterations = 40 } = {}) {
       hi = mid;
     }
   }
-  if (!found) found = feasible(rows(arch, lo).list);
-  if (!found) return null;
-  const { H, z } = found;
-  const y0 = z / H;
-  const weight = rows(arch, 0).weight;
-  return { margin: lo, H, y0, thrustRatio: H / weight, t: crossings(arch, H, y0) };
+  const H = found.H * n.L * n.L;
+  const y0 = (found.z / found.H) * n.L;
+  const weight = rows(n, 0).weight;
+  return { margin: lo, H, y0, thrustRatio: found.H / weight, t: crossings(arch, H, y0) };
 }
 
 export function stands(arch) {
-  return feasible(rows(arch, 0).list) !== null;
+  const n = normalise(arch);
+  const p = feasible(rows(n, 0).list);
+  if (!p) return false;
+  // Guard against a corner accepted only by the rounding tolerance.
+  return crossings(n, p.H, p.z / p.H).every((t) => t >= -1e-6 && t <= 1 + 1e-6);
 }
 
 // The thinnest ring of this shape that still stands, by bisection between

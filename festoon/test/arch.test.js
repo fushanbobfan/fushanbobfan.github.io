@@ -32,20 +32,51 @@ test('the ring is cut into blocks of the right size', () => {
   assert.deepEqual(sq, { area: 2, cx: 1, cy: 0.5 });
 });
 
-test('a semicircular arch needs a ring about 0.1074 of its radius thick', () => {
-  // The Couplet-Heyman problem with the blocks' true centres of gravity:
-  // Rizzi, Rusconi and Cocchetti (2014) give t / r = 0.107426, with the
-  // hinges inside the ring 54.5 degrees from the crown.
-  const t = minThickness(SHAPES.semicircle(2), 2, 80);
-  assert.ok(Math.abs(t - 0.107426) < 0.0005, `t/r = ${t}`);
-  const arch = buildArch(SHAPES.semicircle(2), t, 80);
+test('a semicircular arch needs a ring 0.1075 of its radius thick', () => {
+  // The Couplet-Heyman problem with each block's weight at its centroid
+  // (Milankovitch's solution, tabulated by Rizzi, Rusconi and Cocchetti,
+  // 2014): t / r = 0.107478, the line touching the inner face 54.48 degrees
+  // from the crown. With hinges only at joints the value is approached from
+  // below as the blocks get finer.
+  const coarse = minThickness(SHAPES.semicircle(2), 2, 80);
+  const fine = minThickness(SHAPES.semicircle(2), 2, 160);
+  assert.ok(fine < 0.107478 && fine > 0.10740, `160 blocks: t/r = ${fine}`);
+  assert.ok(fine >= coarse, `finer blocks need at least as much: ${coarse} -> ${fine}`);
+  const arch = buildArch(SHAPES.semicircle(2), fine, 160);
   const best = bestThrust(arch);
   assert.ok(Math.abs(best.margin) < 1e-3, `margin ${best.margin}`);
   // Touches the outside at the crown and the springing, the inside between.
   assert.ok(best.t[0] > 0.99 && best.t[best.t.length - 1] > 0.99, 'outside at crown and springing');
   const inner = best.t.indexOf(Math.min(...best.t));
-  const angle = (inner / 40) * 90;
-  assert.ok(best.t[inner] < 0.01 && Math.abs(angle - 54.5) < 3, `inside at ${angle} degrees`);
+  const angle = (inner / 80) * 90;
+  assert.ok(best.t[inner] < 0.01 && Math.abs(angle - 54.48) < 1.2, `inside at ${angle} degrees`);
+});
+
+test('the verdict does not depend on the arch\'s size', () => {
+  for (const span of [0.001, 0.01, 10, 1000]) {
+    assert.equal(stands(buildArch(SHAPES.semicircle(span), 0.05 * span, 32)), false, `${span} thin`);
+    assert.equal(stands(buildArch(SHAPES.semicircle(span), 0.06 * span, 32)), true, `${span} thick`);
+    const m = bestThrust(buildArch(SHAPES.semicircle(span), 0.06 * span, 32)).margin;
+    const ref = bestThrust(buildArch(SHAPES.semicircle(10), 0.6, 32)).margin;
+    assert.ok(Math.abs(m - ref) < 1e-4, `${span}: ${m} vs ${ref}`);
+  }
+});
+
+test('a very thin ring still gets its best, far outside, line of thrust', () => {
+  const best = bestThrust(buildArch(SHAPES.semicircle(10), 0.05, 32));
+  assert.ok(best.margin < -4, `${best.margin}`);
+  assert.ok(Math.abs(Math.min(...best.t) - best.margin) < 1e-3);
+});
+
+test('the pointed arch keeps its thickness at the sharp crown', () => {
+  const arch = buildArch(SHAPES.pointed(10), 1, 32);
+  const crown = arch.joints[16];
+  // Faces are arcs of radius 9.5 and 10.5 about the opposite springing.
+  assert.ok(Math.abs(Math.hypot(crown.inner.x - 5, crown.inner.y) - 9.5) < 1e-9);
+  assert.ok(Math.abs(Math.hypot(crown.outer.x - 5, crown.outer.y) - 10.5) < 1e-9);
+  for (const j of [arch.joints[10], arch.joints[22]]) {
+    assert.ok(Math.abs(Math.hypot(j.outer.x - j.inner.x, j.outer.y - j.inner.y) - 1) < 1e-9);
+  }
 });
 
 test('thinner than that it falls, thicker it stands', () => {
