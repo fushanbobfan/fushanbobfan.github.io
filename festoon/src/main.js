@@ -256,21 +256,25 @@ function render() {
   }
 }
 
-// Each frame advances by the time since the last one, so the chain falls
-// at the same pace on any screen, in substeps of at most 1/240 s. A long
-// pause (a hidden tab) is not made up.
+// The chain moves in fixed substeps of 1/240 s, as many as the time since
+// the last frame holds, so it falls at the same pace on any screen. Time
+// left over carries to the next frame. A gap longer than a quarter of a
+// second (a hidden tab) is not made up.
+const SUBSTEP = 1 / 240;
 let lastTime = null;
+let owed = 0;
 
 function frame(time) {
-  const elapsed = lastTime === null ? DT : (time - lastTime) / 1000;
+  const elapsed = lastTime === null || !(time > lastTime) ? DT : (time - lastTime) / 1000;
   lastTime = time;
-  const dt = elapsed > 0 && elapsed < 0.1 ? elapsed : DT;
-  const substeps = Math.max(1, Math.ceil(dt * 240));
-  if (!state.paused) step(state.chain, state.A, B(), dt, { substeps });
+  owed += Math.min(elapsed, 0.25);
+  const substeps = Math.floor(owed / SUBSTEP + 1e-9);
+  owed -= substeps * SUBSTEP;
+  if (!state.paused && substeps > 0) step(state.chain, state.A, B(), substeps * SUBSTEP, { substeps });
   render();
   if (state.frame++ % 10 === 0) {
     const { worst } = compare(state.chain, state.cat.y);
-    const speed = state.paused ? 0 : fastest(state.chain, dt / substeps);
+    const speed = state.paused ? 0 : fastest(state.chain, SUBSTEP);
     $('settle-sentence').textContent = settleSentence(worst, speed);
   }
   requestAnimationFrame(frame);

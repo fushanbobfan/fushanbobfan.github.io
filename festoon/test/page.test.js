@@ -239,17 +239,23 @@ test('the simulation keeps time by the clock, not by the number of frames', () =
   // Frames 1/120 s apart for half a second, against 1/60 s apart.
   const fall = (gap) => {
     preset('garland');
+    // One frame to start the clock, then half a second of frames.
     let t = 1000;
-    for (let k = 0; k < 0.5 / gap; k++) {
+    const first = [...frames.values()];
+    frames.clear();
+    for (const fn of first) fn(t);
+    for (let k = 0; k < Math.round(0.5 / gap); k++) {
       const pending = [...frames.values()];
       frames.clear();
-      t += gap * 1000;
+      t = 1000 + (k + 1) * gap * 1000;
       for (const fn of pending) fn(t);
     }
     return text('r-sag') && byId.scene.getContext('2d').calls.ellipse.slice(-20).map((c) => c[1]);
   };
   const a = fall(1 / 60);
-  const b = fall(1 / 120);
-  const worst = Math.max(...a.map((y, i) => Math.abs(y - b[i])));
-  assert.ok(worst < 3, `positions after 0.5 s differ by ${worst} px`);
+  for (const gap of [1 / 120, 1 / 144, 0.1]) {
+    const b = fall(gap);
+    const worst = Math.max(...a.map((y, i) => Math.abs(y - b[i])));
+    assert.ok(worst < 1, `frames ${gap * 1000} ms apart: positions after 0.5 s differ by ${worst} px`);
+  }
 });
