@@ -31,7 +31,7 @@ test('a hanging chain settles onto the catenary of the same length', () => {
     settle(chain, A, B);
     const { worst, total } = compare(chain, catenary(A, B, L).y);
     assert.ok(worst < 0.01 * 10, `L=${L}: joints ${worst} m from the catenary`);
-    assert.ok(Math.abs(total - L) < 0.002 * L, `L=${L}: links add up to ${total}`);
+    assert.ok(Math.abs(total - L) < 1e-5 * L, `L=${L}: links add up to ${total}`);
   }
 });
 
@@ -77,4 +77,15 @@ test('a shaken chain swings and comes back to rest', () => {
   assert.ok(compare(chain, catenary(A, B, 12).y).worst > 0.01, 'the shake moved it');
   settle(chain, A, B);
   assert.ok(compare(chain, catenary(A, B, 12).y).worst < 0.1, 'and it settled back');
+});
+
+test('a nearly taut chain still reaches the catenary and keeps its length', () => {
+  for (const n of [40, 80]) {
+    const B = { x: 5, y: 0 };
+    const chain = createChain(A, B, 5.01, n);
+    settle(chain, A, B, { maxSteps: 1200 });
+    const { worst, total } = compare(chain, catenary(A, B, 5.01).y);
+    assert.ok(worst < 0.002, `${n} links: ${worst} m from a catenary that sags ${-catenary(A, B, 5.01).lowest.y} m`);
+    assert.ok(Math.abs(total - 5.01) < 1e-5, `${n} links add up to ${total}`);
+  }
 });
