@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>festoon · the curve of a hanging chain</title>
+  <meta name="description" content="Hang a chain between two posts and watch it settle into a catenary: compare it with the parabola of the same length and see how hard the chain pulls on its supports.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>festoon</h1>
+    <p class="lede">Hang a chain between two posts and it always falls into the same family of curves,
+      the catenary. It looks like a parabola, and for centuries it was taken for one, but it is not:
+      every link carries the weight of the chain below it, so the chain is flatter at the bottom and
+      steeper at the sides. Drag the posts, change the chain's length and watch it settle onto the
+      exact curve.</p>
+  </header>
+
+  <main>
+    <section class="controls" aria-label="The chain and its posts">
+      <div class="field grow">
+        <label for="span">Distance between the posts: <output id="span-value" for="span"></output></label>
+        <input id="span" type="range" min="2" max="16" step="0.01" value="10">
+      </div>
+      <div class="field grow">
+        <label for="rise">Right post: <output id="rise-value" for="rise"></output></label>
+        <input id="rise" type="range" min="-6" max="6" step="0.01" value="0">
+      </div>
+      <div class="field grow">
+        <label for="length">Chain length: <output id="length-value" for="length"></output></label>
+        <input id="length" type="range" min="2.5" max="40" step="0.01" value="12">
+      </div>
+      <div class="field grow">
+        <label for="links">Links: <output id="links-value" for="links"></output></label>
+        <input id="links" type="range" min="10" max="80" step="2" value="40">
+      </div>
+      <div class="field checks">
+        <label><input id="show-catenary" type="checkbox" checked> catenary</label>
+        <label><input id="show-parabola" type="checkbox" checked> parabola of the same length</label>
+        <label><input id="show-pull" type="checkbox" checked> pull on the posts</label>
+      </div>
+      <div class="field wide">
+        <span class="label" id="presets-label">Try</span>
+        <div class="row" role="group" aria-labelledby="presets-label">
+          <button type="button" data-preset="line">washing line</button>
+          <button type="button" data-preset="garland">garland</button>
+          <button type="button" data-preset="necklace">necklace</button>
+          <button type="button" data-preset="uneven">uneven posts</button>
+          <button type="button" data-preset="taut">nearly taut</button>
+          <button type="button" data-preset="loop">deep loop</button>
+        </div>
+      </div>
+      <div class="field wide">
+        <div class="row">
+          <button type="button" id="drop">Drop it again</button>
+          <button type="button" id="shake">Shake</button>
+          <button type="button" id="pause" aria-pressed="false">Pause</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage">
+      <canvas id="scene" width="900" height="540" aria-label="A chain hanging between two posts. Drag a post to move it."></canvas>
+      <p class="legend">
+        <span class="key chain">chain</span>
+        <span class="key catenary">catenary of the same length</span>
+        <span class="key parabola">parabola of the same length</span>
+        <span class="key pull">pull on each post, in chain weights W</span>
+      </p>
+      <p id="status" class="status" aria-live="polite"></p>
+    </section>
+
+    <section class="readout" aria-label="What the chain does">
+      <p id="settle-sentence"></p>
+      <p id="shape-sentence"></p>
+      <p id="pull-sentence"></p>
+      <dl>
+        <dt>Posts</dt><dd id="r-span"></dd>
+        <dt>Sag below the lower post</dt><dd id="r-sag"></dd>
+        <dt>Parabola's sag</dt><dd id="r-para"></dd>
+        <dt>Largest gap, chain to parabola</dt><dd id="r-gap"></dd>
+        <dt>Horizontal pull</dt><dd id="r-pull-h"></dd>
+        <dt>Pull at the left post</dt><dd id="r-pull-left"></dd>
+        <dt>Pull at the right post</dt><dd id="r-pull-right"></dd>
+      </dl>
+    </section>
+  </main>
+
+  <footer>
+    <p>A chain of stiff links with its weight at the joints, stepped with position Verlet; the
+      catenary and parabola are exact. <a href="https://github.com/fushanbobfan/fushanbobfan.github.io/tree/main/festoon">Source</a></p>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
