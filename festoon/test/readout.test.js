@@ -82,6 +82,8 @@ test('the arch verdict follows the margin of its best line of thrust', () => {
   assert.match(archSentence({ ...base, margin: -0.17 }), /thinnest ring of this shape that stands is 54 cm, 5% of the span/);
   assert.match(archSentence({ ...base, shape: 'catenary', minimum: 0, margin: 0.49 }), /stands even at 1.0 mm/);
   assert.match(archSentence({ ...base, minimum: null, margin: -1 }), /Even a ring 60%/);
+  assert.match(archSentence({ ...base, margin: -Infinity }), /every one runs far outside it/);
+  assert.doesNotMatch(archSentence({ ...base, margin: -Infinity }), /Infinity/);
   assert.equal(formatShare(0.0004), 'under 0.1%');
   assert.equal(formatShare(0.0054), '0.5%');
   assert.equal(formatShare(0.054), '5%');

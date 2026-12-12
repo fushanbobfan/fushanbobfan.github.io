@@ -117,12 +117,14 @@ Run the tests with `npm test` (Node 20 or later).
   54.48° from the crown (as tabulated by Rizzi, Rusconi and Cocchetti,
   2014). Hinges can only form at the joints here, so a ring of 160 blocks
   needs 0.10745 and the value climbs towards 0.107478 as the blocks get
-  finer. An arch shaped like the hanging chain carries its thrust along
-  its centre line and still stands at 1 mm, the thinnest ring the page
-  tries.
+  finer. An arch shaped like the hanging chain carries its thrust close
+  to its centre line: one 4 m high still stands at 1 mm, the thinnest ring
+  the page tries, while one 9 m high needs about 2.5 mm.
 - At a pointed arch's sharp crown the two faces of the ring are arcs about
   the same centres as the centre line, and the crown joint runs between
-  the points where they meet, so the ring keeps its thickness there.
+  the points where they meet, so the ring keeps its thickness there. A
+  ring too thick for its blocks would have joints reaching across the
+  axis; the search for the thinnest ring starts below that thickness.
 
 ## Licence
 

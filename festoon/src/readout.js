@@ -90,9 +90,11 @@ export function archSentence({ shape, margin, minimum, span }) {
       ? `A ring of this shape stands even at ${formatLength(1e-4 * span)}, the thinnest this page tries.`
       : `The thinnest ring of this shape that stands is ${formatLength(minimum)}, ${formatShare(minimum / span)} of the span.`;
   if (margin < 0) {
-    return `This arch falls. No line of thrust fits inside the stones: the best one still runs `
-      + `${formatShare(-margin)} of the ring's thickness outside it, so joints open into hinges and `
-      + `the arch folds. ${need}`;
+    const how = Number.isFinite(margin)
+      ? `the best one still runs ${formatShare(-margin)} of the ring's thickness outside it`
+      : 'every one runs far outside it';
+    return `This arch falls. No line of thrust fits inside the stones: ${how}, so joints open into `
+      + `hinges and the arch folds. ${need}`;
   }
   const keep = margin >= 1 / 3
     ? 'and it can keep to the middle third of the ring, the old builders\' rule that no joint even starts to open.'
