@@ -87,7 +87,7 @@ export function archSentence({ shape, margin, minimum, span }) {
   const need = minimum === null
     ? 'Even a ring 60% of the span thick would not stand.'
     : minimum === 0
-      ? `A ring of this shape stands however thin it is, down to ${formatLength(1e-4 * span)}.`
+      ? `A ring of this shape stands even at ${formatLength(1e-4 * span)}, the thinnest this page tries.`
       : `The thinnest ring of this shape that stands is ${formatLength(minimum)}, ${formatShare(minimum / span)} of the span.`;
   if (margin < 0) {
     return `This arch falls. No line of thrust fits inside the stones: the best one still runs `
@@ -96,9 +96,11 @@ export function archSentence({ shape, margin, minimum, span }) {
   }
   const keep = margin >= 1 / 3
     ? 'and it can keep to the middle third of the ring, the old builders\' rule that no joint even starts to open.'
-    : `and at best it keeps within the middle ${formatShare(1 - 2 * margin)} of the ring.`;
+    : 1 - 2 * margin > 0.995
+      ? 'but only just: it needs the whole thickness of the ring, touching its faces.'
+      : `and at best it keeps within the middle ${formatShare(1 - 2 * margin)} of the ring.`;
   const chain = shape === 'catenary'
-    ? ' This is the hanging chain\'s own shape, so the line of thrust runs down the middle of the ring and even a very thin ring would stand.'
+    ? ' This is the hanging chain\'s own shape, so the line of thrust runs down the middle of the ring and a very thin ring stands too.'
     : '';
   return `This arch stands. A line of thrust fits inside the stones, ${keep}${chain} ${need}`;
 }

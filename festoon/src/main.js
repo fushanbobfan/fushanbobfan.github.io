@@ -319,19 +319,22 @@ export function updateArch() {
   );
   clear(archCtx, view);
   drawArch(archCtx, view, arch, best ? thrustPoints(arch, best.t) : null);
+  // bestThrust widens its search far enough for any ring this page builds;
+  // treat a missing line as far outside rather than fail.
+  const margin = best ? best.margin : -Infinity;
 
-  $('arch-sentence').textContent = archSentence({ shape, margin: best.margin, minimum, span: ARCH_SPAN });
+  $('arch-sentence').textContent = archSentence({ shape, margin, minimum, span: ARCH_SPAN });
   $('r-arch-min').textContent = minimum === null
     ? 'more than 6 m'
     : minimum === 0
       ? `under ${formatLength(1e-4 * ARCH_SPAN)}`
       : `${formatLength(minimum)}, ${formatShare(minimum / ARCH_SPAN)} of the span`;
-  const band = Math.max(0, 1 - 2 * best.margin);
-  $('r-arch-margin').textContent = best.margin >= 0
-    ? band < 0.001 ? 'its centre line alone' : `the middle ${formatShare(band)} of the ring`
-    : `none: ${formatShare(-best.margin)} of the thickness outside`;
+  const band = Math.max(0, 1 - 2 * margin);
+  $('r-arch-margin').textContent = margin >= 0
+    ? band < 0.001 ? 'its centre line alone' : band > 0.995 ? 'the whole ring, only just' : `the middle ${formatShare(band)} of the ring`
+    : `none: ${best ? formatShare(-margin) : 'far'} of the thickness outside`;
   // H against the whole arch's weight; bestThrust measures it against half.
-  $('r-arch-thrust').textContent = `${formatTimes(best.thrustRatio / 2)} the arch's weight`;
+  $('r-arch-thrust').textContent = best ? `${formatTimes(best.thrustRatio / 2)} the arch's weight` : '';
   return { arch, best, minimum };
 }
 

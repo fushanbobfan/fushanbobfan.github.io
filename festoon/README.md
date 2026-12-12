@@ -111,12 +111,18 @@ Run the tests with `npm test` (Node 20 or later).
   faces: d ≥ 1/3 means it can keep to the middle third. A negative d says
   how far even the best line must run outside the stone. Bisection on the
   thickness gives the thinnest ring that stands.
-- The tests check the semicircle against the classical answer for blocks
-  weighed at their true centroids: a ring 0.1074 of the radius thick, with
-  the line touching the inner face about 54.5° from the crown (Rizzi,
-  Rusconi and Cocchetti, 2014, give 0.107426 and 54.50°). An arch shaped
-  like the hanging chain carries its thrust along its centre line and
-  stands however thin it is.
+- The tests check the semicircle against the classical answer with each
+  block's weight at its true centroid, Milankovitch's solution: a ring
+  0.107478 of the radius thick, with the line touching the inner face
+  54.48° from the crown (as tabulated by Rizzi, Rusconi and Cocchetti,
+  2014). Hinges can only form at the joints here, so a ring of 160 blocks
+  needs 0.10745 and the value climbs towards 0.107478 as the blocks get
+  finer. An arch shaped like the hanging chain carries its thrust along
+  its centre line and still stands at 1 mm, the thinnest ring the page
+  tries.
+- At a pointed arch's sharp crown the two faces of the ring are arcs about
+  the same centres as the centre line, and the crown joint runs between
+  the points where they meet, so the ring keeps its thickness there.
 
 ## Licence
 
