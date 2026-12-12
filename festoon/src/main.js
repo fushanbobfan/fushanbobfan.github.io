@@ -1,8 +1,9 @@
 import { catenary, parabola } from './catenary.js';
 import { createChain, setLength, step, shake, hold, compare, fastest } from './chain.js';
 import { fitView, sceneBox } from './view.js';
-import { clear, drawGrid, drawScaleBar, drawPost, drawCurve, drawChain, drawPull, COLORS } from './draw.js';
-import { summarize, shapeSentence, pullSentence, settleSentence, formatLength, formatTimes, angleText } from './readout.js';
+import { clear, drawGrid, drawScaleBar, drawPost, drawCurve, drawChain, drawPull, drawArch, COLORS } from './draw.js';
+import { summarize, shapeSentence, pullSentence, settleSentence, formatLength, formatTimes, angleText, archSentence, formatShare } from './readout.js';
+import { SHAPES, fixedRise, buildArch, bestThrust, minThickness, thrustPoints } from './arch.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('scene');
@@ -280,5 +281,72 @@ function frame(time) {
   requestAnimationFrame(frame);
 }
 
+// The arch below the chain.
+
+const ARCH_SPAN = 10;
+const ARCH_BLOCKS = 32;
+const archCanvas = $('arch');
+const archCtx = archCanvas.getContext('2d');
+const minimumCache = new Map();
+
+function archMinimum(shape, rise) {
+  const key = `${shape}:${rise}`;
+  if (!minimumCache.has(key)) {
+    minimumCache.set(key, minThickness(SHAPES[shape](ARCH_SPAN, rise), ARCH_SPAN, ARCH_BLOCKS));
+  }
+  return minimumCache.get(key);
+}
+
+export function updateArch() {
+  const shape = $('arch-shape').value;
+  const fixed = fixedRise(shape, ARCH_SPAN);
+  const riseInput = $('arch-rise');
+  riseInput.disabled = fixed !== null;
+  const rise = fixed ?? Number(riseInput.value);
+  const thickness = Number($('arch-thickness').value);
+  $('arch-rise-value').textContent = fixed === null ? formatLength(rise) : `${formatLength(rise)}, set by the shape`;
+  $('arch-thickness-value').textContent = `${formatLength(thickness)}, ${formatShare(thickness / ARCH_SPAN)} of the span`;
+
+  const curve = SHAPES[shape](ARCH_SPAN, rise);
+  const arch = buildArch(curve, thickness, ARCH_BLOCKS);
+  const best = bestThrust(arch);
+  const minimum = archMinimum(shape, rise);
+  const view = fitView(
+    { left: -ARCH_SPAN / 2 - thickness - 0.5, right: ARCH_SPAN / 2 + thickness + 0.5, bottom: -0.8, top: rise + thickness },
+    archCanvas.width,
+    archCanvas.height,
+    0.05,
+  );
+  clear(archCtx, view);
+  drawArch(archCtx, view, arch, best ? thrustPoints(arch, best.t) : null);
+
+  $('arch-sentence').textContent = archSentence({ shape, margin: best.margin, minimum, span: ARCH_SPAN });
+  $('r-arch-min').textContent = minimum === null
+    ? 'more than 6 m'
+    : minimum === 0
+      ? `under ${formatLength(1e-4 * ARCH_SPAN)}`
+      : `${formatLength(minimum)}, ${formatShare(minimum / ARCH_SPAN)} of the span`;
+  const band = Math.max(0, 1 - 2 * best.margin);
+  $('r-arch-margin').textContent = best.margin >= 0
+    ? band < 0.001 ? 'its centre line alone' : `the middle ${formatShare(band)} of the ring`
+    : `none: ${formatShare(-best.margin)} of the thickness outside`;
+  // H against the whole arch's weight; bestThrust measures it against half.
+  $('r-arch-thrust').textContent = `${formatTimes(best.thrustRatio / 2)} the arch's weight`;
+  return { arch, best, minimum };
+}
+
+for (const id of ['arch-shape', 'arch-rise', 'arch-thickness']) {
+  $(id).addEventListener('input', () => updateArch());
+}
+
+$('arch-from-chain').addEventListener('click', () => {
+  const s = state.summary;
+  const rise = Math.min(9, Math.max(1, Math.round((s.sag / s.span) * ARCH_SPAN * 10) / 10));
+  $('arch-shape').value = 'catenary';
+  $('arch-rise').value = String(rise);
+  updateArch();
+});
+
 changed({ redrop: true });
+updateArch();
 requestAnimationFrame(frame);

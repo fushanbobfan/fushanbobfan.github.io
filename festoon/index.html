@@ -86,6 +86,49 @@
         <dt>Pull at the right post</dt><dd id="r-pull-right"></dd>
       </dl>
     </section>
+    <section class="arch" aria-labelledby="arch-title">
+      <h2 id="arch-title">Turn it upside down</h2>
+      <p>In 1675 Robert Hooke hid a discovery in an anagram: as hangs the flexible line, so but inverted
+        will stand the rigid arch. A chain can only be pulled and a stone arch can only be squeezed, and
+        turning the chain over turns every pull into a push. The arch stands if some path for that push,
+        its line of thrust, stays inside the stones all the way down. Where the line has to leave the
+        ring, a joint opens into a hinge, and enough hinges let the arch fold.</p>
+      <div class="controls">
+        <div class="field">
+          <label for="arch-shape">Shape of the arch</label>
+          <select id="arch-shape">
+            <option value="catenary" selected>the hanging chain, upside down</option>
+            <option value="parabola">parabola</option>
+            <option value="semicircle">semicircle</option>
+            <option value="pointed">pointed (equilateral)</option>
+          </select>
+        </div>
+        <div class="field grow">
+          <label for="arch-rise">Height at the crown: <output id="arch-rise-value" for="arch-rise"></output></label>
+          <input id="arch-rise" type="range" min="1" max="9" step="0.1" value="4">
+        </div>
+        <div class="field grow">
+          <label for="arch-thickness">Thickness of the ring: <output id="arch-thickness-value" for="arch-thickness"></output></label>
+          <input id="arch-thickness" type="range" min="0.05" max="2" step="0.01" value="0.6">
+        </div>
+        <div class="field">
+          <span class="label">Span 10 m</span>
+          <button type="button" id="arch-from-chain">Copy the chain's sag</button>
+        </div>
+      </div>
+      <canvas id="arch" width="900" height="460" aria-label="A stone arch with its line of thrust drawn through the blocks."></canvas>
+      <p class="legend">
+        <span class="key stone">stone blocks</span>
+        <span class="key thrust">line of thrust</span>
+        <span class="key outside">where it leaves the stone</span>
+      </p>
+      <p id="arch-sentence"></p>
+      <dl>
+        <dt>Thinnest ring of this shape that stands</dt><dd id="r-arch-min"></dd>
+        <dt>Narrowest band of the ring that holds a line of thrust</dt><dd id="r-arch-margin"></dd>
+        <dt>Sideways push on each springing</dt><dd id="r-arch-thrust"></dd>
+      </dl>
+    </section>
   </main>
 
   <footer>

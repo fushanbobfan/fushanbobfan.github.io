@@ -57,12 +57,18 @@ function element(attrs = {}) {
 }
 
 const byId = {};
-for (const m of html.matchAll(/<(input|canvas|button|output|p|dd|span)\b([^>]*)\bid="([\w-]+)"([^>]*)>/g)) {
+for (const m of html.matchAll(/<(input|select|canvas|button|output|p|dd|span)\b([^>]*)\bid="([\w-]+)"([^>]*)>/g)) {
   const attrs = `${m[2]} ${m[4]}`;
   const get = (name) => (attrs.match(new RegExp(`\\b${name}="([^"]*)"`)) || [])[1];
   const el = element({ tag: m[1], id: m[3] });
   if (m[1] === 'input') Object.assign(el, { value: get('value'), min: get('min'), max: get('max'), step: get('step'), checked: /\bchecked\b/.test(attrs) });
   if (m[1] === 'canvas') Object.assign(el, { width: Number(get('width')), height: Number(get('height')) });
+  if (m[1] === 'select') {
+    const block = html.slice(m.index, html.indexOf('</select>', m.index));
+    const selected = block.match(/<option value="([^"]*)" selected>/) || block.match(/<option value="([^"]*)"/);
+    el.value = selected[1];
+    el.options = [...block.matchAll(/<option value="([^"]*)"/g)].map((o) => o[1]);
+  }
   byId[m[3]] = el;
 }
 const presets = [...html.matchAll(/<button type="button" data-preset="(\w+)">([^<]+)</g)].map((m) =>
@@ -258,4 +264,39 @@ test('the simulation keeps time by the clock, not by the number of frames', () =
     const worst = Math.max(...a.map((y, i) => Math.abs(y - b[i])));
     assert.ok(worst < 1, `frames ${gap * 1000} ms apart: positions after 0.5 s differ by ${worst} px`);
   }
+});
+
+test('the arch below opens on the chain upside down, which stands', () => {
+  assert.equal(byId['arch-shape'].value, 'catenary');
+  assert.match(text('arch-sentence'), /^This arch stands\./);
+  assert.match(text('arch-sentence'), /hanging chain's own shape/);
+  assert.equal(text('r-arch-min'), 'under 1.0 mm');
+  assert.ok(byId.arch.getContext('2d').calls.closePath.length >= 32, 'every block is drawn');
+});
+
+test('a semicircle stands at 60 cm and falls at 40 cm', () => {
+  const pick = (id, v) => {
+    byId[id].value = String(v);
+    byId[id].dispatch('input');
+  };
+  pick('arch-shape', 'semicircle');
+  assert.equal(byId['arch-rise'].disabled, true);
+  assert.match(text('arch-rise-value'), /5.00 m, set by the shape/);
+  pick('arch-thickness', 0.6);
+  assert.match(text('arch-sentence'), /^This arch stands/);
+  assert.match(text('r-arch-min'), /^54 cm/);
+  pick('arch-thickness', 0.4);
+  assert.match(text('arch-sentence'), /^This arch falls/);
+  assert.match(text('r-arch-margin'), /^none: \d+% of the thickness outside/);
+  pick('arch-shape', 'parabola');
+  assert.equal(byId['arch-rise'].disabled, false);
+});
+
+test('the arch can copy the chain\'s sag', () => {
+  preset('garland');
+  byId['arch-from-chain'].click();
+  assert.equal(byId['arch-shape'].value, 'catenary');
+  // Garland: sag 2.35 m over 6 m, so 3.9 m over the arch's 10 m.
+  assert.equal(byId['arch-rise'].value, '3.9');
+  assert.equal(text('arch-rise-value'), '3.90 m');
 });
