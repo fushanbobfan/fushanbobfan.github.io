@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { catenary, parabola } from '../src/catenary.js';
-import { summarize, shapeSentence, pullSentence, settleSentence, formatLength, formatTimes } from '../src/readout.js';
+import { summarize, shapeSentence, pullSentence, settleSentence, formatLength, formatTimes, angleText } from '../src/readout.js';
 
 const A = { x: 0, y: 0 };
 const B = { x: 10, y: 0 };
@@ -62,4 +62,13 @@ test('halving a shallow sag roughly doubles the pull', () => {
 test('the settle sentence says whether the chain still moves', () => {
   assert.match(settleSentence(0.3, 1), /still moving.*30 cm/);
   assert.match(settleSentence(0.0021, 0.001), /at rest, every joint within 2.1 mm/);
+});
+
+test('a chain that rises from its lower post is not said to pull it down', () => {
+  const s = summary(6.5, { x: 2, y: 6 });
+  assert.ok(s.angleLeft < 0, 'the chain leaves the lower post upwards');
+  assert.doesNotMatch(pullSentence(s), /mostly downward/);
+  assert.match(angleText(s.angleLeft), /above level/);
+  assert.match(angleText(s.angleRight), /below level/);
+  assert.equal(angleText(0.2), 'leaving the post level');
 });

@@ -52,19 +52,27 @@ export function shapeSentence(s) {
     + `the bottom and steeper at the sides, and the deeper it hangs the plainer the difference.`;
 }
 
-// What the supports feel.
+// Where the chain leaves a post: positive angles are below level.
+export function angleText(deg) {
+  const a = Math.round(Math.abs(deg));
+  if (a === 0) return 'leaving the post level';
+  return `leaving the post ${a}° ${deg > 0 ? 'below' : 'above'} level`;
+}
+
+// What the posts feel.
 export function pullSentence(s) {
   const h = formatTimes(s.horizontal);
   if (s.horizontal >= 2) {
-    return `The chain pulls each support inwards with ${h} the chain's own weight. Pulling a chain straight `
+    return `The chain pulls each post inwards with ${h} its own weight. Pulling a chain straight `
       + `takes ever more force: halve the sag and the pull roughly doubles.`;
   }
-  if (s.horizontal < 0.25) {
-    return `The chain pulls each support inwards with only ${h} the chain's weight: a slack chain leaves its `
-      + `supports steeply, so its pull on them is mostly downward.`;
+  if (Math.min(s.angleLeft, s.angleRight) >= 60) {
+    return `The chain pulls each post inwards with only ${h} its weight: it leaves both posts `
+      + `steeply, so its pull on them is mostly downward.`;
   }
-  return `The chain pulls each support inwards with ${h} the chain's weight, the same horizontal pull at every `
-    + `link. Along the chain the pull grows with height, so it is greatest at the supports, and at the higher one if they differ.`;
+  return `The chain pulls each post inwards with ${h} its weight, the same horizontal pull at every `
+    + `link. Along the chain the pull grows with height, so it is greatest at the posts, and at the `
+    + `higher one if they differ.`;
 }
 
 export function settleSentence(worst, speed) {
