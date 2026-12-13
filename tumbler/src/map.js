@@ -6,8 +6,8 @@
 // crosses the evolute, the curve traced by the outline's centres of
 // curvature
 //   e(phi) = c(phi) - (p + p'') n = p' t - p'' n,
-// and it changes by two at each crossing: one rest and one balance point
-// appear or vanish together.
+// and it changes by two for each branch crossed: one rest and one balance
+// point appear or vanish together.
 
 const TAU = 2 * Math.PI;
 

@@ -362,7 +362,13 @@ function moveCentreTo(e) {
   const want = { x: (q.x - (1 - f) * c.x) / f, y: (q.y - (1 - f) * c.y) / f };
   state.ballast = clampInside(model.s, want);
   const reached = Math.hypot(state.ballast.x - want.x, state.ballast.y - want.y) < 1e-6;
-  say(reached ? '' : 'The weight cannot go far enough at this share to put the centre of mass there; give it a bigger share.');
+  let note = '';
+  if (!reached) {
+    note = f >= 0.9
+      ? 'Even at the largest share the weight cannot put the centre of mass that far out.'
+      : 'The weight cannot go far enough at this share to put the centre of mass there; give it a bigger share.';
+  }
+  say(note);
   update();
 }
 let mapDrag = false;

@@ -77,7 +77,7 @@ export function mapSentence(eq) {
   const here = `With the centre of mass where it is now, the toy has ${count(n)} ${n === 1 ? 'way' : 'ways'} to rest.`;
   return n === 1
     ? `${here} That is the roly-poly region: wherever the toy lands, it ends up the same way up.`
-    : `${here} Each time the centre of mass crosses the purple curve, one rest and one balance point appear or vanish together; the roly-poly region is the part coloured for one rest.`;
+    : `${here} Each branch of the purple curve the centre of mass crosses adds or removes one rest and one balance point together; the roly-poly region is the part coloured for one rest.`;
 }
 
 // Shares of the area of the shape, by number of rests: [[count, share], ...].
@@ -85,4 +85,3 @@ export function sharesText(shares) {
   const pct = (f) => (f < 0.005 ? 'under 1%' : `${Math.round(f * 100)}%`);
   return shares.map(([n, f]) => `${n === 1 ? 'one rest' : `${count(n)} rests`} ${pct(f)}`).join(' · ');
 }
-

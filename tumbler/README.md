@@ -136,7 +136,9 @@ curvature
 
     e(φ) = c(φ) − (p + p″) n = p′ t − p″ n
 
-and each crossing adds or removes one rest and one balance point together.
+and each branch crossed adds or removes one rest and one balance point
+together. Where two branches lie on top of each other, as on the rounded
+triangle's middle line, crossing there changes two of each at once.
 For the ellipse the evolute is the astroid with cusps at (a² − b²)/a on the
 long axis and (a² − b²)/b on the short one, and the centre of mass inside it
 gives two rests. For a disc it shrinks to the centre, so any weight off the
