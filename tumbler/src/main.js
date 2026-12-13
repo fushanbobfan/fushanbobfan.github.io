@@ -81,8 +81,8 @@ function render(time) {
     advance(state.motion, dt, state.resist);
     state.theta = thetaOfMotion(state.motion);
     $('tilt').value = String(Math.round(state.theta / DEG));
-    if (atRest(state.motion, model.eq.rests)) {
-      const settledAt = model.eq.rests.filter((r) => r.stable).reduce((a, b) => (Math.abs(wrap(b.theta - state.theta)) < Math.abs(wrap(a.theta - state.theta)) ? b : a));
+    const settledAt = atRest(state.motion, model.eq);
+    if (settledAt) {
       say(`Came to rest ${formatAngle(settledAt.theta)}.`);
       state.motion.settled = true;
       state.theta = settledAt.theta;
@@ -106,7 +106,7 @@ function render(time) {
   ui.view = view;
 
   clear(pctx);
-  ui.plot = plotView(plot, prof);
+  ui.plot = plotView(plot, prof, state.motion ? reach(state.motion) : null);
   drawPlot(pctx, ui.plot, prof, eq.rests, state.theta, state.motion ? reach(state.motion) : null);
 
   const uniform = state.share === 0 || (state.ballast.x === model.body.centre.x && state.ballast.y === model.body.centre.y);
@@ -125,7 +125,8 @@ function render(time) {
   $('r-com').textContent = `${formatCm(upright.y)} above the floor, ${side}`;
   $('r-height').textContent = formatCm(P.toFloor(G).y);
 
-  const nearest = resting ? eq.rests.find((r) => r.stable && Math.abs(wrap(r.theta - state.theta)) < 0.5 * DEG) : target;
+  const here = eq.rests.find((r) => Math.abs(wrap(r.theta - state.theta)) < 0.5 * DEG);
+  const nearest = here && here.stable ? here : target;
   const T = nearest ? rockingPeriod(s, G, model.k2, nearest.phi) : null;
   $('r-period').textContent = T === null ? 'none: it is balanced everywhere' : !Number.isFinite(T) ? 'too slow to measure' : `${T.toFixed(2)} s per swing, ${formatAngle(nearest.theta)}`;
   const m = state.motion;

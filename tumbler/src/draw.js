@@ -187,13 +187,15 @@ export function drawBalance(ctx, view, poseNow, G, dir) {
 }
 
 // Plot of the height of G against the roll angle, -180 to 180 degrees.
-export function plotView(canvas, prof) {
+// `reachHeight`, when given, is kept on the scale so the energy line is drawn
+// at its true height.
+export function plotView(canvas, prof, reachHeight = null) {
   const left = 56;
   const right = canvas.width - 16;
   const top = 22;
   const bottom = canvas.height - 34;
   let lo = Math.min(...prof.map((p) => p.height));
-  let hi = Math.max(...prof.map((p) => p.height));
+  let hi = Math.max(...prof.map((p) => p.height), reachHeight ?? -Infinity);
   const pad = Math.max((hi - lo) * 0.12, 0.002);
   lo -= pad;
   hi += pad;
@@ -262,7 +264,7 @@ export function drawPlot(ctx, pv, prof, rests, theta, reachHeight = null) {
   if (reachHeight !== null) {
     // Highest the centre of mass can climb: where the curve rises above
     // this line, the toy turns back.
-    const y = Math.max(pv.top, pv.y(reachHeight));
+    const y = pv.y(reachHeight);
     ctx.strokeStyle = COLORS.shell;
     ctx.setLineDash([6, 4]);
     ctx.lineWidth = 1.5;

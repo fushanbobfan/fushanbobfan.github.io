@@ -271,3 +271,17 @@ test('moving the toy by hand stops it rolling', () => {
   assert.equal(text('motion-sentence'), '');
   assert.equal(text('r-swing'), 'let it go to time one');
 });
+
+test('balanced upside down, the rocking period is that of the rest it would fall to', () => {
+  preset('rolypoly');
+  set('tilt', 180);
+  assert.match(text('r-period'), /^0\.\d\d s per swing, upright$/);
+});
+
+test('the plot scale stretches to keep the energy line at its true height', async () => {
+  const { plotView } = await import('../src/draw.js');
+  const prof = [{ theta: -Math.PI, height: 0.03 }, { theta: Math.PI, height: 0.1 }];
+  const pv = plotView({ width: 900, height: 240 }, prof, 0.26);
+  assert.ok(pv.y(0.26) >= pv.top, 'on the plot');
+  assert.ok(pv.hi >= 0.26);
+});

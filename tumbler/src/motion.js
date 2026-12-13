@@ -24,7 +24,9 @@ export function startMotion(model, theta, omega = 0) {
 export function push(motion, domega) {
   motion.roll.dphi -= domega;
   motion.settled = false;
+  // A push is not a swing: start timing afresh from the new motion.
   motion.turns = [];
+  motion.lastDphi = motion.roll.dphi;
 }
 
 // Advance by `seconds` of real time in fixed steps.
@@ -58,9 +60,19 @@ export const thetaOfMotion = (motion) => thetaNow(motion.roll);
 // The highest the centre of mass can climb with the energy it has now.
 export const reach = (motion) => energy(motion.roll) / G_ACC;
 
-// Whether the toy has come to rest at a stable rest: barely turning and with
-// almost no energy above that rest.
-export function atRest(motion, rests, tol = 2e-7) {
+// The stable rest the toy has come to rest at, or null while it still moves:
+// it must sit within a degree of that rest, barely turning, with almost no
+// energy above it. A toy balanced everywhere is at rest once it stops turning.
+export function atRest(motion, eq, tol = 2e-7) {
+  const turning = Math.abs(motion.roll.dphi);
+  if (eq.neutral) return turning < 1e-3 ? { theta: thetaOfMotion(motion) } : null;
+  if (turning > 0.02) return null;
   const e = reach(motion);
-  return rests.some((r) => r.stable && e - r.height < tol && Math.abs(motion.roll.dphi) < 0.02);
+  const theta = thetaOfMotion(motion);
+  return (
+    eq.rests.find((r) => {
+      const off = Math.abs(Math.atan2(Math.sin(r.theta - theta), Math.cos(r.theta - theta)));
+      return r.stable && off < 0.0175 && e - r.height >= -1e-12 && e - r.height < tol;
+    }) || null
+  );
 }

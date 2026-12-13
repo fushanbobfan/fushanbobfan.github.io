@@ -55,10 +55,48 @@ test('pushing adds spin in the roll angle and restarts the swing timing', () => 
 test('with resistance it comes to rest, and is not called at rest while moving', () => {
   const t = toy('ellipse', { x: 0, y: 0 }, 0, 'solid');
   const m = startMotion(t, 0.6);
-  assert.equal(atRest(m, t.eq.rests), false);
+  assert.equal(atRest(m, t.eq), null);
   let n = 0;
-  while (!atRest(m, t.eq.rests) && n++ < 2000) advance(m, 0.02, 1.5);
+  while (!atRest(m, t.eq) && n++ < 2000) advance(m, 0.02, 1.5);
   assert.ok(n < 2000, 'settled');
   close(thetaOfMotion(m), 0, 0.01, 'upright');
   close(reach(m), t.eq.rests.find((r) => r.stable).height, 1e-6, 'no energy to spare');
+});
+
+test('a toy is only called at rest beside the rest it has settled into', () => {
+  const t = toy('pebble', { x: 0.02, y: -0.01 }, 0.25, 'solid');
+  const m = startMotion(t, 0);
+  let found = null;
+  for (let n = 0; n < 3000 && !found; n++) {
+    advance(m, 0.02, 0.6);
+    found = atRest(m, t.eq);
+  }
+  assert.ok(found, 'settled');
+  const off = Math.abs(Math.atan2(Math.sin(found.theta - thetaOfMotion(m)), Math.cos(found.theta - thetaOfMotion(m))));
+  assert.ok(off < 0.0175, `${off}`);
+  assert.equal(found.stable, true);
+});
+
+test('a disc weighted at its centre is at rest as soon as it stops turning', () => {
+  const t = toy('disc', { x: 0, y: 0 }, 0.3);
+  assert.equal(t.eq.neutral, true);
+  const m = startMotion(t, 0.4);
+  const at = atRest(m, t.eq);
+  close(at.theta, 0.4, 1e-12, 'where it is');
+  push(m, 2);
+  assert.equal(atRest(m, t.eq), null);
+  for (let n = 0; n < 1000 && !atRest(m, t.eq); n++) advance(m, 0.02, 1.5);
+  assert.ok(atRest(m, t.eq), 'rolled to a stop');
+});
+
+test('a push that reverses the toy is not timed as a swing', () => {
+  const t = toy('egg', { x: 0, y: -0.05 }, 0.6);
+  const rest = t.eq.rests.find((r) => r.stable);
+  const m = startMotion(t, rest.theta + 0.2);
+  advance(m, 0.02, 0);
+  push(m, 3);
+  for (let i = 0; i < 200; i++) advance(m, 0.02, 0);
+  const swings = m.turns.slice(1).map((x, i) => x - m.turns[i]);
+  assert.ok(swings.length >= 3);
+  for (const s of swings) close(s, swings[swings.length - 1], 0.01, 'every swing the same');
 });
