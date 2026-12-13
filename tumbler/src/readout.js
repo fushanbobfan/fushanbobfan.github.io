@@ -70,3 +70,19 @@ export function floorText(minN, maxGrip) {
   if (minN < 0) return `would leave the floor: rolling needs the floor to pull, at ${minN.toFixed(2)} × its weight`;
   return `pushes up with at least ${minN.toFixed(2)} × its weight; needs a friction coefficient of at least ${maxGrip.toFixed(2)} so it does not slide`;
 }
+
+export function mapSentence(eq) {
+  if (eq.neutral) return 'With the centre of mass at the very centre of the disc, the toy rests anywhere; anywhere else in a disc it rests one way only.';
+  const n = eq.rests.filter((r) => r.stable).length;
+  const here = `With the centre of mass where it is now, the toy has ${count(n)} ${n === 1 ? 'way' : 'ways'} to rest.`;
+  return n === 1
+    ? `${here} That is the roly-poly region: wherever the toy lands, it ends up the same way up.`
+    : `${here} Each time the centre of mass crosses the purple curve, one rest and one balance point appear or vanish together; the roly-poly region is the part coloured for one rest.`;
+}
+
+// Shares of the area of the shape, by number of rests: [[count, share], ...].
+export function sharesText(shares) {
+  const pct = (f) => (f < 0.005 ? 'under 1%' : `${Math.round(f * 100)}%`);
+  return shares.map(([n, f]) => `${n === 1 ? 'one rest' : `${count(n)} rests`} ${pct(f)}`).join(' · ');
+}
+

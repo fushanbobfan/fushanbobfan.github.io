@@ -283,3 +283,87 @@ export function drawPlot(ctx, pv, prof, rests, theta, reachHeight = null) {
   ctx.lineTo(x, pv.bottom);
   ctx.stroke();
 }
+
+export const MAP_COLORS = { 1: '#f0c987', 2: '#9cc3e0', 3: '#b5d99c', 4: '#d9a6c9' };
+
+// The toy standing upright in its own frame, scaled to fit the canvas.
+export function mapView(canvas, box) {
+  const margin = 24;
+  const scale = Math.min((canvas.width - 2 * margin) / (box.x1 - box.x0), (canvas.height - 2 * margin) / (box.y1 - box.y0));
+  const cx = canvas.width / 2 - ((box.x0 + box.x1) / 2) * scale;
+  const cy = canvas.height / 2 + ((box.y0 + box.y1) / 2) * scale;
+  return {
+    scale,
+    toPx: (q) => ({ x: cx + q.x * scale, y: cy - q.y * scale }),
+    toBody: (px) => ({ x: (px.x - cx) / scale, y: (cy - px.y) / scale }),
+  };
+}
+
+// Paint each cell by how many stable rests a centre of mass there gives,
+// then the outline, the evolute, the centre of mass and the weight.
+export function drawMap(ctx, mv, data) {
+  const { map, cols, rows, box, outline, evolute, G, ballast, share } = data;
+  const cw = ((box.x1 - box.x0) / cols) * mv.scale;
+  const ch = ((box.y1 - box.y0) / rows) * mv.scale;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const v = map[r * cols + c];
+      if (v < 1) continue;
+      ctx.fillStyle = MAP_COLORS[Math.min(v, 4)];
+      const p = mv.toPx({ x: box.x0 + (c / cols) * (box.x1 - box.x0), y: box.y1 - (r / rows) * (box.y1 - box.y0) });
+      ctx.fillRect(p.x, p.y, cw + 0.6, ch + 0.6);
+    }
+  }
+  const line = (pts, close) => {
+    ctx.beginPath();
+    pts.forEach((q, i) => {
+      const p = mv.toPx(q);
+      if (i) ctx.lineTo(p.x, p.y);
+      else ctx.moveTo(p.x, p.y);
+    });
+    if (close) ctx.closePath();
+    ctx.stroke();
+  };
+  ctx.strokeStyle = COLORS.edge;
+  ctx.lineWidth = 2;
+  line(outline, true);
+  // Only the part of the evolute inside the outline matters: the centre of
+  // mass cannot leave the toy.
+  ctx.save();
+  ctx.beginPath();
+  outline.forEach((q, i) => {
+    const p = mv.toPx(q);
+    if (i) ctx.lineTo(p.x, p.y);
+    else ctx.moveTo(p.x, p.y);
+  });
+  ctx.closePath();
+  ctx.clip();
+  ctx.strokeStyle = '#7a3e9d';
+  ctx.lineWidth = 1.5;
+  line(evolute, true);
+  ctx.restore();
+
+  if (share > 0) {
+    const b = mv.toPx(ballast);
+    ctx.fillStyle = COLORS.ballast;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, 4 + 6 * Math.sqrt(share), 0, 2 * Math.PI);
+    ctx.fill();
+  }
+  const g = mv.toPx(G);
+  ctx.fillStyle = '#fff';
+  ctx.strokeStyle = COLORS.G;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(g.x, g.y, 7, 0, 2 * Math.PI);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = COLORS.G;
+  for (const a of [0, Math.PI]) {
+    ctx.beginPath();
+    ctx.moveTo(g.x, g.y);
+    ctx.arc(g.x, g.y, 7, a, a + Math.PI / 2);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
