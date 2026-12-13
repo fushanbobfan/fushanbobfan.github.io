@@ -7,7 +7,7 @@ Gallery: https://fushanbobfan.github.io/
 
 | Project | What it shows | Folder |
 |---|---|---|
-| [tumbler](https://fushanbobfan.github.io/tumbler/) | Why a roly-poly toy always stands back up: roll a weighted shape over a full turn, watch the height of its centre of mass and see every way it can rest. | [`tumbler/`](tumbler/) |
+| [tumbler](https://fushanbobfan.github.io/tumbler/) | Why a roly-poly toy always stands back up: roll a weighted shape over a full turn, let it rock on the floor, and map where its weight leaves only one way to rest. | [`tumbler/`](tumbler/) |
 | [festoon](https://fushanbobfan.github.io/festoon/) | The curve of a hanging chain, the arch it becomes upside down and the bridge cable it becomes under a road: watch a chain settle into a catenary, see which stone arches stand, and turn the cable into a parabola. | [`festoon/`](festoon/) |
 | [dapple](https://fushanbobfan.github.io/dapple/) | Why sunlight under a tree falls in round spots: paint a gap in the leaves, raise it, and watch its spot of light turn from the gap's shape into a picture of the Sun, and into crescents during an eclipse. | [`dapple/`](dapple/) |
 | [clack](https://fushanbobfan.github.io/clack/) | Why a Newton's cradle sends out as many balls as you drop: swing steel balls into a row, see why momentum and energy allow only that, and watch the push cross the row in a fifth of a millisecond. | [`clack/`](clack/) |
