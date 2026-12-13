@@ -170,3 +170,21 @@ test('two rests and a balance point crowded together near the evolute are all fo
   close(near[1], 0, 1e-12, 'balance point');
   close(near[2], side, 1e-9, 'upper rest');
 });
+
+test('a zero of h exactly on a sample or midpoint does not hide its neighbour', () => {
+  for (const G of [
+    { x: 0.048461438461538456, y: -1.2027586270996896e-10 },
+    { x: 0.048461278352628194, y: -5.330266154463342e-10 },
+  ]) {
+    const { rests } = equilibria(SHAPES.ellipse, G);
+    assert.equal(rests.length, 4, `${G.x}`);
+    assert.equal(rests.filter((r) => r.stable).length, 2, `${G.x}`);
+  }
+});
+
+test('at the evolute cusp the merged rest is counted once', () => {
+  const G = { x: (0.078 ** 2 - 0.048 ** 2) / 0.078, y: 0 };
+  const { rests } = equilibria(SHAPES.ellipse, G);
+  assert.equal(rests.length, 2);
+  assert.equal(rests.filter((r) => r.stable).length, 1);
+});

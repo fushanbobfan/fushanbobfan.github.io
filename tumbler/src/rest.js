@@ -32,8 +32,10 @@ export function heights(shape, G) {
 // weighted at its centre.
 const NEUTRAL = 1e-9;
 // Below this share of the largest |h'|, h'' counts as zero at a rest.
-const FLAT = 1e-9;
+const FLAT = 1e-13;
 const PROBE = 0.02;
+// Zeros of h' closer than this, in radians, are one rest.
+const SAME = 1e-7;
 
 function bisect(f, lo, hi, flo) {
   for (let k = 0; k < 60; k++) {
@@ -70,11 +72,16 @@ export function equilibria(shape, G, samples = 2048) {
 
   const roots = [];
   const scan = (lo, hi, flo, fhi, clo, chi, depth) => {
-    if (flo === 0) {
-      roots.push(lo);
-      return;
-    }
     const w = hi - lo;
+    if (flo === 0) {
+      // A zero exactly at the start: keep it, then look on just past it for
+      // another in the same stretch.
+      roots.push(lo);
+      lo += w * 1e-9;
+      flo = dh(lo);
+      clo = ddh(lo);
+      if (flo === 0) return;
+    }
     const crowded = clo * chi < 0 || Math.abs(flo) < w * Math.abs(clo) || Math.abs(fhi) < w * Math.abs(chi);
     if (crowded && depth < DEPTH) {
       const mid = (lo + hi) / 2;
@@ -93,8 +100,13 @@ export function equilibria(shape, G, samples = 2048) {
     c0 = c1;
   }
 
+  // Rounding can put the same zero on both sides of a sample or of 2 pi; keep one.
+  const turn = roots.map((phi) => ((phi % TAU) + TAU) % TAU).sort((a, b) => a - b);
+  const distinct = turn.filter((phi, i) => i === 0 || phi - turn[i - 1] > SAME);
+  if (distinct.length > 1 && distinct[0] + TAU - distinct[distinct.length - 1] <= SAME) distinct.pop();
+
   const rests = [];
-  for (const phi of roots) {
+  for (const phi of distinct) {
     const curve = ddh(phi);
     let stable = curve > 0;
     if (Math.abs(curve) < FLAT * peak) {
