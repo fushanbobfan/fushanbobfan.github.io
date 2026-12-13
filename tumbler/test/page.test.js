@@ -217,3 +217,18 @@ test('clicking the plot rolls the toy to that angle', () => {
   run();
   assert.equal(byId.tilt.value, '90');
 });
+
+test('a status message goes away once the toy is moved by hand', () => {
+  preset('rolypoly');
+  byId['to-rest'].click();
+  run();
+  assert.match(text('status'), /Settled/);
+  set('tilt', 90);
+  assert.equal(text('status'), '');
+  byId['centre-weight'].click();
+  run();
+  assert.match(text('status'), /middle/);
+  scene.dispatch('keydown', { key: 'ArrowDown' });
+  run();
+  assert.equal(text('status'), '');
+});

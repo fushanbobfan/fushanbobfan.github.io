@@ -118,14 +118,17 @@ $('shape').addEventListener('change', () => {
   update();
 });
 $('kind').addEventListener('change', () => {
+  say('');
   state.kind = $('kind').value;
   update();
 });
 $('share').addEventListener('input', () => {
+  say('');
   state.share = Number($('share').value) / 100;
   update();
 });
 $('tilt').addEventListener('input', () => {
+  say('');
   state.theta = Number($('tilt').value) * DEG;
   schedule();
 });
@@ -155,7 +158,7 @@ $('to-rest').addEventListener('click', () => {
 
 $('centre-weight').addEventListener('click', () => {
   state.ballast = { ...model.body.centre };
-  say('The weight now sits at the middle of the shape, so the toy behaves as if evenly weighted.');
+  say('The weight now sits at the middle of the shape, so the toy rests wherever an evenly weighted one would.');
   update();
 });
 
@@ -180,6 +183,7 @@ scene.addEventListener('pointerdown', (e) => {
   if (!ui.view) return;
   const p = canvasPoint(scene, e);
   const b = ui.view.toPx(ui.view.pose.toFloor(state.ballast));
+  say('');
   state.drag = Math.hypot(p.x - b.x, p.y - b.y) < 22 ? { kind: 'ballast' } : { kind: 'roll', x: p.x, theta: state.theta };
   scene.setPointerCapture?.(e.pointerId);
   scene.classList.add('dragging');
@@ -210,6 +214,7 @@ scene.addEventListener('keydown', (e) => {
   const m = moves[e.key];
   if (!m) return;
   e.preventDefault?.();
+  say('');
   // Arrow keys move the weight as seen on screen, so turn the step into the toy's frame.
   const P = ui.view.pose;
   const here = P.toFloor(state.ballast);
@@ -224,6 +229,7 @@ scene.addEventListener('keydown', (e) => {
 
 plot.addEventListener('pointerdown', (e) => {
   if (!ui.plot) return;
+  say('');
   const p = canvasPoint(plot, e);
   state.theta = Math.max(-Math.PI, Math.min(Math.PI, ui.plot.theta(p.x)));
   syncInputs();

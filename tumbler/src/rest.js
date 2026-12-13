@@ -31,41 +31,82 @@ export function heights(shape, G) {
 // The scale of h' below which the toy counts as balanced everywhere: a disc
 // weighted at its centre.
 const NEUTRAL = 1e-9;
+// Below this share of the largest |h'|, h'' counts as zero at a rest.
+const FLAT = 1e-9;
+const PROBE = 0.02;
+
+function bisect(f, lo, hi, flo) {
+  for (let k = 0; k < 60; k++) {
+    const mid = (lo + hi) / 2;
+    const fm = f(mid);
+    if (fm === 0) return mid;
+    if (fm * flo < 0) hi = mid;
+    else {
+      lo = mid;
+      flo = fm;
+    }
+  }
+  return (lo + hi) / 2;
+}
 
 // Every resting position, as roll angles in (-pi, pi], ordered by angle.
+//
+// The level spots are the zeros of h'. The turn is sampled half a step off
+// whole fractions, so the zeros a symmetric shape has at 0, 90 and 180
+// degrees do not land on samples. A stretch is split in two, again and
+// again, while h' could still cross zero inside it by the slope at its ends
+// or h'' changes sign in it: near the evolute two rests and a balance point
+// crowd within a thousandth of a radian, closer than the samples.
+const DEPTH = 18;
+
 export function equilibria(shape, G, samples = 2048) {
   const { h, dh, ddh } = heights(shape, G);
+  const grid = [];
+  for (let i = 0; i <= samples; i++) grid.push(((i + 0.5) / samples) * TAU);
   let peak = 0;
-  const vals = [];
-  for (let i = 0; i <= samples; i++) {
-    const v = dh((i / samples) * TAU);
-    vals.push(v);
-    peak = Math.max(peak, Math.abs(v));
-  }
+  const vals = grid.map((phi) => dh(phi));
+  for (const v of vals) peak = Math.max(peak, Math.abs(v));
   if (peak < NEUTRAL) return { neutral: true, rests: [] };
-  const rests = [];
-  for (let i = 0; i < samples; i++) {
-    const a = vals[i];
-    const b = vals[i + 1];
-    if (a === 0 || a * b < 0) {
-      let lo = (i / samples) * TAU;
-      let hi = ((i + 1) / samples) * TAU;
-      let flo = a;
-      if (a !== 0) {
-        for (let k = 0; k < 60; k++) {
-          const mid = (lo + hi) / 2;
-          const fm = dh(mid);
-          if (fm * flo <= 0) hi = mid;
-          else {
-            lo = mid;
-            flo = fm;
-          }
-        }
-      }
-      const phi = a === 0 ? lo : (lo + hi) / 2;
-      const curve = ddh(phi);
-      rests.push({ phi: wrap(phi), theta: thetaOf(phi), height: h(phi), stable: curve > 0, stiffness: curve });
+
+  const roots = [];
+  const scan = (lo, hi, flo, fhi, clo, chi, depth) => {
+    if (flo === 0) {
+      roots.push(lo);
+      return;
     }
+    const w = hi - lo;
+    const crowded = clo * chi < 0 || Math.abs(flo) < w * Math.abs(clo) || Math.abs(fhi) < w * Math.abs(chi);
+    if (crowded && depth < DEPTH) {
+      const mid = (lo + hi) / 2;
+      const fm = dh(mid);
+      const cm = ddh(mid);
+      scan(lo, mid, flo, fm, clo, cm, depth + 1);
+      scan(mid, hi, fm, fhi, cm, chi, depth + 1);
+    } else if (flo * fhi < 0) {
+      roots.push(bisect(dh, lo, hi, flo));
+    }
+  };
+  let c0 = ddh(grid[0]);
+  for (let i = 0; i < samples; i++) {
+    const c1 = ddh(grid[i + 1]);
+    scan(grid[i], grid[i + 1], vals[i], vals[i + 1], c0, c1, 0);
+    c0 = c1;
+  }
+
+  const rests = [];
+  for (const phi of roots) {
+    const curve = ddh(phi);
+    let stable = curve > 0;
+    if (Math.abs(curve) < FLAT * peak) {
+      // G sits at the centre of curvature: h is flat to second order, so
+      // compare the heights on either side instead.
+      const here = h(phi);
+      const left = h(phi - PROBE) - here;
+      const right = h(phi + PROBE) - here;
+      if (left * right < 0) continue; // a level step, not a rest
+      stable = left + right > 0;
+    }
+    rests.push({ phi: wrap(phi), theta: thetaOf(phi), height: h(phi), stable, stiffness: curve });
   }
   rests.sort((x, y) => x.theta - y.theta);
   return { neutral: false, rests };

@@ -137,3 +137,36 @@ test('angles wrap into (-pi, pi]', () => {
   const { dh } = heights(SHAPES.disc, { x: 0, y: -0.01 });
   close(dh(-Math.PI / 2), 0, 1e-15, 'level at the bottom');
 });
+
+test('a centre of mass right at the centre of curvature still gets a rest', () => {
+  // The rounded triangle's bottom has radius of curvature 0.36 R and stands
+  // 1.08 R from the shape's centre, so its centre of curvature is 0.72 R below.
+  const G = { x: 0, y: -0.72 * R };
+  const { rests } = equilibria(SHAPES.triangle, G);
+  const bottom = rests.find((r) => Math.abs(r.theta) < 1e-9);
+  assert.ok(bottom, 'the bottom is a level spot');
+  close(bottom.stiffness, 0, 1e-12, 'flat to second order');
+  assert.equal(bottom.stable, true);
+  assert.ok(rests.some((r) => r.stable) && rests.some((r) => !r.stable));
+});
+
+test('two rests and a balance point crowded together near the evolute are all found', () => {
+  // Just inside the ellipse evolute's cusp on its long axis, the end at
+  // phi = 0 is a balance point flanked by two rests about 0.001 rad away
+  // (the exact normals of the ellipse through G).
+  const a = 0.078;
+  const b = 0.048;
+  const B = a * a - b * b;
+  const x = B / a - 1e-8;
+  const G = { x, y: 0 };
+  const side = Math.acos((x * b) / Math.sqrt(B * (B - x * x)));
+  const { rests } = equilibria(SHAPES.ellipse, G);
+  // The two near phi = 0, the balance point between them, and the far end.
+  assert.equal(rests.length, 4);
+  assert.equal(rests.filter((r) => r.stable).length, 2);
+  const near = rests.filter((r) => Math.abs(r.phi) < 0.01).map((r) => r.phi).sort((p, q) => p - q);
+  assert.equal(near.length, 3);
+  close(near[0], -side, 1e-9, 'lower rest');
+  close(near[1], 0, 1e-12, 'balance point');
+  close(near[2], side, 1e-9, 'upper rest');
+});
