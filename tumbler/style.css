@@ -142,3 +142,6 @@ h2 { font-size: 1.2rem; margin: 26px 0 6px; }
 .key.m3::before { border-top-color: #b5d99c; }
 .key.m4::before { border-top-color: #d9a6c9; }
 .key.evolute::before { border-top: 2px solid #7a3e9d; }
+@media (max-width: 760px) {
+  .map dl { grid-template-columns: 1fr; }
+}
