@@ -46,6 +46,8 @@ Run the tests with `npm test` (Node 20 or later).
 - **The height of the centre of mass** over a full turn, with every rest
   (filled dot) and balance point (open ring). Click the plot to roll the toy
   to that angle.
+- **A map of the shape** coloured by how many ways it can rest for each
+  place of its centre of mass, with the evolute drawn in (see below).
 - **What it does**: how many ways it can rest, what happens if it is let go
   where it is, and the angle and height of every rest and balance point.
 
@@ -118,6 +120,31 @@ smallest push, in multiples of the toy's weight, and the largest ratio of
 grip to push, the least friction coefficient the floor needs. If the push
 would fall below zero the toy would leave the floor, and the page says so.
 
+## Where the centre of mass sets the count
+
+The last picture stands the shape upright and colours every place inside it
+by how many ways the toy could rest with its centre of mass there. Click or
+drag in it to move the centre of mass; the weight inside moves to put it
+there (given half the toy's mass if it had less than 5%), and the page says
+so when the weight cannot reach far enough.
+
+The toy rests where the normal to the outline at the contact point passes
+through its centre of mass, so the count of rests and balance points is the
+number of normals to the outline through that point. The count changes only
+where the point crosses the evolute, the curve of the outline's centres of
+curvature
+
+    e(φ) = c(φ) − (p + p″) n = p′ t − p″ n
+
+and each branch crossed adds or removes one rest and one balance point
+together. Where two branches lie on top of each other, as on the rounded
+triangle's middle line, crossing there changes two of each at once.
+For the ellipse the evolute is the astroid with cusps at (a² − b²)/a on the
+long axis and (a² − b²)/b on the short one, and the centre of mass inside it
+gives two rests. For a disc it shrinks to the centre, so any weight off the
+centre leaves one. The page counts on a 160-column grid, sampling h′ at 360
+angles per cell, and reports the share of the shape's area for each count.
+
 ## Checks
 
 The test suite checks, among other things:
@@ -144,6 +171,11 @@ The test suite checks, among other things:
   its path;
 - a toy spun hard with its weight near the rim is flagged as leaving the
   floor;
+- the evolute of a disc is its centre and that of the ellipse is the astroid
+  with the expected cusps, and each evolute point lies one radius of
+  curvature from its contact point;
+- the map's count of stable rests agrees with the rest finder at points all
+  over each shape, and crossing the ellipse's evolute changes it by one;
 - the page's presets land on slider steps and keep the weight inside, and the
   page reports one rest for the roly-poly toy and two or more once the weight
   moves to the middle, and the roly-poly toy, let go, rocks still upright.

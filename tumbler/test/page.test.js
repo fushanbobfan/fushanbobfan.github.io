@@ -285,3 +285,54 @@ test('the plot scale stretches to keep the energy line at its true height', asyn
   assert.ok(pv.y(0.26) >= pv.top, 'on the plot');
   assert.ok(pv.hi >= 0.26);
 });
+
+test('the map colours the egg by its count of rests and gives the shares of its area', () => {
+  preset('rolypoly');
+  const m = byId.map.getContext('2d');
+  assert.ok((m.calls.fillRect || []).length > 1000, 'cells are painted');
+  assert.ok((m.calls.clip || []).length > 0, 'the evolute is clipped to the outline');
+  assert.match(text('map-sentence'), /^With the centre of mass where it is now, the toy has one way to rest\. That is the roly-poly region/);
+  assert.match(text('r-map-shares'), /^one rest \d+% · two rests \d+%/);
+});
+
+test('clicking the ellipse map puts the centre of mass where it was clicked', async () => {
+  preset('ellipse');
+  const map = byId.map;
+  map.dispatch('pointerdown', { clientX: map.width / 2, clientY: map.height / 2 });
+  map.dispatch('pointerup', {});
+  run();
+  assert.equal(byId.share.value, '50', 'a weight is given a share so it can move the centre');
+  assert.match(text('map-sentence'), /two ways to rest/);
+  assert.equal(text('status'), '');
+  // A point 2 cm right of the middle: the centre of mass lands there, so
+  // standing upright it is 4.8 cm up and 2.0 cm to the side.
+  const { mapView } = await import('../src/draw.js');
+  const { outline } = await import('../src/shapes.js');
+  const pts = outline(SHAPES.ellipse, 360);
+  const xs = pts.map((q) => q.x);
+  const ys = pts.map((q) => q.y);
+  const mv = mapView(map, { x0: Math.min(...xs) - 0.004, x1: Math.max(...xs) + 0.004, y0: Math.min(...ys) - 0.004, y1: Math.max(...ys) + 0.004 });
+  const target = mv.toPx({ x: 0.02, y: 0 });
+  map.dispatch('pointerdown', { clientX: target.x, clientY: target.y });
+  map.dispatch('pointerup', {});
+  run();
+  assert.equal(text('r-com'), '4.8 cm above the floor, 2.0 cm right of the contact point');
+  // Far out to the side the weight cannot reach at half the mass.
+  map.dispatch('pointerdown', { clientX: map.width * 0.8, clientY: map.height / 2 });
+  map.dispatch('pointerup', {});
+  run();
+  assert.match(text('status'), /cannot go far enough/);
+  set('share', 90);
+  map.dispatch('pointerdown', { clientX: map.width * 0.99, clientY: map.height / 2 });
+  map.dispatch('pointerup', {});
+  run();
+  assert.match(text('status'), /Even at the largest share/);
+});
+
+test('a disc weighted at its centre is described on the map too', () => {
+  preset('wheel');
+  assert.equal(text('r-map-shares'), 'one rest 100%');
+  byId['centre-weight'].click();
+  run();
+  assert.match(text('map-sentence'), /rests anywhere/);
+});
