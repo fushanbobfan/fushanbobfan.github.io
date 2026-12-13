@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>tumbler · why a roly-poly toy always stands back up</title>
+  <meta name="description" content="Set a smooth shape down on a flat floor, move a weight inside it and see every position where it can rest: an evenly weighted shape always has at least two, a well-weighted toy only one.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>tumbler</h1>
+    <p class="lede">Knock over a roly-poly toy and it rolls back to stand upright, however it lands. A toy can rest
+      only where its centre of mass sits straight above the point it stands on, and it rests stably where rolling
+      either way would lift that centre. Below, roll a shape over a full turn and watch the height of its centre of
+      mass: every dip is a way it can lie still. Drag the weight inside it to change how many there are.</p>
+  </header>
+
+  <main>
+    <section class="controls" aria-label="The toy">
+      <div class="field">
+        <label for="shape">Shape</label>
+        <select id="shape">
+          <option value="egg" selected>egg</option>
+          <option value="disc">disc</option>
+          <option value="ellipse">ellipse</option>
+          <option value="triangle">rounded triangle</option>
+          <option value="pebble">pebble</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="kind">Made as</label>
+        <select id="kind">
+          <option value="shell" selected>a hollow shell</option>
+          <option value="solid">a solid plate</option>
+        </select>
+      </div>
+      <div class="field grow">
+        <label for="share">Weight inside: <output id="share-value" for="share"></output></label>
+        <input id="share" type="range" min="0" max="90" step="1" value="60">
+      </div>
+      <div class="field grow">
+        <label for="tilt">Roll it over: <output id="tilt-value" for="tilt"></output></label>
+        <input id="tilt" type="range" min="-180" max="180" step="1" value="35">
+      </div>
+      <div class="field wide">
+        <span class="label" id="presets-label">Try</span>
+        <div class="row" role="group" aria-labelledby="presets-label">
+          <button type="button" data-preset="rolypoly">roly-poly toy</button>
+          <button type="button" data-preset="topheavy">weight at the top</button>
+          <button type="button" data-preset="ellipse">plain ellipse</button>
+          <button type="button" data-preset="triangle">rounded triangle</button>
+          <button type="button" data-preset="wheel">weighted wheel</button>
+          <button type="button" data-preset="pebble">pebble</button>
+        </div>
+      </div>
+      <div class="field wide">
+        <div class="row">
+          <button type="button" id="to-rest">Let it settle</button>
+          <button type="button" id="centre-weight">Move the weight to the middle</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage">
+      <canvas id="scene" width="900" height="360" tabindex="0"
+        aria-label="The toy resting on the floor. Drag the dark weight to move it, or drag elsewhere to roll the toy. Arrow keys move the weight."></canvas>
+      <p class="legend">
+        <span class="key weight">weight inside</span>
+        <span class="key com">centre of mass, with a plumb line</span>
+        <span class="key turn">the way its weight turns it</span>
+      </p>
+      <p id="status" class="status" aria-live="polite"></p>
+    </section>
+
+    <section class="readout" aria-label="Where it can rest">
+      <p id="rest-sentence"></p>
+      <p id="letgo-sentence"></p>
+      <h2>Height of the centre of mass as it rolls</h2>
+      <canvas id="plot" width="900" height="240"
+        aria-label="Height of the centre of mass against the roll angle. Click to roll the toy to that angle."></canvas>
+      <p class="legend">
+        <span class="key curve">height of the centre of mass</span>
+        <span class="key dot">a rest: rolling either way lifts it</span>
+        <span class="key ring">a balance point: rolling either way lowers it</span>
+      </p>
+      <dl>
+        <dt>Rests</dt><dd id="r-rests"></dd>
+        <dt>Balance points</dt><dd id="r-balance"></dd>
+        <dt>Centre of mass, standing upright</dt><dd id="r-com"></dd>
+        <dt>Centre of mass now</dt><dd id="r-height"></dd>
+      </dl>
+    </section>
+  </main>
+
+  <footer>
+    <p>Each shape is smooth and convex and rolls on the floor without sliding. The weight inside is a small heavy
+      lump; its share is of the whole toy's mass. <a href="https://github.com/fushanbobfan/fushanbobfan.github.io/tree/main/tumbler">Source</a>.</p>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

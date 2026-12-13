@@ -1,0 +1,219 @@
+// Runs the page script against a small stand-in for the DOM: elements built
+// from index.html, canvases that record drawing calls, and animation frames
+// run by hand.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const mainSource = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+
+function element(attrs = {}) {
+  const listeners = {};
+  const classes = new Set();
+  const el = {
+    ...attrs,
+    textContent: '',
+    style: {},
+    dataset: attrs.dataset || {},
+    attributes: {},
+    classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c) },
+    setAttribute(name, value) {
+      el.attributes[name] = String(value);
+    },
+    getAttribute(name) {
+      return el.attributes[name];
+    },
+    addEventListener(type, fn) {
+      (listeners[type] ||= []).push(fn);
+    },
+    dispatch(type, event = {}) {
+      for (const fn of listeners[type] || []) fn({ type, target: el, button: 0, pointerId: 1, preventDefault() {}, ...event });
+    },
+    click() {
+      el.dispatch('click');
+    },
+    setPointerCapture() {},
+    getBoundingClientRect() {
+      return { left: 0, top: 0, width: el.width, height: el.height };
+    },
+    getContext() {
+      el.ctx ||= new Proxy({ canvas: el, calls: {}, measureText: (t) => ({ width: 6 * String(t).length }) }, {
+        get: (target, key) => {
+          if (key in target) return target[key];
+          return (...args) => {
+            (target.calls[key] ||= []).push(args);
+          };
+        },
+        set: (target, key, value) => {
+          target[key] = value;
+          return true;
+        },
+      });
+      return el.ctx;
+    },
+  };
+  return el;
+}
+
+const byId = {};
+for (const m of html.matchAll(/<(input|select|canvas|button|output|p|dd|span)\b([^>]*)\bid="([\w-]+)"([^>]*)>/g)) {
+  const attrs = `${m[2]} ${m[4]}`;
+  const get = (name) => (attrs.match(new RegExp(`\\b${name}="([^"]*)"`)) || [])[1];
+  const el = element({ tag: m[1], id: m[3] });
+  if (m[1] === 'input') Object.assign(el, { value: get('value'), min: get('min'), max: get('max'), step: get('step') });
+  if (m[1] === 'canvas') Object.assign(el, { width: Number(get('width')), height: Number(get('height')) });
+  if (m[1] === 'select') {
+    const block = html.slice(m.index, html.indexOf('</select>', m.index));
+    const selected = block.match(/<option value="([^"]*)" selected>/) || block.match(/<option value="([^"]*)"/);
+    el.value = selected[1];
+    el.options = [...block.matchAll(/<option value="([^"]*)"/g)].map((o) => o[1]);
+  }
+  byId[m[3]] = el;
+}
+const presets = [...html.matchAll(/<button type="button" data-preset="(\w+)">([^<]+)</g)].map((m) =>
+  element({ label: m[2], dataset: { preset: m[1] } }),
+);
+
+const frames = new Map();
+let nextFrame = 1;
+globalThis.document = {
+  getElementById: (id) => byId[id],
+  querySelectorAll: (sel) => (sel === '[data-preset]' ? presets : []),
+};
+globalThis.requestAnimationFrame = (fn) => {
+  frames.set(nextFrame, fn);
+  return nextFrame++;
+};
+
+function run(count = 1) {
+  for (let k = 0; k < count; k++) {
+    const pending = [...frames.values()];
+    frames.clear();
+    for (const fn of pending) fn(0);
+  }
+}
+
+const { PRESETS } = await import('../src/main.js');
+const { SHAPES, inside } = await import('../src/shapes.js');
+
+const text = (id) => byId[id].textContent;
+const set = (id, value, type = 'input') => {
+  byId[id].value = String(value);
+  byId[id].dispatch(type);
+  run();
+};
+const preset = (key) => {
+  presets.find((b) => b.dataset.preset === key).click();
+  run();
+};
+const scene = byId.scene;
+
+test('every element the script looks up by id is on the page, and every preset has a button', () => {
+  const ids = new Set([...mainSource.matchAll(/\$\('([\w-]+)'\)/g)].map((m) => m[1]));
+  assert.ok(ids.size >= 14, `${ids.size}`);
+  for (const id of ids) assert.ok(byId[id], id);
+  assert.deepEqual(presets.map((b) => b.dataset.preset).sort(), Object.keys(PRESETS).sort());
+});
+
+test('presets name real shapes, land on slider steps and keep the weight inside', () => {
+  for (const [key, p] of Object.entries(PRESETS)) {
+    assert.ok(SHAPES[p.shape], key);
+    assert.ok(byId.shape.options.includes(p.shape), key);
+    assert.ok(byId.kind.options.includes(p.kind), key);
+    assert.ok(Number.isInteger(p.share) && p.share >= 0 && p.share <= 90, key);
+    assert.ok(Number.isInteger(p.tilt) && p.tilt >= -180 && p.tilt <= 180, key);
+    assert.ok(inside(SHAPES[p.shape], p.ballast, 0.004), key);
+  }
+});
+
+test('the page opens on a roly-poly egg with one way to rest', () => {
+  run();
+  assert.equal(text('share-value'), '60%');
+  assert.equal(text('tilt-value'), '35° to the left');
+  assert.match(text('rest-sentence'), /^Only one way to rest: .* stand upright\. .* roly-poly toy\.$/);
+  assert.match(text('letgo-sentence'), /rolls clockwise, toward its rest upright/);
+  assert.match(text('r-rests'), /^upright \(centre of mass \d\.\d cm up\)$/);
+  assert.match(text('r-balance'), /^upside down/);
+  assert.match(text('r-com'), /on the centre line/);
+  assert.ok((scene.getContext('2d').calls.arc || []).length > 0, 'the scene is drawn');
+  assert.ok((byId.plot.getContext('2d').calls.lineTo || []).length > 300, 'the curve is drawn');
+});
+
+test('a plain ellipse rests two ways and the page says why it cannot rest one', () => {
+  preset('ellipse');
+  assert.equal(byId.shape.value, 'ellipse');
+  assert.equal(byId.share.value, '0');
+  assert.match(text('rest-sentence'), /^Two ways to rest \(upright and upside down\)/);
+  assert.match(text('rest-sentence'), /Domokos, Papadopulos and Ruina, 1994/);
+  assert.match(text('r-balance'), /90° to the right .*; 90° to the left/);
+});
+
+test('moving the weight to the middle of a weighted toy brings the second rest back', () => {
+  preset('rolypoly');
+  assert.match(text('rest-sentence'), /^Only one way/);
+  byId['centre-weight'].click();
+  run();
+  assert.match(text('rest-sentence'), /^(Two|Three) ways to rest/);
+  assert.match(text('rest-sentence'), /at least two/);
+});
+
+test('letting it settle rolls it to the rest it was heading for', () => {
+  preset('triangle');
+  byId['to-rest'].click();
+  run();
+  assert.equal(byId.tilt.value, '60');
+  assert.match(text('letgo-sentence'), /^Resting/);
+  assert.match(text('status'), /Settled 60° to the left/);
+});
+
+test('a disc weighted at its centre stays wherever it is put', () => {
+  set('shape', 'disc', 'change');
+  byId['centre-weight'].click();
+  run();
+  assert.match(text('rest-sentence'), /balanced in every position/);
+  assert.equal(text('r-rests'), 'anywhere');
+  byId['to-rest'].click();
+  assert.match(text('status'), /stays put/);
+});
+
+test('rolling to a balance point says it is on a knife edge', () => {
+  preset('rolypoly');
+  set('tilt', 180);
+  assert.equal(text('tilt-value'), 'upside down');
+  assert.match(text('letgo-sentence'), /knife edge/);
+});
+
+test('dragging the weight up in an egg gives it two rests', () => {
+  preset('rolypoly');
+  set('tilt', 0);
+  // The weight is the one circle of its size in the latest frame.
+  const arcs = scene.getContext('2d').calls.arc;
+  const weight = arcs.findLast((a) => a[2] > 5 && a[2] < 20 && a[2] !== 8);
+  scene.dispatch('pointerdown', { clientX: weight[0], clientY: weight[1] });
+  scene.dispatch('pointermove', { clientX: weight[0], clientY: weight[1] - 120 });
+  scene.dispatch('pointerup', {});
+  run();
+  assert.match(text('rest-sentence'), /^Two ways to rest/);
+});
+
+test('dragging the floor rolls the toy and arrow keys move the weight', () => {
+  preset('rolypoly');
+  set('tilt', 0);
+  scene.dispatch('pointerdown', { clientX: 40, clientY: 40 });
+  scene.dispatch('pointermove', { clientX: 130, clientY: 40 });
+  scene.dispatch('pointerup', {});
+  run();
+  assert.ok(Number(byId.tilt.value) < -30, byId.tilt.value);
+  set('share', 0);
+  scene.dispatch('keydown', { key: 'ArrowLeft' });
+  run();
+  assert.equal(byId.share.value, '30');
+});
+
+test('clicking the plot rolls the toy to that angle', () => {
+  const plot = byId.plot;
+  plot.dispatch('pointerdown', { clientX: 56 + 0.75 * (plot.width - 72), clientY: 40 });
+  run();
+  assert.equal(byId.tilt.value, '90');
+});
