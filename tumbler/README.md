@@ -38,9 +38,11 @@ Run the tests with `npm test` (Node 20 or later).
 - **The toy on the floor**, with its centre of mass, a plumb line from it, the
   point it stands on and an arrow for the way its weight turns it. Drag the
   dark weight to move it (or use the arrow keys with the picture focused);
-  drag anywhere else to roll the toy. "Let it settle" rolls it gently into the
-  rest it is heading for; "Move the weight to the middle" puts the weight at
-  the shape's own centre, where it no longer changes the rests.
+  drag anywhere else to roll the toy. "Put it at rest" moves it straight to
+  the rest it is heading for; "Move the weight to the middle" puts the weight
+  at the shape's own centre, where it no longer changes the rests.
+- **Let go**, **push** it either way or **hold it still**, with a slider for
+  rolling resistance (see below).
 - **The height of the centre of mass** over a full turn, with every rest
   (filled dot) and balance point (open ring). Click the plot to roll the toy
   to that angle.
@@ -76,6 +78,46 @@ The resting positions are found by sampling h′ at 2048 angles and bisecting
 every sign change. A disc weighted exactly at its centre has h′ = 0
 everywhere and is reported as balanced in every position.
 
+## Letting it go
+
+"Let go" releases the toy from where it is held, and each press of "Push it
+left" or "Push it right" adds 6 radians per second of spin. The toy
+rolls along the floor without sliding, and the picture follows it. The
+rolling resistance slider (0 to 3 per second) sets how quickly the rocking
+dies away. On the plot, a level line shows the highest its centre of mass can
+still climb: its energy divided by g. Where the curve rises above that line,
+the toy turns back; push it hard enough to clear the next hump and it rolls
+over into another rest.
+
+The motion uses the normal angle φ of the contact point as its one
+coordinate. The centre of mass is ρ = √(h² + h′²) from the contact point,
+which does not slide, so the energy per unit mass is
+
+    E = ½ (k² + ρ²) φ′² + g h(φ)
+
+with k the radius of gyration about the centre of mass. Lagrange's equation
+gives
+
+    (k² + ρ²) φ″ + h′ (h + h″) φ′² + g h′ = 0
+
+and rolling resistance adds −β φ′. The page steps this with fourth-order
+Runge–Kutta at 1 ms. The contact point moves along the floor at (h + h″) φ′,
+the outline's radius of curvature times the turn rate.
+
+Small rocks about a rest last
+
+    T = 2π √((k² + h²) / (g (R − h)))
+
+with R the radius of curvature at the contact point and h the height of the
+centre of mass: the lower the weight sits below the centre of curvature, the
+faster the toy rocks. The page times each swing and sets it beside this.
+
+From the acceleration of the centre of mass come the floor's push and the
+sideways grip it must give to stop the toy sliding. The page reports the
+smallest push, in multiples of the toy's weight, and the largest ratio of
+grip to push, the least friction coefficient the floor needs. If the push
+would fall below zero the toy would leave the floor, and the page says so.
+
 ## Checks
 
 The test suite checks, among other things:
@@ -92,9 +134,19 @@ The test suite checks, among other things:
   as many balance points as rests;
 - at each rest G lies straight above the contact point, and the outline,
   posed on the floor, touches it at one point and never sinks below it;
+- with no rolling resistance the energy of a rolling toy stays constant to
+  one part in ten million over two seconds, and with resistance it only falls;
+- a disc weighted below its centre rocks with the textbook period
+  2π √((k² + (R − d)²) / (g d)), and the egg's timed small swings match the
+  formula above;
+- a rolling disc moves forward by its turn times its radius, and the floor
+  forces match the acceleration of the centre of mass found by differencing
+  its path;
+- a toy spun hard with its weight near the rim is flagged as leaving the
+  floor;
 - the page's presets land on slider steps and keep the weight inside, and the
   page reports one rest for the roly-poly toy and two or more once the weight
-  moves to the middle.
+  moves to the middle, and the roly-poly toy, let go, rocks still upright.
 
 ## Reference
 
