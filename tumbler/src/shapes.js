@@ -43,7 +43,7 @@ const R = 0.06;
 
 export const SHAPES = {
   disc: { label: 'disc', ...fourier(R, []) },
-  egg: { label: 'egg', ...fourier(R, [[2, -0.1 * R, 0], [3, 0, 0.045 * R]]) },
+  egg: { label: 'egg', ...fourier(R, [[2, -0.1 * R, 0], [3, 0, -0.045 * R]]) },
   ellipse: { label: 'ellipse', ...ellipse(1.3 * R, 0.8 * R) },
   triangle: { label: 'rounded triangle', ...fourier(R, [[3, 0, 0.08 * R]]) },
   pebble: { label: 'pebble', ...fourier(R, [[2, 0.14 * R, 0.05 * R], [3, 0.03 * R, -0.04 * R], [4, -0.012 * R, 0.01 * R]]) },
