@@ -131,3 +131,14 @@ h2 { font-size: 1.2rem; margin: 26px 0 6px; }
 @media (max-width: 760px) {
   .readout dl { grid-template-columns: 1fr; }
 }
+
+.map dl { display: grid; grid-template-columns: minmax(200px, 0.6fr) 1fr; gap: 10px 32px; margin: 12px 0 0; }
+.map dt { color: var(--muted); font-size: 0.9rem; }
+.map dd { margin: 0; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+#map { cursor: crosshair; }
+.key.m1::before, .key.m2::before, .key.m3::before, .key.m4::before { width: 14px; border-top-width: 12px; }
+.key.m1::before { border-top-color: #f0c987; }
+.key.m2::before { border-top-color: #9cc3e0; }
+.key.m3::before { border-top-color: #b5d99c; }
+.key.m4::before { border-top-color: #d9a6c9; }
+.key.evolute::before { border-top: 2px solid #7a3e9d; }

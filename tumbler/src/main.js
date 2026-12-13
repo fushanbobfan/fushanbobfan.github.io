@@ -1,8 +1,9 @@
-import { SHAPES, outline, clampInside } from './shapes.js';
+import { SHAPES, outline, clampInside, inside } from './shapes.js';
+import { evolute, restMap } from './map.js';
 import { bodyOf, massOf } from './mass.js';
 import { equilibria, profile, pose, settleFrom, torqueSign, wrap } from './rest.js';
-import { clear, sceneView, drawFloor, drawToy, drawBalance, plotView, drawPlot } from './draw.js';
-import { formatAngle, formatCm, formatShare, restSentence, letGoSentence, motionSentence, floorText } from './readout.js';
+import { clear, sceneView, drawFloor, drawToy, drawBalance, plotView, drawPlot, mapView, drawMap } from './draw.js';
+import { formatAngle, formatCm, formatShare, restSentence, letGoSentence, motionSentence, floorText, mapSentence, sharesText } from './readout.js';
 import { rockingPeriod } from './roll.js';
 import { startMotion, push, advance, lastSwing, thetaOfMotion, reach, atRest } from './motion.js';
 
@@ -11,6 +12,8 @@ const scene = $('scene');
 const plot = $('plot');
 const sctx = scene.getContext('2d');
 const pctx = plot.getContext('2d');
+const mapCanvas = $('map');
+const mctx = mapCanvas.getContext('2d');
 
 const DEG = Math.PI / 180;
 
@@ -50,9 +53,39 @@ function bodyFor(shape, kind) {
   return cache.get(key);
 }
 
+// The count of rests for every place of the centre of mass depends only on
+// the outline, so it is worked out once per shape.
+const maps = new Map();
+function mapFor(key) {
+  if (!maps.has(key)) {
+    const shape = SHAPES[key];
+    const pts = outline(shape, 360);
+    const pad = 0.004;
+    const box = {
+      x0: Math.min(...pts.map((q) => q.x)) - pad,
+      x1: Math.max(...pts.map((q) => q.x)) + pad,
+      y0: Math.min(...pts.map((q) => q.y)) - pad,
+      y1: Math.max(...pts.map((q) => q.y)) + pad,
+    };
+    const cols = 160;
+    const rows = Math.round((cols * (box.y1 - box.y0)) / (box.x1 - box.x0));
+    const map = restMap(shape, box, cols, rows, (q) => inside(shape, q, 0, 180));
+    const tally = new Map();
+    let total = 0;
+    for (const v of map) {
+      if (v < 1) continue;
+      tally.set(v, (tally.get(v) || 0) + 1);
+      total++;
+    }
+    const shares = [...tally.entries()].sort((a, b) => a[0] - b[0]).map(([n, c]) => [n, c / total]);
+    maps.set(key, { box, cols, rows, map, shares, outline: pts, evolute: evolute(shape, 720) });
+  }
+  return maps.get(key);
+}
+
 let model = null;
 // What the last frame drew, for turning pointer positions back into the toy's frame.
-const ui = { view: null, plot: null };
+const ui = { view: null, plot: null, map: null };
 function rebuild() {
   const s = SHAPES[state.shape];
   state.ballast = clampInside(s, state.ballast);
@@ -124,6 +157,13 @@ function render(time) {
   const side = Math.abs(upright.x) < 5e-4 ? 'on the centre line' : `${formatCm(Math.abs(upright.x))} ${upright.x < 0 ? 'left' : 'right'} of the contact point`;
   $('r-com').textContent = `${formatCm(upright.y)} above the floor, ${side}`;
   $('r-height').textContent = formatCm(P.toFloor(G).y);
+
+  const M = mapFor(state.shape);
+  clear(mctx);
+  ui.map = mapView(mapCanvas, M.box);
+  drawMap(mctx, ui.map, { ...M, G, ballast: state.ballast, share: state.share });
+  $('map-sentence').textContent = mapSentence(eq);
+  $('r-map-shares').textContent = sharesText(M.shares);
 
   const here = eq.rests.find((r) => Math.abs(wrap(r.theta - state.theta)) < 0.5 * DEG);
   const nearest = here && here.stable ? here : target;
@@ -306,6 +346,41 @@ plot.addEventListener('pointerdown', (e) => {
   state.theta = Math.max(-Math.PI, Math.min(Math.PI, ui.plot.theta(p.x)));
   syncInputs();
   schedule();
+});
+
+// Put the centre of mass where the map is clicked by moving the weight.
+function moveCentreTo(e) {
+  const r = mapCanvas.getBoundingClientRect();
+  const px = { x: ((e.clientX - r.left) / r.width) * mapCanvas.width, y: ((e.clientY - r.top) / r.height) * mapCanvas.height };
+  const q = ui.map.toBody(px);
+  if (state.share < 0.05) {
+    state.share = 0.5;
+    syncInputs();
+  }
+  const f = state.share;
+  const c = model.body.centre;
+  const want = { x: (q.x - (1 - f) * c.x) / f, y: (q.y - (1 - f) * c.y) / f };
+  state.ballast = clampInside(model.s, want);
+  const reached = Math.hypot(state.ballast.x - want.x, state.ballast.y - want.y) < 1e-6;
+  say(reached ? '' : 'The weight cannot go far enough at this share to put the centre of mass there; give it a bigger share.');
+  update();
+}
+let mapDrag = false;
+mapCanvas.addEventListener('pointerdown', (e) => {
+  if (!ui.map) return;
+  hold();
+  mapDrag = true;
+  mapCanvas.setPointerCapture?.(e.pointerId);
+  moveCentreTo(e);
+});
+mapCanvas.addEventListener('pointermove', (e) => {
+  if (mapDrag) moveCentreTo(e);
+});
+mapCanvas.addEventListener('pointerup', () => {
+  mapDrag = false;
+});
+mapCanvas.addEventListener('pointercancel', () => {
+  mapDrag = false;
 });
 
 update();
