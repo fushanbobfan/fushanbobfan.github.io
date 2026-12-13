@@ -125,6 +125,7 @@ canvas {
 #scene:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 #plot { cursor: crosshair; margin-top: 6px; }
 #letgo-sentence { color: var(--muted); }
+.key.reach::before { border-top: 2px dashed #b5522c; }
 h2 { font-size: 1.2rem; margin: 26px 0 6px; }
 
 @media (max-width: 760px) {

@@ -232,3 +232,42 @@ test('a status message goes away once the toy is moved by hand', () => {
   run();
   assert.equal(text('status'), '');
 });
+
+test('let go, the roly-poly toy rocks and comes to rest upright', () => {
+  preset('rolypoly');
+  assert.match(text('r-period'), /^0\.\d\d s per swing, upright$/);
+  byId['let-go'].click();
+  run(30);
+  assert.match(text('motion-sentence'), /rocks to and fro about one rest/);
+  assert.equal(text('letgo-sentence'), '', 'no talk of letting go while it rolls');
+  assert.match(text('r-floor'), /^pushes up with at least 0\.\d\d × its weight; needs a friction coefficient of at least 0\.\d\d/);
+  run(120);
+  assert.match(text('r-swing'), /^0\.\d\d s$/);
+  run(60 * 20);
+  assert.match(text('status'), /Came to rest upright/);
+  assert.equal(byId.tilt.value, '0');
+  assert.equal(text('motion-sentence'), 'It has rocked itself still.');
+});
+
+test('pushed hard enough, the toy rolls right over its balance point', () => {
+  preset('rolypoly');
+  set('resist', 0);
+  assert.equal(text('resist-value'), 'none');
+  for (let i = 0; i < 6; i++) byId['push-right'].click();
+  run(2);
+  assert.match(text('motion-sentence'), /rolls right over and over/);
+  byId.stop.click();
+  run();
+  assert.match(text('status'), /Held still/);
+  assert.equal(text('motion-sentence'), '');
+});
+
+test('moving the toy by hand stops it rolling', () => {
+  preset('ellipse');
+  byId['let-go'].click();
+  run(10);
+  assert.notEqual(text('motion-sentence'), '');
+  set('tilt', 20);
+  assert.equal(text('motion-sentence'), '');
+  assert.equal(text('r-swing'), 'let it go to time one');
+});

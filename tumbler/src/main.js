@@ -2,7 +2,9 @@ import { SHAPES, outline, clampInside } from './shapes.js';
 import { bodyOf, massOf } from './mass.js';
 import { equilibria, profile, pose, settleFrom, torqueSign, wrap } from './rest.js';
 import { clear, sceneView, drawFloor, drawToy, drawBalance, plotView, drawPlot } from './draw.js';
-import { formatAngle, formatCm, formatShare, restSentence, letGoSentence } from './readout.js';
+import { formatAngle, formatCm, formatShare, restSentence, letGoSentence, motionSentence, floorText } from './readout.js';
+import { rockingPeriod } from './roll.js';
+import { startMotion, push, advance, lastSwing, thetaOfMotion, reach, atRest } from './motion.js';
 
 const $ = (id) => document.getElementById(id);
 const scene = $('scene');
@@ -29,7 +31,13 @@ const state = {
   ballast: { ...PRESETS.rolypoly.ballast },
   drag: null,
   frame: 0,
+  resist: Number($('resist').value),
+  motion: null,
+  lastTime: null,
 };
+
+// How hard one press of a push button spins the toy, in radians per second.
+const PUSH = 6;
 
 const cache = new Map();
 function bodyFor(shape, kind) {
@@ -65,31 +73,47 @@ function syncInputs() {
   $('tilt').value = String(Math.round(state.theta / DEG));
 }
 
-function render() {
+function render(time) {
   state.frame = 0;
+  if (state.motion && !state.motion.settled) {
+    const dt = state.lastTime === null || !(time > state.lastTime) ? 1 / 60 : (time - state.lastTime) / 1000;
+    state.lastTime = time;
+    advance(state.motion, dt, state.resist);
+    state.theta = thetaOfMotion(state.motion);
+    $('tilt').value = String(Math.round(state.theta / DEG));
+    if (atRest(state.motion, model.eq.rests)) {
+      const settledAt = model.eq.rests.filter((r) => r.stable).reduce((a, b) => (Math.abs(wrap(b.theta - state.theta)) < Math.abs(wrap(a.theta - state.theta)) ? b : a));
+      say(`Came to rest ${formatAngle(settledAt.theta)}.`);
+      state.motion.settled = true;
+      state.theta = settledAt.theta;
+      $('tilt').value = String(Math.round(state.theta / DEG));
+    }
+  }
   const { s, G, eq, prof } = model;
+  $('resist-value').textContent = state.resist === 0 ? 'none' : `${state.resist.toFixed(1)} per second`;
   $('share-value').textContent = formatShare(state.share);
   $('tilt-value').textContent = formatAngle(state.theta);
 
   clear(sctx);
   const view = sceneView(scene);
-  drawFloor(sctx, view);
+  drawFloor(sctx, view, state.motion ? state.motion.roll.x : 0);
   const P = pose(s, state.theta);
   drawToy(sctx, view, P, { outline: model.pts, kind: state.kind, ballast: state.ballast, share: state.share, reach: model.reach });
   const dir = eq.neutral ? 0 : torqueSign(s, G, state.theta);
-  const atRest = eq.rests.some((r) => Math.abs(wrap(r.theta - state.theta)) < 0.5 * DEG);
-  drawBalance(sctx, view, P, G, atRest ? 0 : dir);
+  const resting = eq.rests.some((r) => Math.abs(wrap(r.theta - state.theta)) < 0.5 * DEG);
+  drawBalance(sctx, view, P, G, resting ? 0 : dir);
   view.pose = P;
   ui.view = view;
 
   clear(pctx);
   ui.plot = plotView(plot, prof);
-  drawPlot(pctx, ui.plot, prof, eq.rests, state.theta);
+  drawPlot(pctx, ui.plot, prof, eq.rests, state.theta, state.motion ? reach(state.motion) : null);
 
   const uniform = state.share === 0 || (state.ballast.x === model.body.centre.x && state.ballast.y === model.body.centre.y);
   $('rest-sentence').textContent = restSentence(eq, uniform && state.shape !== 'disc');
   const target = settleFrom(s, G, state.theta, eq);
-  $('letgo-sentence').textContent = letGoSentence(eq, state.theta, dir, target);
+  const rolling = state.motion && !state.motion.settled;
+  $('letgo-sentence').textContent = rolling ? '' : letGoSentence(eq, state.theta, dir, target);
 
   const stable = eq.rests.filter((r) => r.stable);
   const balance = eq.rests.filter((r) => !r.stable);
@@ -100,6 +124,16 @@ function render() {
   const side = Math.abs(upright.x) < 5e-4 ? 'on the centre line' : `${formatCm(Math.abs(upright.x))} ${upright.x < 0 ? 'left' : 'right'} of the contact point`;
   $('r-com').textContent = `${formatCm(upright.y)} above the floor, ${side}`;
   $('r-height').textContent = formatCm(P.toFloor(G).y);
+
+  const nearest = resting ? eq.rests.find((r) => r.stable && Math.abs(wrap(r.theta - state.theta)) < 0.5 * DEG) : target;
+  const T = nearest ? rockingPeriod(s, G, model.k2, nearest.phi) : null;
+  $('r-period').textContent = T === null ? 'none: it is balanced everywhere' : !Number.isFinite(T) ? 'too slow to measure' : `${T.toFixed(2)} s per swing, ${formatAngle(nearest.theta)}`;
+  const m = state.motion;
+  const swing = m ? lastSwing(m) : null;
+  $('r-swing').textContent = swing === null ? (m ? 'timing…' : 'let it go to time one') : `${swing.toFixed(2)} s`;
+  $('r-floor').textContent = m ? floorText(m.minN, m.maxGrip) : 'let it go to see';
+  $('motion-sentence').textContent = m ? motionSentence(eq, reach(m), m.settled, m.minN) : '';
+  if (m && !m.settled) schedule();
 }
 
 function schedule() {
@@ -112,22 +146,53 @@ function update() {
   schedule();
 }
 
+// Any hand on the toy stops it rolling.
+function hold() {
+  state.motion = null;
+  state.lastTime = null;
+}
+
+function release(omega) {
+  state.motion = startMotion(model, state.theta, omega);
+  state.lastTime = null;
+  say('');
+  schedule();
+}
+
+$('let-go').addEventListener('click', () => release(0));
+$('push-left').addEventListener('click', () => (state.motion && !state.motion.settled ? (push(state.motion, PUSH), schedule()) : release(PUSH)));
+$('push-right').addEventListener('click', () => (state.motion && !state.motion.settled ? (push(state.motion, -PUSH), schedule()) : release(-PUSH)));
+$('stop').addEventListener('click', () => {
+  hold();
+  say('Held still where it was.');
+  schedule();
+});
+$('resist').addEventListener('input', () => {
+  state.resist = Number($('resist').value);
+  if (state.motion) state.motion.settled = false;
+  schedule();
+});
+
 $('shape').addEventListener('change', () => {
+  hold();
   state.shape = $('shape').value;
   say('');
   update();
 });
 $('kind').addEventListener('change', () => {
+  hold();
   say('');
   state.kind = $('kind').value;
   update();
 });
 $('share').addEventListener('input', () => {
+  hold();
   say('');
   state.share = Number($('share').value) / 100;
   update();
 });
 $('tilt').addEventListener('input', () => {
+  hold();
   say('');
   state.theta = Number($('tilt').value) * DEG;
   schedule();
@@ -136,6 +201,7 @@ $('tilt').addEventListener('input', () => {
 for (const button of document.querySelectorAll('[data-preset]')) {
   button.addEventListener('click', () => {
     const p = PRESETS[button.dataset.preset];
+    hold();
     Object.assign(state, { shape: p.shape, kind: p.kind, share: p.share / 100, theta: p.tilt * DEG, ballast: { ...p.ballast } });
     say('');
     rebuild();
@@ -145,6 +211,7 @@ for (const button of document.querySelectorAll('[data-preset]')) {
 }
 
 $('to-rest').addEventListener('click', () => {
+  hold();
   const target = settleFrom(model.s, model.G, state.theta, model.eq);
   if (!target) {
     say('It is balanced everywhere, so it stays put.');
@@ -157,6 +224,7 @@ $('to-rest').addEventListener('click', () => {
 });
 
 $('centre-weight').addEventListener('click', () => {
+  hold();
   state.ballast = { ...model.body.centre };
   say('The weight now sits at the middle of the shape, so the toy rests wherever an evenly weighted one would.');
   update();
@@ -185,6 +253,7 @@ scene.addEventListener('pointerdown', (e) => {
   const b = ui.view.toPx(ui.view.pose.toFloor(state.ballast));
   say('');
   state.drag = Math.hypot(p.x - b.x, p.y - b.y) < 22 ? { kind: 'ballast' } : { kind: 'roll', x: p.x, theta: state.theta };
+  hold();
   scene.setPointerCapture?.(e.pointerId);
   scene.classList.add('dragging');
 });
@@ -214,6 +283,7 @@ scene.addEventListener('keydown', (e) => {
   const m = moves[e.key];
   if (!m) return;
   e.preventDefault?.();
+  hold();
   say('');
   // Arrow keys move the weight as seen on screen, so turn the step into the toy's frame.
   const P = ui.view.pose;
@@ -229,6 +299,7 @@ scene.addEventListener('keydown', (e) => {
 
 plot.addEventListener('pointerdown', (e) => {
   if (!ui.plot) return;
+  hold();
   say('');
   const p = canvasPoint(plot, e);
   state.theta = Math.max(-Math.PI, Math.min(Math.PI, ui.plot.theta(p.x)));
