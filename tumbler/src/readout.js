@@ -50,3 +50,23 @@ export function letGoSentence(eq, theta, dir, target) {
   const where = target ? `, toward its rest ${formatAngle(target.theta) === 'upright' ? 'upright' : formatAngle(target.theta)}` : '';
   return `Held here and let go gently, it rolls ${way}${where}: its centre of mass is not above the point it stands on, so its weight turns it.`;
 }
+
+// What the rolling toy can and cannot do with the energy it has: `reach` is
+// the highest its centre of mass can climb, its energy over g.
+export function motionSentence(eq, reachHeight, settled, minN) {
+  if (settled) return 'It has rocked itself still.';
+  if (eq.neutral) return 'Weighted at its centre, it rolls on at a steady pace until rolling resistance stops it.';
+  const tops = eq.rests.filter((r) => !r.stable);
+  const over = tops.filter((r) => r.height < reachHeight);
+  let s = `It has the energy to lift its centre of mass to ${formatCm(reachHeight)}`;
+  if (over.length === 0) s += ', not high enough to get over a balance point, so it rocks to and fro about one rest.';
+  else if (over.length === tops.length) s += ', higher than every balance point, so it rolls right over and over.';
+  else s += `, enough to get over the balance point ${list(over.map((r) => formatAngle(r.theta)))} but not every one.`;
+  if (minN < 0) s += ' At this speed the floor would have to pull it down to keep it rolling: a real toy would hop.';
+  return s;
+}
+
+export function floorText(minN, maxGrip) {
+  if (minN < 0) return `would leave the floor: rolling needs the floor to pull, at ${minN.toFixed(2)} × its weight`;
+  return `pushes up with at least ${minN.toFixed(2)} × its weight; needs a friction coefficient of at least ${maxGrip.toFixed(2)} so it does not slide`;
+}

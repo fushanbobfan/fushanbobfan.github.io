@@ -38,10 +38,23 @@ function path(ctx, pts) {
   ctx.closePath();
 }
 
-export function drawFloor(ctx, view) {
+// The floor, with a tick every 2 cm. `travel` is how far the toy has rolled:
+// the picture follows the toy, so the ticks slide back by that much.
+export function drawFloor(ctx, view, travel = 0) {
   const y = view.floorY;
   ctx.fillStyle = 'rgba(107, 90, 72, 0.12)';
   ctx.fillRect(0, y, ctx.canvas.width, ctx.canvas.height - y);
+  const gap = 0.02 * view.scale;
+  const ox = view.toPx({ x: 0, y: 0 }).x;
+  const first = ox - travel * view.scale;
+  ctx.strokeStyle = 'rgba(107, 90, 72, 0.45)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = first - Math.ceil((first - 0) / gap) * gap; x <= ctx.canvas.width; x += gap) {
+    ctx.moveTo(x, y);
+    ctx.lineTo(x, y + 8);
+  }
+  ctx.stroke();
   ctx.strokeStyle = COLORS.floor;
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -197,7 +210,7 @@ export function plotView(canvas, prof) {
   };
 }
 
-export function drawPlot(ctx, pv, prof, rests, theta) {
+export function drawPlot(ctx, pv, prof, rests, theta, reachHeight = null) {
   ctx.strokeStyle = COLORS.grid;
   ctx.fillStyle = COLORS.text;
   ctx.font = '12px Georgia, serif';
@@ -244,6 +257,20 @@ export function drawPlot(ctx, pv, prof, rests, theta) {
         ctx.stroke();
       }
     }
+  }
+
+  if (reachHeight !== null) {
+    // Highest the centre of mass can climb: where the curve rises above
+    // this line, the toy turns back.
+    const y = Math.max(pv.top, pv.y(reachHeight));
+    ctx.strokeStyle = COLORS.shell;
+    ctx.setLineDash([6, 4]);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(pv.left, y);
+    ctx.lineTo(pv.right, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
   }
 
   const x = pv.x(theta);
