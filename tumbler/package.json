@@ -1,0 +1,22 @@
+{
+  "name": "tumbler",
+  "version": "0.1.0",
+  "description": "Why a roly-poly toy always stands back up: smooth convex shapes on a flat floor, the height of their centre of mass as they roll, and the positions where they can rest.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "serve": "node scripts/serve.js"
+  },
+  "keywords": [
+    "roly-poly",
+    "tumbler toy",
+    "static equilibrium",
+    "rolling",
+    "mechanics",
+    "simulation",
+    "education"
+  ],
+  "license": "MIT",
+  "author": "Jiayi Fan",
+  "private": false
+}
