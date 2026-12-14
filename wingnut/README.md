@@ -47,7 +47,9 @@ Run the tests with `npm test` (Node 20 or later).
   seen from the body, the loops energy holds it to, the separatrix through
   both ends of the middle axis, and the path it is following now. Click a
   point of the sphere to toss the body with its angular momentum there;
-  drag it, or use the arrow keys, to turn it.
+  drag it, or use the arrow keys, to turn it, and press Enter to toss from
+  the point facing you. A new spin rate, or "Toss it again", keeps the
+  picked direction; moving the other controls goes back to them.
 - **What it does**: whether the spin holds, which loop the angular momentum
   follows, how fast a growing tilt doubles
   or how often a steady one circles the axis, how often the body turns over, the flips counted so far against
@@ -143,7 +145,9 @@ angle from each outer axis toward the middle one. A click on the sphere is
 turned back into the point of the near hemisphere under the pointer; the
 body is then launched with its angular momentum along that direction and its
 angular velocity I⁻¹L scaled to the set spin, and the page reports the
-nearest principal axis of that angular velocity and the angle from it.
+nearest principal axis of that angular velocity and the angle from it. A
+start exactly on the separatrix, or exactly on the middle axis, would take
+for ever to turn over, and the page says so rather than giving a time.
 
 ## Drawing
 
@@ -184,7 +188,10 @@ The test suite checks, among other things:
   both ends of the middle axis, and a running spin keeps its momentum
   direction on one level to one part in 10⁸;
 - a launch from a picked direction puts the angular momentum straight up
-  along it, and picking a screen point finds the sphere point drawn there;
+  along it, and picking a screen point finds the sphere point drawn there,
+  also through a border on a canvas drawn smaller than its pixel size;
+- each separatrix loop reaches both ends of the middle axis, and every other
+  loop is closed and circles its own end of its axis;
 - where two faces overlap, the one nearer the camera inside the overlap is
   painted last even when its mean depth is farther, and for the wing nut,
   T-handle, phone and book in random orientations the face painted last at
