@@ -33,8 +33,10 @@ Run the tests with `npm test` (Node 20 or later).
   nut), which of its three axes to spin it about, how far the spin is tilted
   off that axis at the start (0.01° to 63°, on a log scale), how fast it
   spins (1 to 8 turns a second) and how fast to show it (full speed down to a
-  tenth). Six set-ups to try, from the racket's middle axis to a spin about a
-  steady axis tilted so far that it tumbles anyway.
+  tenth), and an energy loss inside the body (0 to 0.3 per second), which
+  can be turned up or down while it spins. Seven set-ups to try, from the
+  racket's middle axis to a spin about a steady axis tilted so far that it
+  tumbles anyway, and a steady spin losing energy.
 - **The body floating in space**, its angular momentum (fixed, pointing up),
   its angular velocity (the axis it turns about at this instant) and the axis
   it was spun about, with a bead on the end that started on top. Drag the
@@ -152,6 +154,40 @@ exactly on the separatrix at most once before creeping toward an end of the
 middle axis for ever; for these the page says so rather than giving a time
 between flips.
 
+## Losing energy
+
+A rigid body cannot lose energy on its own, but a real one flexes, sloshes
+or rattles inside, and that drains spin energy into heat while the angular
+momentum, which only an outside torque can change, stays the same. For a
+fixed angular momentum the spin about the axis of largest moment has the
+least energy, |L|² / 2I₃, so a draining body ends up there from any start
+except a spin exactly about one of the other two axes, where nothing tips it
+off: even a spin about the axis of smallest moment, steady when nothing
+drains it, wanders off once it is tilted at all. Explorer 1, the first American satellite,
+was launched in 1958 spinning about its long axis, the axis of smallest
+moment; its flexible whip antennas drained energy and it was soon in a flat
+spin, turning end over end.
+
+The page models the drain at rate γ (the energy loss slider) by adding to
+Euler's equations, in the body frame,
+
+    D = −γ I₂ (ω − (L·ω / |L|²) L)
+
+which is square to L, so |L| stays the same, and points down the energy's
+slope over the momentum sphere, so ω·D ≤ 0 and the energy only falls. To
+keep L fixed in space the body turns a little against it at
+η = −(L × D) / |L|² on top of ω. With the drain on, the momentum sphere draws
+the last minute of the path, the readouts describe the motion as it is now
+rather than predicting a period, and the page reports how much of the
+starting energy is left. Turned back to zero, the drain stops and the body
+keeps the energy it has left. The page says flipping has stopped once the
+loop the momentum now follows never carries 30% of the spin onto the launch
+axis, the same swing the flip count asks for, and warns of one last flip
+when such a swing is already under way. A test drains racket spins from
+three starts and finds no flip after the page says they have stopped. A flip is counted only when the spin along the
+launch axis has swung through zero after reaching at least 30% of the whole
+spin, so a small wobble about another axis is not counted.
+
 ## Drawing
 
 The body is drawn as flat faces, painted from back to front. Where two faces
@@ -187,6 +223,14 @@ The test suite checks, among other things:
 - K matches tabulated values, and for every body at tilts of 0.5° and 5° the
   simulated gap between flips matches T/2 to two parts in ten thousand;
 - near the steady axes the exact period tends to that of the small circling;
+- the energy drain is square to L, never raises the energy, and is undone
+  in space by the extra turn; draining racket, phone and book spins, started
+  near the smallest or the middle axis, end within 2.6° of the axis of
+  largest moment with energy |L|² / 2I₃ and L unchanged to one part in 10⁸,
+  and a spin about the largest axis only settles;
+- small wobbles across zero are not counted as flips, and the page's
+  draining preset ends turning about the axis of largest moment with no
+  further flips counted;
 - every polhode point is a unit vector on its level, the separatrix reaches
   both ends of the middle axis, and a running spin keeps its momentum
   direction on one level to one part in 10⁸;

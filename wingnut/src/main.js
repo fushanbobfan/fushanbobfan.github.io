@@ -4,7 +4,8 @@ import { drawScene, drawPlot, drawSphere, sphereScale } from './draw.js';
 import { polhode, polhodeLevels, unitMomentum, nearestAxis, pickSphere } from './sphere.js';
 import {
   formatDegrees, formatRate, formatSeconds, momentsText, axisLabel, spinSentence,
-  growthText, flipText, seenText, driftText, pathText, pickedText,
+  growthText, flipText, seenText, driftText, pathText, pickedText, lossText, lossSentence,
+  drainingPathText, drainingFlipText,
 } from './readout.js';
 
 const $ = (id) => document.getElementById(id);
@@ -19,12 +20,13 @@ const DEG = Math.PI / 180;
 const TAU = 2 * Math.PI;
 
 export const PRESETS = {
-  racket: { body: 'racket', axis: 1, wobble: 0, rate: 3, speed: '0.25' },
-  handle: { body: 'racket', axis: 0, wobble: 0.7, rate: 3, speed: '0.25' },
-  phone: { body: 'phone', axis: 1, wobble: 0.3, rate: 2, speed: '0.25' },
-  wingnut: { body: 'wingnut', axis: 1, wobble: 0, rate: 3, speed: '0.25' },
-  patient: { body: 'tbar', axis: 1, wobble: -2, rate: 2, speed: '0.5' },
-  edge: { body: 'tbar', axis: 0, wobble: 1.6, rate: 2, speed: '0.25' },
+  racket: { body: 'racket', axis: 1, wobble: 0, rate: 3, speed: '0.25', loss: 0 },
+  handle: { body: 'racket', axis: 0, wobble: 0.7, rate: 3, speed: '0.25', loss: 0 },
+  phone: { body: 'phone', axis: 1, wobble: 0.3, rate: 2, speed: '0.25', loss: 0 },
+  wingnut: { body: 'wingnut', axis: 1, wobble: 0, rate: 3, speed: '0.25', loss: 0 },
+  patient: { body: 'tbar', axis: 1, wobble: -2, rate: 2, speed: '0.5', loss: 0 },
+  edge: { body: 'tbar', axis: 0, wobble: 1.6, rate: 2, speed: '0.25', loss: 0 },
+  drain: { body: 'racket', axis: 0, wobble: 0.7, rate: 2, speed: '1', loss: 0.1 },
 };
 
 // The polhodes depend only on the body, so each body's are traced once.
@@ -110,6 +112,8 @@ function toss(from = null) {
   } else {
     state.sim = newSim(I, axis, rate, tilt * DEG);
   }
+  state.sim.gamma = Number($('loss').value);
+  state.sim.lossy = state.sim.gamma > 0;
   state.start = { E: energy(I, state.sim.st.w), L: momentumWorld(I, state.sim.st) };
   state.drift = 0;
   state.small = smallWobble(I, axis, rate);
@@ -119,14 +123,23 @@ function toss(from = null) {
   $('wobble').setAttribute('aria-valuetext', formatDegrees(tilt));
   $('legend-axis').dataset.axis = String(axis);
   $('rate-value').textContent = formatRate(rateRevs());
-  $('spin-sentence').textContent = spinSentence(state.body, axis, tilt, state.small, state.period);
+  $('loss-value').textContent = lossText(state.sim.gamma);
+  state.tilt = tilt;
+  describe();
   $('r-path').textContent = pathText(axis, state.period);
   if (from) $('status').textContent = pickedText(state.body, axis, tilt);
   else $('status').textContent = state.paused ? 'Paused.' : '';
   $('r-moments').textContent = momentsText(I);
-  $('r-growth').textContent = growthText(axis, state.small, state.period);
+
   $('r-flip').textContent = flipText(axis, state.period);
   render();
+}
+
+function describe() {
+  const { sim } = state;
+  const lossy = !sim.lossy ? false : sim.gamma > 0 ? 'draining' : 'drained';
+  $('spin-sentence').textContent = spinSentence(state.body, sim.axis, state.tilt, state.small, state.period, lossy);
+  $('r-growth').textContent = growthText(sim.axis, state.small, state.period, lossy);
 }
 
 function render() {
@@ -135,20 +148,33 @@ function render() {
   const c = colours();
   drawScene(sctx, scene.width, scene.height, body, sim, state.camera, c);
   drawPlot(pctx, plot.width, plot.height, sim, c);
-  const path = sim.trace.map((s) => unitMomentum(I, s.w));
+  const path = (sim.lossy ? sim.path : sim.trace).map((s) => unitMomentum(I, s.w));
   drawSphere(qctx, sphereCanvas.width, sphereCanvas.height, sphereFor(body), path, state.sphereCamera, c);
   const E = energy(I, sim.st.w);
   const L = momentumWorld(I, sim.st);
   const L0 = state.start.L;
   const dL = Math.hypot(L[0] - L0[0], L[1] - L0[1], L[2] - L0[2]) / Math.hypot(...L0);
-  state.drift = Math.max(state.drift, Math.abs(E / state.start.E - 1), dL);
-  const predicted = state.period.period / 2;
-  $('r-seen').textContent = state.period.around === sim.axis && sim.flips.length === 0
-    ? 'none, and none to come'
-    : seenText(sim.flips.length, meanFlipGap(sim.flips), predicted);
+  if (sim.lossy) {
+    // The motion changes as energy drains: describe it as it is now.
+    const now = motionPeriod(I, sim.st.w);
+    state.drift = Math.max(state.drift, dL);
+    const share = E / state.start.E;
+    $('r-seen').textContent = seenText(sim.flips.length, meanFlipGap(sim.flips), Infinity);
+    $('r-flip').textContent = drainingFlipText(I, sim.axis, now, sim.st.w, sim.gamma > 0, sim.armed);
+    $('r-path').textContent = drainingPathText(sim.axis, now);
+    $('r-drift').textContent = `angular momentum held ${driftText(state.drift)}; energy ${Math.round(100 * share)}% of the start`;
+    $('loss-sentence').textContent = lossSentence(body, share, sim.gamma > 0);
+  } else {
+    state.drift = Math.max(state.drift, Math.abs(E / state.start.E - 1), dL);
+    const predicted = state.period.period / 2;
+    $('r-seen').textContent = state.period.around === sim.axis && sim.flips.length === 0
+      ? 'none, and none to come'
+      : seenText(sim.flips.length, meanFlipGap(sim.flips), predicted);
+    $('r-drift').textContent = `both held ${driftText(state.drift)}`;
+    $('loss-sentence').textContent = '';
+  }
   const speed = Number($('speed').value);
   $('r-time').textContent = `${formatSeconds(sim.st.t)}${speed === 1 ? '' : `, shown ${speedWords(speed)}`}`;
-  $('r-drift').textContent = driftText(state.drift);
 }
 
 function speedWords(speed) {
@@ -177,6 +203,14 @@ $('wobble').addEventListener('input', () => toss());
 // A new spin rate keeps a direction picked on the sphere.
 $('rate').addEventListener('input', () => toss(state.picked));
 $('speed').addEventListener('change', render);
+// The drain can be turned up or down while the body spins.
+$('loss').addEventListener('input', () => {
+  state.sim.gamma = Number($('loss').value);
+  if (state.sim.gamma > 0) state.sim.lossy = true;
+  describe();
+  $('loss-value').textContent = lossText(state.sim.gamma);
+  render();
+});
 $('toss').addEventListener('click', () => toss(state.picked));
 $('pause').addEventListener('click', () => setPaused(!state.paused));
 
@@ -188,6 +222,7 @@ for (const button of document.querySelectorAll('[data-preset]')) {
     $('wobble').value = String(p.wobble);
     $('rate').value = String(p.rate);
     $('speed').value = p.speed;
+    $('loss').value = String(p.loss);
     toss();
     if (state.paused && !reduceMotion) setPaused(false);
   });

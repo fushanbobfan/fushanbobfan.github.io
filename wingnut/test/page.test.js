@@ -146,7 +146,7 @@ test('the page opens on a racket spun about its middle axis, and it flips on sch
   const seen = Number(text('r-seen').match(/every ([\d.]+)/)[1]);
   assert.ok(Math.abs(seen - predicted) <= 0.011, `${seen} vs ${predicted}`);
   assert.match(text('r-time'), /^4\.\d\d s, shown at quarter speed$/);
-  assert.match(text('r-drift'), /^to 1 part in 10([⁷⁸⁹]|¹[⁰-⁹])$/);
+  assert.match(text('r-drift'), /^both held to 1 part in 10([⁷⁸⁹]|¹[⁰-⁹])$/);
   assert.ok((byId.plot.getContext('2d').calls.lineTo || []).length > 400, 'the trace is drawn');
 });
 
@@ -377,6 +377,72 @@ test('changing the body while paused clears a picked start and says it is paused
   assert.match(text('status'), /^Started from the point picked/);
   set('body', 'phone', 'change');
   assert.equal(text('status'), 'Paused.');
+  byId.pause.click();
+  preset('racket');
+});
+
+test('a steady spin losing energy ends up end over end, as Explorer 1 did', () => {
+  preset('drain');
+  assert.equal(byId.loss.value, '0.1');
+  assert.equal(text('loss-value'), '0.10 per second');
+  assert.match(text('spin-sentence'), /would keep its spin if nothing drained its energy/);
+  assert.match(text('loss-sentence'), /, (100|99)% of the starting energy left/);
+  assert.match(text('loss-sentence'), /Explorer 1/);
+  assert.equal(text('r-path'), 'now a loop round the axis of smallest moment, the axis it was spun about');
+  run(60 * 25);
+  assert.equal(text('r-path'), 'now a loop round the axis of largest moment');
+  assert.equal(text('r-flip'), 'no longer: it now spins about the axis of largest moment');
+  assert.match(text('r-drift'), /^angular momentum held to 1 part in 10.*; energy 1\d% of the start$/);
+  const flips = text('r-seen');
+  run(60 * 5);
+  assert.equal(text('r-seen'), flips, 'wobbles about the new axis are not counted as flips');
+  preset('racket');
+  assert.equal(byId.loss.value, '0', 'presets without a drain turn it off');
+  assert.equal(text('loss-sentence'), '');
+});
+
+test('turning on the drain mid-spin changes the story the page tells', () => {
+  preset('racket');
+  run(10);
+  assert.match(text('spin-sentence'), /Nothing pushes it/);
+  set('loss', 0.2);
+  assert.doesNotMatch(text('spin-sentence'), /Nothing pushes it/);
+  assert.match(text('r-flip'), /changing as energy drains|not now|at most once more|no longer/);
+  assert.match(text('r-seen'), /^(none yet|\d+ flips?)/);
+  assert.doesNotMatch(text('r-seen'), /prediction|predicted/);
+  set('loss', 0);
+  preset('racket');
+});
+
+test('with the drain on, the page promises no fixed flip interval and says the tilt grows', () => {
+  preset('drain');
+  assert.equal(text('r-growth'), 'grows as energy drains: without the drain it would only circle the axis');
+  preset('racket');
+  set('loss', 0.1);
+  assert.doesNotMatch(text('spin-sentence'), /turning over every/);
+  assert.match(text('spin-sentence'), /at changing intervals/);
+  run(60);
+  assert.match(text('loss-sentence'), /^Energy is draining/);
+  set('loss', 0);
+  assert.equal(text('loss-value'), 'none');
+  assert.match(text('loss-sentence'), /^The drain is off now\./);
+  assert.doesNotMatch(text('r-flip'), /changing as energy drains/);
+  assert.match(text('r-drift'), /energy \d+% of the start$/);
+  preset('racket');
+});
+
+test('the sphere paragraph does not promise a fixed loop when energy drains', () => {
+  assert.match(html, /unless energy drains out of it, the body keeps its energy/);
+});
+
+test('pausing and turning the drain off after it has drained describes the spin as it is now', () => {
+  preset('drain');
+  run(60 * 10);
+  byId.pause.click();
+  set('loss', 0);
+  assert.match(text('spin-sentence'), /the drain is off now/);
+  assert.match(text('r-growth'), /^changed as energy drained/);
+  assert.match(text('loss-sentence'), /^The drain is off now\./);
   byId.pause.click();
   preset('racket');
 });

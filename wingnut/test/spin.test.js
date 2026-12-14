@@ -147,3 +147,122 @@ test('a spin balanced on the separatrix is described as a knife edge, with no ti
   assert.equal(seenText(1, null, Infinity), '1 flip');
   assert.match(pathText(1, period), /separatrix/);
 });
+
+test('the energy sink turns the momentum toward lower energy without changing its length', async () => {
+  const { sink } = await import('../src/spin.js');
+  const body = buildBody('phone');
+  for (const w of [[3, 1, 0.5], [-0.2, 4, 1], [0.1, 0.1, -5]]) {
+    const { D, eta } = sink(body.moments, w, 0.2);
+    const L = w.map((x, i) => body.moments[i] * x);
+    close(D[0] * L[0] + D[1] * L[1] + D[2] * L[2], 0, 1e-9 * Math.hypot(...L) ** 2, 'D is square to L');
+    assert.ok(D[0] * w[0] + D[1] * w[1] + D[2] * w[2] <= 1e-12, 'energy only falls');
+    // The extra turn cancels D as seen from space: η × L = −D.
+    const c = [eta[1] * L[2] - eta[2] * L[1], eta[2] * L[0] - eta[0] * L[2], eta[0] * L[1] - eta[1] * L[0]];
+    for (let k = 0; k < 3; k++) close(c[k], -D[k], 1e-9 * Math.hypot(...D) + 1e-15);
+  }
+});
+
+test('losing energy, any spin ends about the axis of largest moment with its angular momentum unchanged', () => {
+  for (const key of ['racket', 'phone', 'book']) {
+    const body = buildBody(key);
+    const I = body.moments;
+    for (const axis of [0, 1]) {
+      const sim = newSim(I, axis, 2 * 2 * Math.PI, 5 * DEG);
+      sim.gamma = 0.3;
+      const L0 = momentumWorld(I, sim.st);
+      const M = Math.hypot(...L0);
+      let E = energy(I, sim.st.w);
+      for (let i = 0; i < 120; i++) {
+        advance(I, sim, 0.5);
+        const e = energy(I, sim.st.w);
+        assert.ok(e <= E * (1 + 1e-12), `${key}: energy rose`);
+        E = e;
+      }
+      const L1 = momentumWorld(I, sim.st);
+      for (let k = 0; k < 3; k++) close(L1[k], L0[k], 1e-8 * M, `${key} axis ${axis} L${k}`);
+      const w = sim.st.w;
+      assert.ok(Math.abs(w[2]) / Math.hypot(...w) > 0.999, `${key} from axis ${axis}`);
+      close(E, (M * M) / (2 * I[2]), 1e-3 * E, 'the least energy for its angular momentum');
+    }
+  }
+});
+
+test('a spin about the axis of largest moment only settles as it loses energy', () => {
+  const sim = newSim(I, 2, 10, 10 * DEG);
+  sim.gamma = 0.2;
+  advance(I, sim, 30);
+  const w = sim.st.w;
+  assert.ok(Math.abs(w[2]) / Math.hypot(...w) > 0.9999);
+  assert.equal(sim.flips.length, 0);
+});
+
+test('the long path keeps a sample every thirtieth of a second for the last minute', () => {
+  const sim = newSim(I, 1, 10, 0.1);
+  advance(I, sim, 70);
+  assert.equal(sim.path.length, 1800);
+  const gaps = sim.path.slice(1).map((p, i) => p.t - sim.path[i].t);
+  assert.ok(Math.min(...gaps) >= 1 / 30 - 1e-12 && Math.max(...gaps) < 1 / 30 + 0.001);
+});
+
+test('small wobbles across zero are not counted as flips, real swings are', () => {
+  const quiet = newSim(I, 0, 10, 0, 8, launch(I, 2, 10, 5 * DEG));
+  advance(I, quiet, 10);
+  assert.equal(quiet.flips.length, 0);
+  const real = newSim(I, 1, 10, 5 * DEG);
+  advance(I, real, 10);
+  assert.ok(real.flips.length >= 4);
+});
+
+test('once the page says flipping has stopped under a drain, no flip follows', async () => {
+  const { drainingFlipText } = await import('../src/readout.js');
+  const body = buildBody('racket');
+  const Ib = body.moments;
+  for (const [axis, tilt] of [[1, 1 * DEG], [0, 5 * DEG], [1, 20 * DEG]]) {
+    const sim = newSim(Ib, axis, 4 * Math.PI, tilt);
+    sim.gamma = 0.1;
+    let stoppedAt = null;
+    for (let i = 0; i < 1200 && stoppedAt === null; i++) {
+      advance(Ib, sim, 0.05);
+      const text = drainingFlipText(Ib, axis, motionPeriod(Ib, sim.st.w), sim.st.w, true, sim.armed);
+      if (text.startsWith('no longer')) stoppedAt = sim.st.t;
+    }
+    assert.ok(stoppedAt !== null, `axis ${axis}: settles`);
+    const before = sim.flips.length;
+    advance(Ib, sim, 30);
+    assert.equal(sim.flips.length, before, `axis ${axis}: flips after ${stoppedAt}`);
+  }
+});
+
+test('a spin exactly about a principal axis is left alone by the drain', () => {
+  for (const axis of [0, 1]) {
+    const sim = newSim(I, axis, 10, 0);
+    sim.gamma = 0.3;
+    const E0 = energy(I, sim.st.w);
+    advance(I, sim, 20);
+    close(energy(I, sim.st.w), E0, 1e-12 * E0);
+  }
+});
+
+test('drain wording: the end state names its exception, and every state of the drain has its own words', async () => {
+  const R = await import('../src/readout.js');
+  const body = buildBody('racket');
+  const Ib = body.moments;
+  assert.match(R.lossSentence(body, 0.5), /unless it was spun exactly about one of the other two axes/);
+  assert.doesNotMatch(R.lossSentence(body, 0.5), /whichever axis/);
+  assert.match(R.lossSentence(body, 0.5, false), /^The drain is off now\./);
+  const small = smallWobble(Ib, 2, 10);
+  const steady = motionPeriod(Ib, launch(Ib, 2, 10, 5 * DEG).w);
+  assert.equal(R.growthText(2, small, steady, 'draining'), 'shrinks as energy drains');
+  assert.match(R.growthText(2, small, steady, 'drained'), /^changed as energy drained/);
+  assert.match(R.spinSentence(body, 2, 5, small, steady, 'drained'), /the drain is off now/);
+  // On the separatrix with the drain on, no promise of a single last flip.
+  const sep = { around: 2, m: 1, period: Infinity };
+  assert.equal(R.drainingFlipText(Ib, 1, sep, [0.01, 1, 0.01], true, false), 'at changing intervals while energy drains');
+  assert.match(R.spinSentence(body, 1, 0.6, smallWobble(Ib, 1, 10), sep, 'draining'), /at changing intervals/);
+  // Past the edge of a steady axis, the drain withdraws the fixed interval too.
+  const t = buildBody('tbar');
+  const edge = motionPeriod(t.moments, launch(t.moments, 0, 10, 40 * DEG).w);
+  assert.notEqual(edge.around, 0, 'the T-handle tipped 40° off its stem is past the edge');
+  assert.match(R.spinSentence(t, 0, 40, smallWobble(t.moments, 0, 10), edge, false), /every \d/);
+  assert.doesNotMatch(R.spinSentence(t, 0, 40, smallWobble(t.moments, 0, 10), edge, 'draining'), /every \d/);
+});

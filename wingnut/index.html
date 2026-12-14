@@ -47,6 +47,10 @@
         <label for="rate">Spin: <output id="rate-value" for="rate"></output></label>
         <input id="rate" type="range" min="1" max="8" step="0.5" value="3">
       </div>
+      <div class="field grow">
+        <label for="loss">Energy loss inside it: <output id="loss-value" for="loss"></output></label>
+        <input id="loss" type="range" min="0" max="0.3" step="0.01" value="0">
+      </div>
       <div class="field">
         <label for="speed">Show it at</label>
         <select id="speed">
@@ -65,6 +69,7 @@
           <button type="button" data-preset="wingnut">Dzhanibekov's wing nut</button>
           <button type="button" data-preset="patient">a tiny tilt, a long wait</button>
           <button type="button" data-preset="edge">tipped past the edge</button>
+          <button type="button" data-preset="drain">a steady spin losing energy</button>
         </div>
       </div>
       <div class="field wide">
@@ -89,6 +94,7 @@
 
     <section class="readout" aria-label="What the spin does">
       <p id="spin-sentence"></p>
+      <p id="loss-sentence"></p>
       <h2>The spin about each axis of the body</h2>
       <canvas id="plot" width="900" height="230"
         aria-label="The share of the spin about each of the body's three axes over the last eight seconds."></canvas>
@@ -99,8 +105,9 @@
         <span class="key flip">a flip</span>
       </p>
       <h2>The momentum sphere</h2>
-      <p>Seen from the body, the angular momentum keeps its length, so its direction stays on a sphere, and the
-        body keeps its energy, which holds that direction to one of the loops drawn on it. Loops round the axes of
+      <p>Seen from the body, the angular momentum keeps its length, so its direction stays on a sphere, and,
+        unless energy drains out of it, the body keeps its energy, which holds that direction to one of the loops
+        drawn on it. Loops round the axes of
         smallest and largest moment stay round them: a spin there holds. The bold lines, two great circles, cross at
         the two ends of the middle axis and split the sphere into four regions. A start near the middle axis lies close to
         them, so its loop runs out along them to the far end of the middle axis and back: one turn of the loop is
@@ -120,7 +127,7 @@
         <dt>Turns upside down</dt><dd id="r-flip"></dd>
         <dt>Flips so far</dt><dd id="r-seen"></dd>
         <dt>Time spinning</dt><dd id="r-time"></dd>
-        <dt>Energy and angular momentum held</dt><dd id="r-drift"></dd>
+        <dt>Energy and angular momentum</dt><dd id="r-drift"></dd>
       </dl>
     </section>
   </main>
