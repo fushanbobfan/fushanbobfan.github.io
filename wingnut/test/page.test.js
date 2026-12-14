@@ -245,3 +245,138 @@ test('the middle-axis sentence promises doubling only once the tilt is growing',
   assert.match(text('spin-sentence'), /soon starts doubling every 0\.04 s/);
   assert.equal(text('r-growth'), 'once it starts growing, doubles every 0.04 s');
 });
+
+test('the momentum sphere is drawn with the separatrix and the path, and names the loop being followed', () => {
+  preset('racket');
+  run(20);
+  const q = byId.sphere.getContext('2d');
+  assert.ok((q.calls.lineTo || []).length > 1000, 'loops are drawn');
+  assert.match(text('r-path'), /^a wide loop round the axis of (largest|smallest) moment, passing near both ends of the middle axis it started near$/);
+  preset('handle');
+  assert.equal(text('r-path'), 'a loop that stays round the axis of smallest moment: the spin holds');
+});
+
+test('clicking the sphere near the end of the middle axis tosses the body from there', async () => {
+  const { makeView, sphereScale } = await import('../src/draw.js');
+  preset('handle');
+  const sphere = byId.sphere;
+  const { width, height } = sphere;
+  const view = makeView(width, height, sphereScale(width, height), 3.9, 0.45);
+  const tip = view.project([0.03, 0.999, 0.03]);
+  sphere.dispatch('pointerdown', { clientX: tip[0], clientY: tip[1] });
+  sphere.dispatch('pointerup', { clientX: tip[0], clientY: tip[1] });
+  run();
+  assert.equal(byId.axis.value, '1');
+  assert.match(text('status'), /^Started from the point picked on the sphere, [\d.]+° off the middle axis \(across the head, in its plane\)\.$/);
+  assert.match(text('spin-sentence'), /cannot keep its spin/);
+  assert.match(text('r-flip'), /^every \d\.\d\d s$/);
+  assert.equal(text('wobble-value'), byId.wobble.attributes['aria-valuetext']);
+  run(60 * 12);
+  assert.match(text('r-seen'), /as predicted/);
+  // A click off the sphere does nothing.
+  const before = text('r-time');
+  sphere.dispatch('pointerdown', { clientX: 2, clientY: 2 });
+  sphere.dispatch('pointerup', { clientX: 2, clientY: 2 });
+  assert.equal(text('r-time'), before);
+});
+
+test('dragging the sphere turns it without tossing, and so do the arrow keys', () => {
+  preset('racket');
+  run(5);
+  const sphere = byId.sphere;
+  const q = sphere.getContext('2d');
+  const last = () => JSON.stringify(q.calls.arc.slice(-8));
+  const a = last();
+  const t = text('r-time');
+  sphere.dispatch('pointerdown', { clientX: 300, clientY: 200 });
+  sphere.dispatch('pointermove', { clientX: 360, clientY: 230 });
+  sphere.dispatch('pointerup', { clientX: 360, clientY: 230 });
+  assert.equal(text('r-time'), t, 'no new toss');
+  assert.notEqual(last(), a);
+  const b = last();
+  sphere.dispatch('keydown', { key: 'ArrowDown' });
+  assert.notEqual(last(), b);
+  // Turn it back for the tests that follow.
+  sphere.dispatch('keydown', { key: 'ArrowUp' });
+  sphere.dispatch('pointerdown', { clientX: 360, clientY: 230 });
+  sphere.dispatch('pointermove', { clientX: 300, clientY: 200 });
+  sphere.dispatch('pointerup', { clientX: 300, clientY: 200 });
+  const round = (j) => JSON.stringify(JSON.parse(j).map((r) => r.map((v) => Math.round(v * 1e6) / 1e6)));
+  assert.equal(round(last()), round(a));
+  preset('racket');
+});
+
+test('a new spin rate keeps the direction picked on the sphere', async () => {
+  const { makeView, sphereScale } = await import('../src/draw.js');
+  preset('racket');
+  const sphere = byId.sphere;
+  const { width, height } = sphere;
+  const tip = makeView(width, height, sphereScale(width, height), 3.9, 0.45).project([0.5, 0.7, 0.5099]);
+  sphere.dispatch('pointerdown', { clientX: tip[0], clientY: tip[1] });
+  sphere.dispatch('pointerup', { clientX: tip[0], clientY: tip[1] });
+  run();
+  const status = text('status');
+  const tilt = text('wobble-value');
+  assert.match(status, /^Started from the point picked/);
+  set('rate', 5);
+  assert.equal(text('wobble-value'), tilt, 'the same direction');
+  assert.equal(text('status'), status);
+  byId.toss.click();
+  run();
+  assert.equal(text('wobble-value'), tilt, 'tossing again keeps it too');
+  assert.equal(text('status'), status, 'and still says where it started');
+  set('wobble', 0);
+  assert.equal(text('wobble-value'), '1°', 'moving the tilt slider goes back to the controls');
+});
+
+test('a click on a sphere drawn smaller, inside a border, picks the point under the pointer', async () => {
+  const { makeView, sphereScale } = await import('../src/draw.js');
+  preset('handle');
+  const sphere = byId.sphere;
+  const { width, height } = sphere;
+  // Shown 322 px wide with a 1 px border: 320 px of canvas inside it.
+  const shown = 320 / width;
+  sphere.getBoundingClientRect = () => ({ left: 10, top: 20, width: 322, height: height * shown + 2 });
+  Object.assign(sphere, { clientWidth: 320, clientLeft: 1, clientTop: 1 });
+  try {
+    const m = Math.hypot(1, 0.012);
+    const tip = makeView(width, height, sphereScale(width, height), 3.9, 0.45).project([0, 1 / m, 0.012 / m]);
+    const at = { clientX: 10 + 1 + tip[0] * shown, clientY: 20 + 1 + tip[1] * shown };
+    sphere.dispatch('pointerdown', at);
+    sphere.dispatch('pointerup', at);
+    run();
+    assert.equal(byId.axis.value, '1');
+    const { launchFrom } = await import('../src/spin.js');
+    const { nearestAxis } = await import('../src/sphere.js');
+    const { formatDegrees } = await import('../src/readout.js');
+    const { buildBody } = await import('../src/body.js');
+    const n = Math.hypot(0, 1, 0.012);
+    const w = launchFrom(buildBody('racket').moments, [0, 1 / n, 0.012 / n], 1).w;
+    assert.equal(text('wobble-value'), formatDegrees((nearestAxis(w).angle * 180) / Math.PI));
+  } finally {
+    delete sphere.getBoundingClientRect;
+    sphere.getBoundingClientRect = () => ({ left: 0, top: 0, width: sphere.width, height: sphere.height });
+    delete sphere.clientWidth;
+    delete sphere.clientLeft;
+    delete sphere.clientTop;
+  }
+});
+
+test('Enter on the sphere tosses from the point facing the viewer', () => {
+  preset('racket');
+  byId.sphere.dispatch('keydown', { key: 'Enter' });
+  run();
+  assert.match(text('status'), /^Started from the point picked on the sphere/);
+});
+
+test('changing the body while paused clears a picked start and says it is paused', () => {
+  preset('racket');
+  byId.pause.click();
+  byId.sphere.dispatch('keydown', { key: 'Enter' });
+  run();
+  assert.match(text('status'), /^Started from the point picked/);
+  set('body', 'phone', 'change');
+  assert.equal(text('status'), 'Paused.');
+  byId.pause.click();
+  preset('racket');
+});

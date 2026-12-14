@@ -128,3 +128,22 @@ test('the trace keeps only its window and the flip gap needs two flips', () => {
   assert.equal(meanFlipGap([1]), null);
   close(meanFlipGap([1, 2, 3.5]), 1.25, 1e-12);
 });
+
+test('a spin balanced on the separatrix is described as a knife edge, with no time between flips', async () => {
+  const { spinSentence, flipText, pathText } = await import('../src/readout.js');
+  const body = buildBody('racket');
+  const period = { around: 2, m: 1, period: Infinity };
+  const small = smallWobble(body.moments, 1, 10);
+  for (const tilt of [0, 3]) {
+    const s = spinSentence(body, 1, tilt, small, period);
+    assert.match(s, /knife edge/);
+    assert.doesNotMatch(s, /every never/);
+  }
+  assert.match(flipText(1, period), /^at most once, in theory/);
+  assert.match(spinSentence(body, 1, 3, small, period), /turns over at most once/);
+  assert.match(spinSentence(body, 1, 0, small, period), /never turn over/);
+  const { seenText } = await import('../src/readout.js');
+  assert.equal(seenText(3, 0.5, Infinity), '3 flips, every 0.50 s on average');
+  assert.equal(seenText(1, null, Infinity), '1 flip');
+  assert.match(pathText(1, period), /separatrix/);
+});

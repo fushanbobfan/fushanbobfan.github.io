@@ -43,7 +43,16 @@ Run the tests with `npm test` (Node 20 or later).
 - **The spin about each of the body's own axes**, as a share of the launch
   spin, over the last eight seconds. On the middle axis it sits near +100%,
   swings to −100% and back: each swing is the body turning over.
-- **What it does**: whether the spin holds, how fast a growing tilt doubles
+- **The momentum sphere**: the directions the angular momentum can take as
+  seen from the body, the loops energy holds it to, the separatrix through
+  both ends of the middle axis, and the path it is following now. Click a
+  point of the sphere to toss the body with its angular momentum there;
+  drag it, or use the arrow keys, to turn it, and press Enter to toss from
+  the point facing you. A new spin rate, or "Toss it again", keeps the
+  picked direction; changing the body, the axis or the tilt goes back to
+  the controls.
+- **What it does**: whether the spin holds, which loop the angular momentum
+  follows, how fast a growing tilt doubles
   or how often a steady one circles the axis, how often the body turns over, the flips counted so far against
   that prediction, and how well energy and angular momentum are held.
 
@@ -107,6 +116,42 @@ one over the tilt; a faster spin shortens the wait in proportion. Tip a spin
 about a steady axis far enough and M² crosses 2E I₂: the path of ω no longer
 circles that axis, and the body tumbles even there.
 
+## The momentum sphere
+
+In the body's frame the angular momentum L = (I₁ω₁, I₂ω₂, I₃ω₃) keeps its
+length, so its direction u stays on the unit sphere, and the energy
+
+    2E / |L|² = u₁²/I₁ + u₂²/I₂ + u₃²/I₃
+
+stays fixed too, so u stays on one level curve of that function: a polhode.
+Levels between 1/I₃ and 1/I₂ give loops round the ends of the axis of
+largest moment, levels between 1/I₂ and 1/I₁ loops round the ends of the
+axis of smallest moment, and the level 1/I₂ itself is the separatrix. On it
+u₁² (1/I₁ − 1/I₂) = u₃² (1/I₂ − 1/I₃), so u₁ = ±c u₃ with c fixed: two great
+circles, in planes through the middle axis, crossing at both of its ends. The
+ends of the outer axes are the bottoms and tops of the energy on the sphere,
+and the ends of the middle axis are its saddle points, which is the whole
+theorem in one picture. A start near the middle axis sits just inside one of
+the four regions the separatrix cuts out, so its loop runs out beside the
+separatrix to the far end of the middle axis and back, and the body flips
+twice for each turn of the loop.
+
+The page draws each loop by sweeping the angle φ round the axis it circles:
+with a and b the other two axes, the distance r from that axis satisfies
+
+    r² = (h − 1/Iₖ) / (cos²φ / Iₐ + sin²φ / I_b − 1/Iₖ)
+
+for level h and circled axis k. Five levels on each side are spaced evenly in
+angle from each outer axis toward the middle one. A click on the sphere is
+turned back into the point of the near hemisphere under the pointer; the
+body is then launched with its angular momentum along that direction and its
+angular velocity I⁻¹L scaled to the set spin, and the page reports the
+nearest principal axis of that angular velocity and the angle from it. A
+start exactly on the middle axis would in theory never turn over, and one
+exactly on the separatrix at most once before creeping toward an end of the
+middle axis for ever; for these the page says so rather than giving a time
+between flips.
+
 ## Drawing
 
 The body is drawn as flat faces, painted from back to front. Where two faces
@@ -142,6 +187,14 @@ The test suite checks, among other things:
 - K matches tabulated values, and for every body at tilts of 0.5° and 5° the
   simulated gap between flips matches T/2 to two parts in ten thousand;
 - near the steady axes the exact period tends to that of the small circling;
+- every polhode point is a unit vector on its level, the separatrix reaches
+  both ends of the middle axis, and a running spin keeps its momentum
+  direction on one level to one part in 10⁸;
+- a launch from a picked direction puts the angular momentum straight up
+  along it, and picking a screen point finds the sphere point drawn there,
+  also through a border on a canvas drawn smaller than its pixel size;
+- each separatrix loop reaches both ends of the middle axis, and every other
+  loop is closed and circles its own end of its axis;
 - where two faces overlap, the one nearer the camera inside the overlap is
   painted last even when its mean depth is farther, and for the wing nut,
   T-handle, phone and book in random orientations the face painted last at
@@ -151,7 +204,9 @@ The test suite checks, among other things:
 - the page opens on the racket, counts flips at the predicted gap, keeps the
   racket steady about its handle, sends a T-handle tilted 40° off its stem
   past the edge, lengthens the wait as the tilt shrinks and halves it when
-  the spin doubles, and pauses, resumes and turns the camera from the mouse and the keyboard.
+  the spin doubles, and pauses, resumes and turns the camera from the mouse and the keyboard;
+  a click near the end of the middle axis on the sphere starts a flipping
+  spin whose flips come as predicted, while a drag only turns the sphere.
 
 ## License
 
