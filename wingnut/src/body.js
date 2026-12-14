@@ -28,11 +28,11 @@ function racket() {
     const p = pt(i);
     const q = pt(i + 1);
     const len = norm(sub(q, p));
-    parts.push(block([len * 1.04, 1.1, 2.2], scale([p[0] + q[0], p[1] + q[1], 0], 0.5), 'frame', { turn: Math.atan2(q[1] - p[1], q[0] - p[0]) }));
+    parts.push(block([len, 1.1, 2.2], scale([p[0] + q[0], p[1] + q[1], 0], 0.5), 'frame', { turn: Math.atan2(q[1] - p[1], q[0] - p[0]) }));
   }
   // Strings: a thin light sheet inside the frame.
-  parts.push(block([0, 0, 0.15], [0, 18, 0], 'strings', { density: 0.12, oval: [ax - 0.5, ay - 0.5] }));
-  parts.push(block([2.2, 5, 2], [0, 0.6, 0], 'frame'));
+  parts.push(block([0, 0, 0.15], [0, 18, 0], 'strings', { density: 0.12, oval: [ax - 0.6, ay - 0.6] }));
+  parts.push(block([2.2, 4.4, 2], [0, 0.2, 0], 'frame'));
   parts.push(block([2.8, 20, 3.2], [0, -12, 0], 'grip'));
   parts.push(block([3.0, 0.6, 3.4], [0, -22.3, 0], 'mark', { density: 0 }));
   return parts;
@@ -50,7 +50,7 @@ export const BODIES = {
       block([1.6, 1.6, 1.2], [0, 0, 0], 'steel'),
       block([2.4, 0.35, 1.8], [-2.0, 0, 0.5], 'steel'),
       block([2.4, 0.35, 1.8], [2.0, 0, 0.5], 'steel'),
-      block([0.9, 0.38, 0.5], [3.0, 0, 1.15], 'mark', { density: 0 }),
+      block([0.06, 0.37, 1.82], [3.23, 0, 0.5], 'mark', { density: 0 }),
     ],
     axes: { x: 'through both wings', y: 'across the wings, flat side on', z: 'along the bolt' },
   },
@@ -59,7 +59,7 @@ export const BODIES = {
     parts: [
       block([8, 1, 1], [0, 0, 0], 'steel'),
       block([1, 6, 1], [0, 3.5, 0], 'steel'),
-      block([1.06, 0.5, 1.06], [0, 6.3, 0], 'mark', { density: 0 }),
+      block([1.02, 0.06, 1.02], [0, 6.53, 0], 'mark', { density: 0 }),
     ],
     axes: { x: 'along the bar', y: 'along the stem', z: 'square to both' },
   },
@@ -67,8 +67,8 @@ export const BODIES = {
     name: 'phone',
     parts: [
       block([7.2, 15, 0.8], [0, 0, 0], 'case'),
-      block([6.6, 14.2, 0.04], [0, 0, 0.41], 'screen', { density: 0 }),
-      block([1.6, 0.25, 0.06], [0, 6.8, 0.44], 'mark', { density: 0 }),
+      block([6.6, 14.2, 0.04], [0, 0, 0.42], 'screen', { density: 0 }),
+      block([1.6, 0.25, 0.06], [0, 6.8, 0.47], 'mark', { density: 0 }),
     ],
     axes: { x: 'across the screen', y: 'along the phone', z: 'through the screen' },
   },
@@ -76,7 +76,7 @@ export const BODIES = {
     name: 'book',
     parts: [
       block([15, 23, 3], [0, 0, 0], 'cover'),
-      block([0.1, 23.02, 3.02], [-7.53, 0, 0], 'mark', { density: 0 }),
+      block([0.1, 23.02, 3.02], [-7.55, 0, 0], 'mark', { density: 0 }),
     ],
     axes: { x: 'across the cover', y: 'along the spine', z: 'through the cover' },
   },

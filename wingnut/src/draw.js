@@ -51,19 +51,132 @@ const LIGHT = (() => {
   return v.map((x) => x / n);
 })();
 
-// The faces that face the camera, farthest first, each with its screen
-// points and fill.
+// Convex polygon a clipped to convex polygon b (Sutherland-Hodgman); both
+// in screen coordinates, either winding.
+function clip(a, b) {
+  let area = 0;
+  for (let i = 0; i < b.length; i++) {
+    const p = b[i];
+    const q = b[(i + 1) % b.length];
+    area += p[0] * q[1] - q[0] * p[1];
+  }
+  const s = Math.sign(area) || 1;
+  let out = a;
+  for (let i = 0; i < b.length && out.length; i++) {
+    const p = b[i];
+    const q = b[(i + 1) % b.length];
+    const side = (r) => s * ((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+    const next = [];
+    for (let j = 0; j < out.length; j++) {
+      const c = out[j];
+      const d = out[(j + 1) % out.length];
+      const sc = side(c);
+      const sd = side(d);
+      if (sc >= 0) next.push(c);
+      if ((sc >= 0) !== (sd >= 0)) {
+        const t = sc / (sc - sd);
+        next.push([c[0] + t * (d[0] - c[0]), c[1] + t * (d[1] - c[1])]);
+      }
+    }
+    out = next;
+  }
+  return out;
+}
+
+function centroidOf(poly) {
+  let a = 0;
+  let cx = 0;
+  let cy = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i];
+    const q = poly[(i + 1) % poly.length];
+    const c = p[0] * q[1] - q[0] * p[1];
+    a += c;
+    cx += (p[0] + q[0]) * c;
+    cy += (p[1] + q[1]) * c;
+  }
+  if (Math.abs(a) < 0.5) return null;
+  return [cx / (3 * a), cy / (3 * a)];
+}
+
+// Depth toward the camera as an affine function of screen position, fitted
+// through three of the face's corners.
+function depthPlane(scr, depths) {
+  const n = scr.length;
+  const [i, j, k] = [0, Math.floor(n / 3), Math.floor((2 * n) / 3)];
+  const [x0, y0] = scr[i];
+  const [x1, y1] = scr[j];
+  const [x2, y2] = scr[k];
+  const det = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
+  if (Math.abs(det) < 1e-9) return null;
+  const d1 = depths[j] - depths[i];
+  const d2 = depths[k] - depths[i];
+  const a = (d1 * (y2 - y0) - d2 * (y1 - y0)) / det;
+  const b = (d2 * (x1 - x0) - d1 * (x2 - x0)) / det;
+  return (x, y) => depths[i] + a * (x - x0) + b * (y - y0);
+}
+
+// Orders faces back to front. Where two faces overlap on screen, the one
+// nearer the camera inside the overlap goes later; the rest keep the order of
+// their mean depth. A cycle, which needs faces that pierce one another, is
+// broken at the farthest face left.
+export function paintOrder(faces) {
+  const n = faces.length;
+  const after = Array.from({ length: n }, () => []);
+  const before = new Array(n).fill(0);
+  for (let i = 0; i < n; i++) {
+    const A = faces[i];
+    for (let j = i + 1; j < n; j++) {
+      const B = faces[j];
+      if (A.box[2] <= B.box[0] || B.box[2] <= A.box[0] || A.box[3] <= B.box[1] || B.box[3] <= A.box[1]) continue;
+      const c = centroidOf(clip(A.pts, B.pts));
+      if (!c || !A.plane || !B.plane) continue;
+      const da = A.plane(c[0], c[1]);
+      const db = B.plane(c[0], c[1]);
+      if (Math.abs(da - db) < 1e-9) continue;
+      const [far, near] = da < db ? [i, j] : [j, i];
+      after[far].push(near);
+      before[near]++;
+    }
+  }
+  const done = new Array(n).fill(false);
+  const order = [];
+  const byDepth = [...faces.keys()].sort((a, b) => faces[a].depth - faces[b].depth);
+  while (order.length < n) {
+    let pick = byDepth.find((k) => !done[k] && before[k] === 0);
+    if (pick === undefined) pick = byDepth.find((k) => !done[k]);
+    done[pick] = true;
+    order.push(faces[pick]);
+    for (const m of after[pick]) before[m]--;
+  }
+  return order;
+}
+
+// The faces that face the camera, in the order to paint them, each with its
+// screen points and fill.
 export function visibleFaces(body, q, view) {
   const out = [];
-  for (const f of body.faces) {
+  body.faces.forEach((f, index) => {
     const n = rotate(q, f.normal);
-    if (dot(n, view.toward) <= 0) continue;
+    if (dot(n, view.toward) <= 0) return;
     const world = f.pts.map((p) => rotate(q, p));
-    const depth = world.reduce((s, p) => s + view.depth(p), 0) / world.length;
+    const depths = world.map((p) => view.depth(p));
+    const depth = depths.reduce((s, d) => s + d, 0) / depths.length;
+    const pts = world.map((p) => view.project(p));
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
     const light = 0.5 + 0.5 * Math.max(0, dot(n, LIGHT));
-    out.push({ depth, pts: world.map((p) => view.project(p)), fill: shade(PARTS[f.colour] || '#888888', light), net: !!f.net });
-  }
-  return out.sort((a, b) => a.depth - b.depth);
+    out.push({
+      index,
+      depth,
+      pts,
+      box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
+      plane: depthPlane(pts, depths),
+      fill: shade(PARTS[f.colour] || '#888888', light),
+      net: !!f.net,
+    });
+  });
+  return paintOrder(out);
 }
 
 function poly(ctx, pts) {

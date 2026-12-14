@@ -134,7 +134,7 @@ test('the page opens on a racket spun about its middle axis, and it flips on sch
   assert.match(text('spin-sentence'), /^Spun about its middle axis \(across the head, in its plane\), the tennis racket cannot keep its spin\./);
   assert.equal(byId.axis.options[1].textContent, 'across the head, in its plane (middle moment)');
   assert.equal(text('legend-0'), 'about the axis along the handle');
-  assert.equal(text('r-moments'), '1 : 7.08 : 8.05');
+  assert.equal(text('r-moments'), '1 : 7.21 : 8.18');
   assert.match(text('r-flip'), /^every 0\.\d\d s$/);
   const predicted = Number(text('r-flip').match(/[\d.]+/)[0]);
   assert.ok((scene.getContext('2d').calls.fill || []).length > 20, 'the racket is drawn');
