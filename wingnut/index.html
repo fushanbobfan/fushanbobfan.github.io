@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>wingnut · why a tossed racket turns over</title>
+  <meta name="description" content="Spin a tennis racket, a phone, a book or a wing nut about each of its three axes and watch two of the spins hold while the one about the middle axis turns the body over and back, again and again.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>wingnut</h1>
+    <p class="lede">Toss a tennis racket so it spins about its handle and it keeps spinning that way. Toss it spinning
+      end over end, about the axis through its face, and it does the same. Toss it about the third axis, across the
+      head in its plane, and it turns half over on its own as it flies, every time. Any body with three different
+      moments of inertia does this: a spin about the axis with the largest or the smallest moment is steady, a spin
+      about the middle one is not. In 1985 the cosmonaut Vladimir Dzhanibekov watched a wing nut spin off its bolt
+      aboard the Salyut 7 station and flip back and forth in mid-air.</p>
+  </header>
+
+  <main>
+    <section class="controls" aria-label="The spin">
+      <div class="field">
+        <label for="body">Body</label>
+        <select id="body">
+          <option value="racket" selected>tennis racket</option>
+          <option value="phone">phone</option>
+          <option value="book">book</option>
+          <option value="tbar">T-handle</option>
+          <option value="wingnut">wing nut</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="axis">Spin it about</label>
+        <select id="axis">
+          <option value="0">smallest</option>
+          <option value="1" selected>middle</option>
+          <option value="2">largest</option>
+        </select>
+      </div>
+      <div class="field grow">
+        <label for="wobble">Tilt off that axis at the start: <output id="wobble-value" for="wobble"></output></label>
+        <input id="wobble" type="range" min="-2" max="1.8" step="0.1" value="0">
+      </div>
+      <div class="field grow">
+        <label for="rate">Spin: <output id="rate-value" for="rate"></output></label>
+        <input id="rate" type="range" min="1" max="8" step="0.5" value="3">
+      </div>
+      <div class="field">
+        <label for="speed">Show it at</label>
+        <select id="speed">
+          <option value="1">full speed</option>
+          <option value="0.5">half speed</option>
+          <option value="0.25" selected>quarter speed</option>
+          <option value="0.1">a tenth of full speed</option>
+        </select>
+      </div>
+      <div class="field wide">
+        <span class="label" id="presets-label">Try</span>
+        <div class="row" role="group" aria-labelledby="presets-label">
+          <button type="button" data-preset="racket">racket, middle axis</button>
+          <button type="button" data-preset="handle">racket, about the handle</button>
+          <button type="button" data-preset="phone">phone flip</button>
+          <button type="button" data-preset="wingnut">Dzhanibekov's wing nut</button>
+          <button type="button" data-preset="patient">a tiny tilt, a long wait</button>
+          <button type="button" data-preset="edge">tipped past the edge</button>
+        </div>
+      </div>
+      <div class="field wide">
+        <div class="row">
+          <button type="button" id="toss">Toss it again</button>
+          <button type="button" id="pause" aria-pressed="false">Pause</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage">
+      <canvas id="scene" width="900" height="440" tabindex="0"
+        aria-label="The body spinning in space. Drag or use the arrow keys to look from another side; the space bar pauses."></canvas>
+      <p class="legend">
+        <span class="key momentum">angular momentum, fixed in space</span>
+        <span class="key omega">angular velocity: the axis it turns about now</span>
+        <span class="key axis" id="legend-axis">the axis it was spun about</span>
+        <span class="key mark">a red mark to tell its ends apart</span>
+      </p>
+      <p id="status" class="status" aria-live="polite"></p>
+    </section>
+
+    <section class="readout" aria-label="What the spin does">
+      <p id="spin-sentence"></p>
+      <h2>The spin about each axis of the body</h2>
+      <canvas id="plot" width="900" height="230"
+        aria-label="The share of the spin about each of the body's three axes over the last eight seconds."></canvas>
+      <p class="legend">
+        <span class="key a0" id="legend-0"></span>
+        <span class="key a1" id="legend-1"></span>
+        <span class="key a2" id="legend-2"></span>
+        <span class="key flip">a flip</span>
+      </p>
+      <dl>
+        <dt>Moments of inertia, smallest : middle : largest</dt><dd id="r-moments"></dd>
+        <dt>A small tilt</dt><dd id="r-growth"></dd>
+        <dt>Turns upside down</dt><dd id="r-flip"></dd>
+        <dt>Flips so far</dt><dd id="r-seen"></dd>
+        <dt>Time spinning</dt><dd id="r-time"></dd>
+        <dt>Energy and angular momentum held</dt><dd id="r-drift"></dd>
+      </dl>
+    </section>
+  </main>
+
+  <footer>
+    <p>The bodies float free with nothing pushing or pulling them. Each is built from uniform blocks; the racket's
+      strings are a light sheet. <a href="https://github.com/fushanbobfan/fushanbobfan.github.io/tree/main/wingnut">Source</a>.</p>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

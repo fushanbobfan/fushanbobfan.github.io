@@ -7,6 +7,7 @@ Gallery: https://fushanbobfan.github.io/
 
 | Project | What it shows | Folder |
 |---|---|---|
+| [wingnut](https://fushanbobfan.github.io/wingnut/) | Why a tossed tennis racket turns over: spin a racket, a phone, a book or a wing nut about each of its three axes and watch the spin about the middle one flip the body over and back. | [`wingnut/`](wingnut/) |
 | [tumbler](https://fushanbobfan.github.io/tumbler/) | Why a roly-poly toy always stands back up: roll a weighted shape over a full turn, let it rock on the floor, and map where its weight leaves only one way to rest. | [`tumbler/`](tumbler/) |
 | [festoon](https://fushanbobfan.github.io/festoon/) | The curve of a hanging chain, the arch it becomes upside down and the bridge cable it becomes under a road: watch a chain settle into a catenary, see which stone arches stand, and turn the cable into a parabola. | [`festoon/`](festoon/) |
 | [dapple](https://fushanbobfan.github.io/dapple/) | Why sunlight under a tree falls in round spots: paint a gap in the leaves, raise it, and watch its spot of light turn from the gap's shape into a picture of the Sun, and into crescents during an eclipse. | [`dapple/`](dapple/) |

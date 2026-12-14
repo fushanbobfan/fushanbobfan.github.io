@@ -1,0 +1,247 @@
+// Runs the page script against a small stand-in for the DOM: elements built
+// from index.html, canvases that record drawing calls, and animation frames
+// run by hand, each one a sixtieth of a second.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const mainSource = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+
+function element(attrs = {}) {
+  const listeners = {};
+  const el = {
+    ...attrs,
+    textContent: '',
+    style: {},
+    dataset: attrs.dataset || {},
+    attributes: {},
+    setAttribute(name, value) {
+      el.attributes[name] = String(value);
+    },
+    addEventListener(type, fn) {
+      (listeners[type] ||= []).push(fn);
+    },
+    dispatch(type, event = {}) {
+      for (const fn of listeners[type] || []) fn({ type, target: el, button: 0, pointerId: 1, preventDefault() {}, ...event });
+    },
+    click() {
+      el.dispatch('click');
+    },
+    setPointerCapture() {},
+    getBoundingClientRect() {
+      return { left: 0, top: 0, width: el.width, height: el.height };
+    },
+    getContext() {
+      el.ctx ||= new Proxy({ canvas: el, calls: {} }, {
+        get: (target, key) => {
+          if (key in target) return target[key];
+          return (...args) => {
+            (target.calls[key] ||= []).push(args);
+          };
+        },
+        set: (target, key, value) => {
+          target[key] = value;
+          return true;
+        },
+      });
+      return el.ctx;
+    },
+  };
+  return el;
+}
+
+const byId = {};
+for (const m of html.matchAll(/<(input|select|canvas|button|output|p|dd|span)\b([^>]*)\bid="([\w-]+)"([^>]*)>/g)) {
+  const attrs = `${m[2]} ${m[4]}`;
+  const get = (name) => (attrs.match(new RegExp(`\\b${name}="([^"]*)"`)) || [])[1];
+  const el = element({ tag: m[1], id: m[3] });
+  if (m[1] === 'input') Object.assign(el, { value: get('value'), min: get('min'), max: get('max'), step: get('step') });
+  if (m[1] === 'canvas') Object.assign(el, { width: Number(get('width')), height: Number(get('height')) });
+  if (m[1] === 'select') {
+    const block = html.slice(m.index, html.indexOf('</select>', m.index));
+    const selected = block.match(/<option value="([^"]*)" selected>/) || block.match(/<option value="([^"]*)"/);
+    el.value = selected[1];
+    el.options = [...block.matchAll(/<option value="([^"]*)"/g)].map((o) => ({ value: o[1], textContent: '' }));
+  }
+  byId[m[3]] = el;
+}
+const presets = [...html.matchAll(/<button type="button" data-preset="(\w+)">([^<]+)</g)].map((m) =>
+  element({ label: m[2], dataset: { preset: m[1] } }),
+);
+
+const frames = new Map();
+let nextFrame = 1;
+globalThis.document = {
+  getElementById: (id) => byId[id],
+  querySelectorAll: (sel) => (sel === '[data-preset]' ? presets : []),
+};
+globalThis.requestAnimationFrame = (fn) => {
+  frames.set(nextFrame, fn);
+  return nextFrame++;
+};
+
+function run(count = 1) {
+  for (let k = 0; k < count; k++) {
+    const pending = [...frames.values()];
+    frames.clear();
+    for (const fn of pending) fn(0);
+  }
+}
+
+const { PRESETS } = await import('../src/main.js');
+const { BODIES } = await import('../src/body.js');
+
+const text = (id) => byId[id].textContent;
+const set = (id, value, type = 'input') => {
+  byId[id].value = String(value);
+  byId[id].dispatch(type);
+  run();
+};
+const preset = (key) => {
+  presets.find((b) => b.dataset.preset === key).click();
+  run();
+};
+const scene = byId.scene;
+
+test('every element the script looks up by id is on the page, and every preset has a button', () => {
+  const ids = new Set([...mainSource.matchAll(/\$\('([\w-]+)'\)/g)].map((m) => m[1]));
+  assert.ok(ids.size >= 15, `${ids.size}`);
+  for (const id of ids) assert.ok(byId[id], id);
+  for (const k of [0, 1, 2]) assert.ok(byId[`legend-${k}`], `legend-${k}`);
+  assert.deepEqual(presets.map((b) => b.dataset.preset).sort(), Object.keys(PRESETS).sort());
+});
+
+test('presets name real bodies and land on the controls\' steps', () => {
+  const opts = (id) => byId[id].options.map((o) => o.value);
+  for (const [key, p] of Object.entries(PRESETS)) {
+    assert.ok(BODIES[p.body] && opts('body').includes(p.body), key);
+    assert.ok(opts('axis').includes(String(p.axis)), key);
+    assert.ok(opts('speed').includes(p.speed), key);
+    for (const [id, v] of [['wobble', p.wobble], ['rate', p.rate]]) {
+      const { min, max, step } = byId[id];
+      assert.ok(v >= Number(min) && v <= Number(max), `${key} ${id}`);
+      const n = (v - Number(min)) / Number(step);
+      assert.ok(Math.abs(n - Math.round(n)) < 1e-9, `${key} ${id} on a step`);
+    }
+  }
+});
+
+test('the page opens on a racket spun about its middle axis, and it flips on schedule', () => {
+  run();
+  assert.equal(text('wobble-value'), '1°');
+  assert.equal(text('rate-value'), '3 turns a second');
+  assert.match(text('spin-sentence'), /^Spun about its middle axis \(across the head, in its plane\), the tennis racket cannot keep its spin\./);
+  assert.equal(byId.axis.options[1].textContent, 'across the head, in its plane (middle moment)');
+  assert.equal(text('legend-0'), 'about the axis along the handle');
+  assert.equal(text('r-moments'), '1 : 7.21 : 8.18');
+  assert.equal(byId.wobble.attributes['aria-valuetext'], '1°');
+  assert.equal(byId['legend-axis'].dataset.axis, '1');
+  assert.match(text('r-flip'), /^every 0\.\d\d s$/);
+  const predicted = Number(text('r-flip').match(/[\d.]+/)[0]);
+  assert.ok((scene.getContext('2d').calls.fill || []).length > 20, 'the racket is drawn');
+  // Four seconds of spin at quarter speed is sixteen seconds of frames.
+  run(60 * 16);
+  assert.match(text('r-seen'), /^\d+ flips, every 0\.\d\d s on average \(as predicted\)$/);
+  const seen = Number(text('r-seen').match(/every ([\d.]+)/)[1]);
+  assert.ok(Math.abs(seen - predicted) <= 0.011, `${seen} vs ${predicted}`);
+  assert.match(text('r-time'), /^4\.\d\d s, shown at quarter speed$/);
+  assert.match(text('r-drift'), /^to 1 part in 10([⁷⁸⁹]|¹[⁰-⁹])$/);
+  assert.ok((byId.plot.getContext('2d').calls.lineTo || []).length > 400, 'the trace is drawn');
+});
+
+test('about its handle the racket keeps its spin and never flips', () => {
+  preset('handle');
+  assert.equal(byId.axis.value, '0');
+  assert.match(text('spin-sentence'), /keeps its spin\. A tilt of 5° only circles round that axis/);
+  assert.equal(byId['legend-axis'].dataset.axis, '0');
+  assert.equal(text('r-flip'), 'does not turn over');
+  run(60 * 8);
+  assert.equal(text('r-seen'), 'none, and none to come');
+});
+
+test('a big enough tilt carries even a steady spin past the edge', () => {
+  preset('edge');
+  assert.equal(text('wobble-value'), '40°');
+  assert.match(text('spin-sentence'), /past the edge of the stable spin/);
+  assert.match(text('r-growth'), /past the edge/);
+  set('wobble', 1);
+  assert.equal(text('wobble-value'), '10°');
+  assert.equal(byId.wobble.attributes['aria-valuetext'], '10°');
+  assert.match(text('spin-sentence'), /keeps its spin/);
+});
+
+test('a smaller tilt makes the wait for each flip longer', () => {
+  preset('racket');
+  const gap = () => Number(text('r-flip').match(/[\d.]+/)[0]);
+  const at1 = gap();
+  set('wobble', -2);
+  assert.equal(text('wobble-value'), '0.01°');
+  const slow = gap();
+  assert.ok(slow > at1 * 1.5, `${slow} vs ${at1}`);
+  set('rate', 6);
+  assert.ok(Math.abs(gap() - slow / 2) <= 0.01, `spinning twice as fast halves the wait: ${gap()} vs ${slow}`);
+});
+
+test('pausing stops the clock and the space bar resumes it', () => {
+  preset('phone');
+  run(10);
+  byId.pause.click();
+  assert.equal(byId.pause.attributes['aria-pressed'], 'true');
+  assert.equal(text('status'), 'Paused.');
+  const t = text('r-time');
+  run(30);
+  assert.equal(text('r-time'), t);
+  scene.dispatch('keydown', { key: ' ' });
+  run(30);
+  assert.notEqual(text('r-time'), t);
+  assert.equal(text('status'), '');
+});
+
+test('tossing again starts the clock over, and every body can be spun', () => {
+  for (const key of Object.keys(BODIES)) {
+    set('body', key, 'change');
+    run(5);
+    byId.toss.click();
+    assert.match(text('r-time'), /^0\.00 s/);
+    assert.match(text('spin-sentence'), new RegExp(`the ${BODIES[key].name} cannot keep its spin`));
+  }
+});
+
+test('dragging the scene turns the camera', () => {
+  preset('racket');
+  byId.pause.click();
+  const before = scene.getContext('2d').calls.lineTo.length;
+  const last = () => JSON.stringify(scene.getContext('2d').calls.lineTo.slice(-4));
+  const a = last();
+  scene.dispatch('pointerdown', { clientX: 100, clientY: 100 });
+  scene.dispatch('pointermove', { clientX: 220, clientY: 140 });
+  scene.dispatch('pointerup', {});
+  assert.ok(scene.getContext('2d').calls.lineTo.length > before);
+  assert.notEqual(last(), a);
+  const b = last();
+  scene.dispatch('keydown', { key: 'ArrowUp' });
+  assert.notEqual(last(), b, 'the arrow keys tilt the view too');
+  scene.dispatch('keydown', { key: 'ArrowLeft' });
+  byId.pause.click();
+});
+
+test('a large tilt about a steady axis circles at the rate of its exact period, not the small-tilt rate', async () => {
+  const { buildBody } = await import('../src/body.js');
+  const { launch, motionPeriod } = await import('../src/spin.js');
+  set('body', 'wingnut', 'change');
+  set('axis', '2', 'change');
+  set('wobble', 1.6);
+  const w = buildBody('wingnut');
+  const st = launch(w.moments, 2, 3 * 2 * Math.PI, 10 ** 1.6 * (Math.PI / 180));
+  const f = (1 / motionPeriod(w.moments, st.w).period).toFixed(1);
+  assert.equal(f, '1.1');
+  assert.match(text('spin-sentence'), new RegExp(`circles round that axis, ${f.replace('.', '\\.')} times a second`));
+  assert.equal(text('r-growth'), `circles the axis ${f} times a second, never growing`);
+});
+
+test('the middle-axis sentence promises doubling only once the tilt is growing', () => {
+  preset('racket');
+  assert.match(text('spin-sentence'), /soon starts doubling every 0\.04 s/);
+  assert.equal(text('r-growth'), 'once it starts growing, doubles every 0.04 s');
+});

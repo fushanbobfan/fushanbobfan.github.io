@@ -1,0 +1,158 @@
+# wingnut
+
+Why a tossed tennis racket turns over. Spin a racket about its handle, or end
+over end about the axis through its face, and the spin holds. Spin it about
+the third axis, across the head in its plane, and it turns half over on its
+own while it flies, and keeps doing so. Every body with three different
+moments of inertia behaves this way: spins about the axes of largest and
+smallest moment are steady, the spin about the middle axis is not. This is
+the intermediate axis theorem, also called the tennis racket theorem; in 1985
+Vladimir Dzhanibekov saw a wing nut spinning free aboard Salyut 7 flip back
+and forth in the same way.
+
+**Live demo:** https://fushanbobfan.github.io/wingnut/
+
+No build step and no dependencies. The bodies, the motion and the sentences
+are plain ES modules covered by a Node test suite; only `src/main.js` touches
+the page.
+
+## Quick start
+
+Open `index.html` through any static server, or run:
+
+```bash
+npm run serve
+# then visit http://localhost:8080
+```
+
+Run the tests with `npm test` (Node 20 or later).
+
+## What is on the page
+
+- **Controls** for the body (tennis racket, phone, book, T-handle, wing
+  nut), which of its three axes to spin it about, how far the spin is tilted
+  off that axis at the start (0.01° to 63°, on a log scale), how fast it
+  spins (1 to 8 turns a second) and how fast to show it (full speed down to a
+  tenth). Six set-ups to try, from the racket's middle axis to a spin about a
+  steady axis tilted so far that it tumbles anyway.
+- **The body floating in space**, its angular momentum (fixed, pointing up),
+  its angular velocity (the axis it turns about at this instant) and the axis
+  it was spun about, with a bead on the end that started on top. Drag the
+  picture, or use the arrow keys, to look from another side or from above or
+  below; the space bar pauses.
+- **The spin about each of the body's own axes**, as a share of the launch
+  spin, over the last eight seconds. On the middle axis it sits near +100%,
+  swings to −100% and back: each swing is the body turning over.
+- **What it does**: whether the spin holds, how fast a growing tilt doubles
+  or how often a steady one circles the axis, how often the body turns over, the flips counted so far against
+  that prediction, and how well energy and angular momentum are held.
+
+If the system asks for reduced motion, the page opens paused.
+
+## How it works
+
+Each body is built from uniform rectangular blocks (the racket's head frame
+is 32 short blocks round an ellipse, its strings a light elliptical sheet).
+The page adds up their masses, finds the centre of mass, sums each block's
+inertia tensor about it with the parallel-axis theorem, and diagonalises the
+result with Jacobi rotations. The eigenvalues are the principal moments
+I₁ < I₂ < I₃ and the eigenvectors the body's principal axes, named after the
+direction of the body each lies along.
+
+With no torque, the angular velocity ω in the body's own frame obeys Euler's
+equations
+
+    I₁ ω₁′ = (I₂ − I₃) ω₂ ω₃
+    I₂ ω₂′ = (I₃ − I₁) ω₃ ω₁
+    I₃ ω₃′ = (I₁ − I₂) ω₁ ω₂
+
+and the body's orientation, a unit quaternion q, turns as q′ = ½ q ⊗ (0, ω).
+The page steps both together with fourth-order Runge–Kutta at no more than
+0.5 ms of spin time per step. It launches the body with its angular momentum
+pointing straight up and its spin tilted off the chosen axis by the set angle,
+split equally toward the other two axes.
+
+**Why the middle axis.** Spin at rate Ω about axis 2 and tip it slightly. To
+first order, ω₁ and ω₃ obey
+
+    ω₁″ = Ω² (I₂ − I₁)(I₃ − I₂) / (I₁ I₃) · ω₁
+
+and the same for ω₃. Both brackets are positive, so a small tilt has a part
+that grows like e^(λt) with λ = Ω √((I₂ − I₁)(I₃ − I₂) / (I₁ I₃)), and a part
+that dies away like e^(−λt). A tilt split evenly toward both other axes first
+shrinks while the dying part fades (on the racket, to about a third of its
+size), then doubles every ln 2 / λ.
+About axis 1 or 3 the same bracket product is negative and the tilt only
+circles round the axis, once per period T below. For a small tilt about
+axis a, T tends to 2π / ν with ν² = Ω² (Iₐ − I_b)(Iₐ − I_c) / (I_b I_c), b and
+c being the other two axes; a large tilt circles more slowly.
+
+**How often it turns over.** Energy E and the size of the angular momentum M
+are both conserved, and the exact motion is given by Jacobi elliptic
+functions (Landau and Lifshitz, *Mechanics*, §37). With
+M² > 2E I₂ (the spin circling axis 3; otherwise swap I₁ and I₃),
+
+    s² = (I₃ − I₂)(M² − 2E I₁) / (I₁ I₂ I₃)
+    k² = (I₂ − I₁)(2E I₃ − M²) / ((I₃ − I₂)(M² − 2E I₁))
+
+and ω returns to where it started after T = 4K(k)/s, where K is the complete
+elliptic integral of the first kind, computed with the arithmetic–geometric
+mean. A spin started near the middle axis has k close to 1: ω₂ stays near its
+full value for a long time, then changes sign quickly, so the body turns over
+twice each period, every T/2. The page counts every change of sign of the
+spin along the chosen axis and sets the mean gap beside T/2.
+
+A smaller tilt gives a longer wait, roughly in proportion to the logarithm of
+one over the tilt; a faster spin shortens the wait in proportion. Tip a spin
+about a steady axis far enough and M² crosses 2E I₂: the path of ω no longer
+circles that axis, and the body tumbles even there.
+
+## Drawing
+
+The body is drawn as flat faces, painted from back to front. Where two faces
+overlap on the screen, the page clips one to the other, finds the middle of
+the overlap and paints last the face nearer the camera there; faces that do
+not overlap keep the order of their mean depth. The bodies are built from
+blocks that touch without passing into one another, and for the wing nut,
+T-handle, phone and book the tests find the nearest face painted last at
+every sampled pixel. Three or more faces can still, rarely, overlap in a
+cycle that no back-to-front order satisfies; the page then paints the
+farthest of them first. The racket's frame segments meet at slight angles,
+and there about one pixel in six hundred of the frame can be drawn from the
+wrong segment.
+
+## Checks
+
+The test suite checks, among other things:
+
+- a block's mass and moments match the textbook formulas, two blocks apart
+  add the parallel-axis terms, turning a block keeps its trace and its moment
+  about the turning axis, and an elliptical plate has the closed-form moments;
+- the Jacobi eigen-solver diagonalises a general symmetric matrix into a
+  right-handed frame, and every body, turned into its principal frame, has a
+  diagonal tensor with three moments at least 2% apart;
+- the racket's smallest moment is along its handle and its largest through
+  its face;
+- quaternion rotations and the shortest-turn quaternion are right, and a spin
+  exactly about any principal axis stays put;
+- over 20 seconds and several flips of a racket, energy holds to one part in
+  10⁸ and angular momentum in space to one part in 10⁷;
+- a small tilt about the middle axis grows at the predicted rate λ, and tilts
+  about the other two axes stay under twice their size;
+- K matches tabulated values, and for every body at tilts of 0.5° and 5° the
+  simulated gap between flips matches T/2 to two parts in ten thousand;
+- near the steady axes the exact period tends to that of the small circling;
+- where two faces overlap, the one nearer the camera inside the overlap is
+  painted last even when its mean depth is farther, and for the wing nut,
+  T-handle, phone and book in random orientations the face painted last at
+  each sampled pixel is the nearest one there;
+- a steady spin tilted 40° circles its axis at the rate of the exact period,
+  not the small-tilt rate;
+- the page opens on the racket, counts flips at the predicted gap, keeps the
+  racket steady about its handle, sends a T-handle tilted 40° off its stem
+  past the edge, lengthens the wait as the tilt shrinks and halves it when
+  the spin doubles, and pauses, resumes and turns the camera from the mouse and the keyboard.
+
+## License
+
+MIT
