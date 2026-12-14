@@ -1,9 +1,10 @@
 import { BODIES, buildBody } from './body.js';
-import { newSim, advance, energy, momentumWorld, smallWobble, motionPeriod, meanFlipGap } from './spin.js';
-import { drawScene, drawPlot } from './draw.js';
+import { newSim, advance, energy, momentumWorld, smallWobble, motionPeriod, meanFlipGap, launchFrom } from './spin.js';
+import { drawScene, drawPlot, drawSphere, sphereScale } from './draw.js';
+import { polhode, polhodeLevels, unitMomentum, nearestAxis, pickSphere } from './sphere.js';
 import {
   formatDegrees, formatRate, formatSeconds, momentsText, axisLabel, spinSentence,
-  growthText, flipText, seenText, driftText,
+  growthText, flipText, seenText, driftText, pathText, pickedText,
 } from './readout.js';
 
 const $ = (id) => document.getElementById(id);
@@ -11,6 +12,8 @@ const scene = $('scene');
 const plot = $('plot');
 const sctx = scene.getContext('2d');
 const pctx = plot.getContext('2d');
+const sphereCanvas = $('sphere');
+const qctx = sphereCanvas.getContext('2d');
 
 const DEG = Math.PI / 180;
 const TAU = 2 * Math.PI;
@@ -22,6 +25,20 @@ export const PRESETS = {
   wingnut: { body: 'wingnut', axis: 1, wobble: 0, rate: 3, speed: '0.25' },
   patient: { body: 'tbar', axis: 1, wobble: -2, rate: 2, speed: '0.5' },
   edge: { body: 'tbar', axis: 0, wobble: 1.6, rate: 2, speed: '0.25' },
+};
+
+// The polhodes depend only on the body, so each body's are traced once.
+const spheres = new Map();
+const sphereFor = (body) => {
+  if (!spheres.has(body.key)) {
+    const I = body.moments;
+    const { levels, separatrix } = polhodeLevels(I, 5);
+    spheres.set(body.key, {
+      loops: levels.flatMap((h) => polhode(I, h, 180).loops),
+      separatrix: polhode(I, separatrix, 360).loops,
+    });
+  }
+  return spheres.get(body.key);
 };
 
 const bodies = new Map();
@@ -37,7 +54,9 @@ const state = {
   sim: null,
   paused: reduceMotion,
   camera: { yaw: -0.6, elev: 0.3 },
+  sphereCamera: { yaw: 3.9, elev: 0.45 },
   drag: null,
+  sphereDrag: null,
   last: null,
   start: null,
   frame: 0,
@@ -52,6 +71,8 @@ function colours() {
     rule: v('--rule', '#d4cfc3'),
     muted: v('--muted', '#625b52'),
     flip: v('--rule', '#d4cfc3'),
+    sphere: v('--panel', '#fbfaf6'),
+    separatrix: '#b5522c',
   };
 }
 
@@ -69,23 +90,38 @@ function labelAxes() {
   }
 }
 
-// Launches a fresh spin from the controls.
-function toss() {
+// Launches a fresh spin from the controls, or with its angular momentum
+// along body direction `from` when a point of the sphere was picked.
+function toss(from = null) {
   state.body = bodyFor($('body').value);
   const I = state.body.moments;
-  const axis = Number($('axis').value);
   const rate = rateRevs() * TAU;
-  state.sim = newSim(I, axis, rate, wobbleDeg() * DEG);
+  let axis = Number($('axis').value);
+  let tilt = wobbleDeg();
+  if (from) {
+    const start = launchFrom(I, from, rate);
+    const near = nearestAxis(start.w);
+    axis = near.axis;
+    tilt = near.angle / DEG;
+    $('axis').value = String(axis);
+    $('wobble').value = String(Math.max(-2, Math.min(1.8, Math.round(10 * Math.log10(Math.max(tilt, 0.01))) / 10)));
+    state.sim = newSim(I, axis, rate, tilt * DEG, 8, start);
+  } else {
+    state.sim = newSim(I, axis, rate, tilt * DEG);
+  }
   state.start = { E: energy(I, state.sim.st.w), L: momentumWorld(I, state.sim.st) };
   state.drift = 0;
   state.small = smallWobble(I, axis, rate);
   state.period = motionPeriod(I, state.sim.st.w);
   labelAxes();
-  $('wobble-value').textContent = formatDegrees(wobbleDeg());
-  $('wobble').setAttribute('aria-valuetext', formatDegrees(wobbleDeg()));
+  $('wobble-value').textContent = formatDegrees(tilt);
+  $('wobble').setAttribute('aria-valuetext', formatDegrees(tilt));
   $('legend-axis').dataset.axis = String(axis);
   $('rate-value').textContent = formatRate(rateRevs());
-  $('spin-sentence').textContent = spinSentence(state.body, axis, wobbleDeg(), state.small, state.period);
+  $('spin-sentence').textContent = spinSentence(state.body, axis, tilt, state.small, state.period);
+  $('r-path').textContent = pathText(axis, state.period);
+  if (from) $('status').textContent = pickedText(state.body, axis, tilt);
+  else if (!state.paused) $('status').textContent = '';
   $('r-moments').textContent = momentsText(I);
   $('r-growth').textContent = growthText(axis, state.small, state.period);
   $('r-flip').textContent = flipText(axis, state.period);
@@ -98,6 +134,8 @@ function render() {
   const c = colours();
   drawScene(sctx, scene.width, scene.height, body, sim, state.camera, c);
   drawPlot(pctx, plot.width, plot.height, sim, c);
+  const path = sim.trace.map((s) => unitMomentum(I, s.w));
+  drawSphere(qctx, sphereCanvas.width, sphereCanvas.height, sphereFor(body), path, state.sphereCamera, c);
   const E = energy(I, sim.st.w);
   const L = momentumWorld(I, sim.st);
   const L0 = state.start.L;
@@ -133,10 +171,10 @@ function setPaused(paused) {
   $('status').textContent = paused ? 'Paused.' : '';
 }
 
-for (const id of ['body', 'axis']) $(id).addEventListener('change', toss);
-for (const id of ['wobble', 'rate']) $(id).addEventListener('input', toss);
+for (const id of ['body', 'axis']) $(id).addEventListener('change', () => toss());
+for (const id of ['wobble', 'rate']) $(id).addEventListener('input', () => toss());
 $('speed').addEventListener('change', render);
-$('toss').addEventListener('click', toss);
+$('toss').addEventListener('click', () => toss());
 $('pause').addEventListener('click', () => setPaused(!state.paused));
 
 for (const button of document.querySelectorAll('[data-preset]')) {
@@ -165,6 +203,44 @@ scene.addEventListener('pointermove', (e) => {
   render();
 });
 for (const type of ['pointerup', 'pointercancel']) scene.addEventListener(type, () => (state.drag = null));
+// On the sphere a drag turns the view and a click starts a spin from there.
+sphereCanvas.addEventListener('pointerdown', (e) => {
+  const { yaw, elev } = state.sphereCamera;
+  state.sphereDrag = { x: e.clientX, y: e.clientY, yaw, elev, moved: false };
+  sphereCanvas.setPointerCapture?.(e.pointerId);
+});
+sphereCanvas.addEventListener('pointermove', (e) => {
+  const d = state.sphereDrag;
+  if (!d) return;
+  if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4) d.moved = true;
+  if (!d.moved) return;
+  const r = sphereCanvas.getBoundingClientRect();
+  const k = sphereCanvas.width / (r.width || sphereCanvas.width);
+  state.sphereCamera.yaw = d.yaw - ((e.clientX - d.x) * k) / 160;
+  state.sphereCamera.elev = Math.max(-1.4, Math.min(1.4, d.elev + ((e.clientY - d.y) * k) / 160));
+  render();
+});
+sphereCanvas.addEventListener('pointerup', (e) => {
+  const d = state.sphereDrag;
+  state.sphereDrag = null;
+  if (!d || d.moved) return;
+  const r = sphereCanvas.getBoundingClientRect();
+  const k = sphereCanvas.width / (r.width || sphereCanvas.width);
+  const { width, height } = sphereCanvas;
+  const { yaw, elev } = state.sphereCamera;
+  const u = pickSphere((e.clientX - r.left) * k, (e.clientY - r.top) * k, width, height, sphereScale(width, height), yaw, elev);
+  if (u) toss(u);
+});
+sphereCanvas.addEventListener('pointercancel', () => (state.sphereDrag = null));
+sphereCanvas.addEventListener('keydown', (e) => {
+  const turn = { ArrowLeft: [0.15, 0], ArrowRight: [-0.15, 0], ArrowUp: [0, 0.15], ArrowDown: [0, -0.15] }[e.key];
+  if (!turn) return;
+  e.preventDefault();
+  state.sphereCamera.yaw += turn[0];
+  state.sphereCamera.elev = Math.max(-1.4, Math.min(1.4, state.sphereCamera.elev + turn[1]));
+  render();
+});
+
 scene.addEventListener('keydown', (e) => {
   if (e.key === ' ') {
     e.preventDefault();

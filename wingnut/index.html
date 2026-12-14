@@ -98,7 +98,23 @@
         <span class="key a2" id="legend-2"></span>
         <span class="key flip">a flip</span>
       </p>
+      <h2>The momentum sphere</h2>
+      <p>Seen from the body, the angular momentum keeps its length, so its direction stays on a sphere, and the
+        body keeps its energy, which holds that direction to one of the loops drawn on it. Loops round the axes of
+        smallest and largest moment stay small near them: a spin there stays put. The bold loops cross at the two
+        ends of the middle axis and split the sphere into four regions. A start near the middle axis lies close to
+        them, so its loop runs out along them to the far end of the middle axis and back: one turn of the loop is
+        two flips. Click a point on the sphere to toss the body with its angular momentum there; drag to turn the
+        sphere.</p>
+      <canvas id="sphere" width="900" height="440" tabindex="0"
+        aria-label="The momentum sphere with the body's three axes, the loops the angular momentum can follow and its path now. Click a point to start the spin from there; drag or use the arrow keys to turn it."></canvas>
+      <p class="legend">
+        <span class="key path">the path of the angular momentum, seen from the body</span>
+        <span class="key separatrix">the separatrix, through both ends of the middle axis</span>
+        <span class="key loops">other loops it could follow</span>
+      </p>
       <dl>
+        <dt>Its angular momentum follows</dt><dd id="r-path"></dd>
         <dt>Moments of inertia, smallest : middle : largest</dt><dd id="r-moments"></dd>
         <dt>A small tilt</dt><dd id="r-growth"></dd>
         <dt>Turns upside down</dt><dd id="r-flip"></dd>

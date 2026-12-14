@@ -128,6 +128,11 @@ h2 { font-size: 1.2rem; margin: 26px 0 6px; }
 .key.a0::before { border-top-color: #2874a6; }
 .key.a1::before { border-top-color: #b5522c; }
 .key.a2::before { border-top-color: #7a3e9d; }
+.key.path::before { border-top-color: #1e8449; }
+.key.separatrix::before { border-top-color: #b5522c; }
+.key.loops::before { border-top: 1px solid var(--muted); }
+#sphere { cursor: crosshair; margin-top: 6px; }
+#sphere:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .key.flip::before { width: 2px; height: 14px; border-top: 0; border-left: 2px solid var(--rule); }
 
 @media (max-width: 760px) {

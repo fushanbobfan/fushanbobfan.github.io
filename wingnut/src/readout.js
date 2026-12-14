@@ -56,6 +56,18 @@ function circles(period) {
   return `${(1 / period.period).toFixed(1)} times a second`;
 }
 
+// The path the angular momentum takes over the body, as the momentum sphere
+// draws it.
+export function pathText(axis, period) {
+  const round = `round the axis of ${ORDINAL[period.around]} moment`;
+  if (period.around === axis) return `a loop that stays ${round}: the spin holds`;
+  return `a wide loop ${round}, passing near both ends of the ${ORDINAL[axis]} axis it started near`;
+}
+
+export function pickedText(body, axis, angleDeg) {
+  return `Started from the point picked on the sphere, ${formatDegrees(angleDeg)} off the ${ORDINAL[axis]} axis (${body.names[axis]}).`;
+}
+
 export function growthText(axis, small, period) {
   if (!small.grows && period.around !== axis) return 'too large to stay small: it is past the edge of the steady spin';
   if (small.grows) return `once it starts growing, doubles every ${formatSeconds(Math.LN2 / small.lambda)}`;

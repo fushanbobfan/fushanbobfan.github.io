@@ -323,3 +323,112 @@ export function drawPlot(ctx, width, height, sim, colours) {
   }
   return pv;
 }
+
+// The momentum sphere seen from outside, with the body's principal axes, a
+// family of polhodes, the separatrix and the path the momentum is taking.
+export function sphereScale(width, height) {
+  return Math.min(width, height) * 0.35;
+}
+
+function strokeOnSphere(ctx, view, pts, front, back) {
+  // Splits a path on the sphere into runs on the near and far sides.
+  let run = [];
+  let side = null;
+  const flush = () => {
+    if (run.length > 1) {
+      const style = side ? front : back;
+      if (style) {
+        ctx.strokeStyle = style.colour;
+        ctx.lineWidth = style.width;
+        ctx.setLineDash(style.dash || []);
+        ctx.beginPath();
+        run.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+        ctx.stroke();
+      }
+    }
+  };
+  for (const u of pts) {
+    const s = view.depth(u) >= 0;
+    const p = view.project(u);
+    if (side !== null && s !== side) {
+      run.push(p);
+      flush();
+      run = [p];
+    } else {
+      run.push(p);
+    }
+    side = s;
+  }
+  flush();
+  ctx.setLineDash([]);
+}
+
+export function drawSphere(ctx, width, height, sphere, path, camera, colours) {
+  ctx.clearRect(0, 0, width, height);
+  const scale = sphereScale(width, height);
+  const view = makeView(width, height, scale, camera.yaw, camera.elev);
+  ctx.fillStyle = colours.sphere;
+  ctx.strokeStyle = colours.rule;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(width / 2, height / 2, scale, 0, 2 * Math.PI);
+  ctx.fill();
+  ctx.stroke();
+
+  const faint = { colour: colours.rule, width: 1, dash: [3, 4] };
+  // Far side first, then the near side over it.
+  for (const pass of ['back', 'front']) {
+    for (const loop of sphere.loops) {
+      strokeOnSphere(ctx, view, loop, pass === 'front' ? { colour: colours.muted, width: 1 } : null, pass === 'back' ? faint : null);
+    }
+    for (const loop of sphere.separatrix) {
+      strokeOnSphere(
+        ctx, view, loop,
+        pass === 'front' ? { colour: colours.separatrix, width: 2.5 } : null,
+        pass === 'back' ? { colour: colours.separatrix, width: 1.2, dash: [4, 4] } : null,
+      );
+    }
+    if (pass === 'back') {
+      ctx.font = '13px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let k = 0; k < 3; k++) {
+        for (const s of [1, -1]) {
+          const e = [0, 0, 0];
+          e[k] = s;
+          const near = view.depth(e) >= 0;
+          const a = view.project(e);
+          const b = view.project(e.map((v) => v * 1.18));
+          ctx.globalAlpha = near ? 1 : 0.4;
+          ctx.strokeStyle = AXIS_COLOURS[k];
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(a[0], a[1]);
+          ctx.lineTo(b[0], b[1]);
+          ctx.stroke();
+          ctx.fillStyle = AXIS_COLOURS[k];
+          ctx.beginPath();
+          ctx.arc(a[0], a[1], 4, 0, 2 * Math.PI);
+          ctx.fill();
+          if (s > 0) {
+            const c = view.project(e.map((v) => v * 1.4));
+            ctx.fillText(['smallest', 'middle', 'largest'][k], c[0], c[1]);
+          }
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
+  }
+  if (path.length > 1) {
+    strokeOnSphere(ctx, view, path, { colour: colours.omega, width: 3 }, { colour: colours.omega, width: 1.5, dash: [2, 3] });
+    const now = path[path.length - 1];
+    const p = view.project(now);
+    ctx.fillStyle = colours.omega;
+    ctx.globalAlpha = view.depth(now) >= 0 ? 1 : 0.45;
+    ctx.beginPath();
+    ctx.arc(p[0], p[1], 6, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  return { view, scale };
+}
