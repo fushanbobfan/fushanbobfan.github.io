@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { paintOrder, makeView, visibleFaces } from '../src/draw.js';
+import { readFileSync } from 'node:fs';
+import { paintOrder, makeView, visibleFaces, AXIS_COLOURS } from '../src/draw.js';
 import { buildBody } from '../src/body.js';
 
 // A face in screen space with depth rising linearly in x.
@@ -58,5 +59,20 @@ test('painted in order, the face seen at each pixel is the nearest one there', (
         }
       }
     }
+  }
+});
+
+test('an overlap far smaller than a pixel still orders its two faces', () => {
+  const back = face('back', [[0, 0], [10, 0], [10, 10], [0, 10]], () => 0);
+  const front = face('front', [[9.6, 9.6], [20, 9.6], [20, 20], [9.6, 20]], () => 5);
+  back.depth = 10;
+  assert.deepEqual(paintOrder([front, back]).map((f) => f.name), ['back', 'front']);
+});
+
+test('the launch-axis legend is styled in each axis colour', () => {
+  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  assert.match(css, new RegExp(`\\.key\\.axis::before \\{[^}]*${AXIS_COLOURS[1]}`));
+  for (const k of [0, 2]) {
+    assert.match(css, new RegExp(`\\.key\\.axis\\[data-axis="${k}"\\]::before \\{[^}]*${AXIS_COLOURS[k]}`));
   }
 });

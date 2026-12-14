@@ -95,7 +95,7 @@ function centroidOf(poly) {
     cx += (p[0] + q[0]) * c;
     cy += (p[1] + q[1]) * c;
   }
-  if (Math.abs(a) < 0.5) return null;
+  if (Math.abs(a) < 1e-6) return null;
   return [cx / (3 * a), cy / (3 * a)];
 }
 
@@ -118,8 +118,8 @@ function depthPlane(scr, depths) {
 
 // Orders faces back to front. Where two faces overlap on screen, the one
 // nearer the camera inside the overlap goes later; the rest keep the order of
-// their mean depth. A cycle, which needs faces that pierce one another, is
-// broken at the farthest face left.
+// their mean depth. Faces that pierce one another, and rarely three or more
+// that do not, can ask for a cycle; it is broken at the farthest face left.
 export function paintOrder(faces) {
   const n = faces.length;
   const after = Array.from({ length: n }, () => []);
