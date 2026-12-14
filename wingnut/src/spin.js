@@ -141,7 +141,11 @@ export function advance(I, sim, dt, h = 0.0005) {
 
 export function newSim(I, axis, rate, wobble, window = 8, start = null) {
   const st = start || launch(I, axis, rate, wobble);
-  return { st, axis, rate, wobble, flips: [], trace: [{ t: 0, w: st.w.slice() }], lastSample: 0, sampleEvery: 1 / 120, window };
+  const e = [0, 0, 0];
+  e[axis] = 1;
+  // Which end of the axis starts on top: +1 for its positive end.
+  const upEnd = rotate(st.q, e)[2] < 0 ? -1 : 1;
+  return { st, axis, rate, wobble, upEnd, flips: [], trace: [{ t: 0, w: st.w.slice() }], lastSample: 0, sampleEvery: 1 / 120, window };
 }
 
 // The mean time between flips seen so far, or null with fewer than two.

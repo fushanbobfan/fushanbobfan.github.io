@@ -249,7 +249,7 @@ export function drawScene(ctx, width, height, body, sim, camera, colours) {
   ctx.lineTo(...view.project(tip));
   ctx.stroke();
   ctx.setLineDash([]);
-  const end = view.project(tip);
+  const end = view.project(sim.upEnd < 0 ? tail : tip);
   ctx.fillStyle = AXIS_COLOURS[sim.axis];
   ctx.beginPath();
   ctx.arc(end[0], end[1], 6, 0, 2 * Math.PI);

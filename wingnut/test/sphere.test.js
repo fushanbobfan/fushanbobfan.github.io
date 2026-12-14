@@ -97,3 +97,37 @@ test('the separatrix is two great circles in planes through the middle axis', ()
     for (const u of pts) close(Math.abs(u[0]), c * Math.abs(u[2]), 1e-9);
   }
 });
+
+test('each separatrix loop reaches both ends of the middle axis, and other loops stay on their own side', () => {
+  for (const pts of polhode(I, 1 / I[1], 400).loops) {
+    close(Math.max(...pts.map((u) => u[1])), 1, 1e-9);
+    close(Math.min(...pts.map((u) => u[1])), -1, 1e-9);
+  }
+  const { levels } = polhodeLevels(I, 3);
+  for (const h of levels) {
+    const { around, loops } = polhode(I, h, 120);
+    const signs = loops.map((pts) => new Set(pts.map((u) => Math.sign(u[around]))));
+    assert.deepEqual([...signs[0]], [1]);
+    assert.deepEqual([...signs[1]], [-1]);
+    for (const pts of loops) {
+      // A closed loop: it ends where it began, and goes all the way round.
+      for (let k = 0; k < 3; k++) close(pts[0][k], pts[pts.length - 1][k], 1e-12);
+      const others = [0, 1, 2].filter((k) => k !== around);
+      for (const k of others) {
+        assert.ok(Math.max(...pts.map((u) => u[k])) > 0 && Math.min(...pts.map((u) => u[k])) < 0, `h ${h} axis ${k}`);
+      }
+    }
+  }
+});
+
+test('the bead marks the end of the launch axis that starts on top, whichever way it points', async () => {
+  const { rotate } = await import('../src/spin.js');
+  for (const u of [[-0.3, 0.9, Math.sqrt(0.1)], [0.3, 0.9, Math.sqrt(0.1)], [0.2, -0.95, Math.sqrt(1 - 0.04 - 0.9025)]]) {
+    const st = launchFrom(I, u, 10);
+    const { axis } = nearestAxis(st.w);
+    const sim = newSim(I, axis, 10, 0, 8, st);
+    const e = [0, 0, 0];
+    e[axis] = sim.upEnd;
+    assert.ok(rotate(st.q, e)[2] > 0, `${u}`);
+  }
+});

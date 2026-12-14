@@ -35,6 +35,9 @@ export function spinSentence(body, axis, wobbleDeg, small, period) {
   const about = `about its ${ORDINAL[axis]} axis (${body.names[axis]})`;
   const tilt = formatDegrees(wobbleDeg);
   const flips = period.around !== axis;
+  if (!Number.isFinite(period.period)) {
+    return `Spun ${about}${wobbleDeg > 0 ? ` and tipped ${tilt} off it, exactly onto the separatrix,` : ' exactly,'} the ${name} would in theory take for ever to turn over: it is balanced on a knife edge. The slightest disturbance, even rounding in the arithmetic, sets it flipping.`;
+  }
   if (axis === 1) {
     return `Spun ${about}, the ${name} cannot keep its spin. A tilt of ${tilt} off that axis soon starts doubling every ${formatSeconds(
       Math.LN2 / small.lambda,
@@ -59,6 +62,7 @@ function circles(period) {
 // The path the angular momentum takes over the body, as the momentum sphere
 // draws it.
 export function pathText(axis, period) {
+  if (!Number.isFinite(period.period)) return 'the separatrix itself, or rests at the end of the middle axis: a balance that cannot last';
   const round = `round the axis of ${ORDINAL[period.around]} moment`;
   if (period.around === axis) return `a loop that stays ${round}: the spin holds`;
   return `a wide loop ${round}, passing near both ends of the ${ORDINAL[axis]} axis it started near`;
@@ -75,6 +79,7 @@ export function growthText(axis, small, period) {
 }
 
 export function flipText(axis, period) {
+  if (!Number.isFinite(period.period)) return 'never, in theory; balanced on a knife edge';
   if (period.around === axis) return 'does not turn over';
   return `every ${formatSeconds(period.period / 2)}`;
 }
