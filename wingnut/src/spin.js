@@ -79,6 +79,14 @@ export function launch(I, axis, rate, wobble) {
   return { w, q: quatFromTo(L.map((x) => x / n), [0, 0, 1]), t: 0 };
 }
 
+// Spin with the angular momentum along body direction u (a unit vector) and
+// the angular velocity of size `rate`, turned so that u points straight up.
+export function launchFrom(I, u, rate) {
+  const w0 = [u[0] / I[0], u[1] / I[1], u[2] / I[2]];
+  const n = Math.hypot(...w0);
+  return { w: w0.map((x) => (x * rate) / n), q: quatFromTo(u, [0, 0, 1]), t: 0 };
+}
+
 // What a small wobble does about each axis. About the middle axis it grows
 // as e^(λt); about the others it circles round at angular frequency ν.
 export function smallWobble(I, axis, rate) {
@@ -131,8 +139,8 @@ export function advance(I, sim, dt, h = 0.0005) {
   return sim;
 }
 
-export function newSim(I, axis, rate, wobble, window = 8) {
-  const st = launch(I, axis, rate, wobble);
+export function newSim(I, axis, rate, wobble, window = 8, start = null) {
+  const st = start || launch(I, axis, rate, wobble);
   return { st, axis, rate, wobble, flips: [], trace: [{ t: 0, w: st.w.slice() }], lastSample: 0, sampleEvery: 1 / 120, window };
 }
 
