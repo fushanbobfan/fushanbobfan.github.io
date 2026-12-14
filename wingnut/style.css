@@ -73,6 +73,7 @@ button {
   cursor: pointer;
 }
 select {
+  max-width: 100%;
   border: 1px solid var(--rule);
   background: var(--paper);
   border-radius: 6px;
