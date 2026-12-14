@@ -137,8 +137,9 @@ function toss(from = null) {
 
 function describe() {
   const { sim } = state;
-  $('spin-sentence').textContent = spinSentence(state.body, sim.axis, state.tilt, state.small, state.period, sim.lossy);
-  $('r-growth').textContent = growthText(sim.axis, state.small, state.period, sim.lossy && sim.gamma > 0);
+  const lossy = !sim.lossy ? false : sim.gamma > 0 ? 'draining' : 'drained';
+  $('spin-sentence').textContent = spinSentence(state.body, sim.axis, state.tilt, state.small, state.period, lossy);
+  $('r-growth').textContent = growthText(sim.axis, state.small, state.period, lossy);
 }
 
 function render() {

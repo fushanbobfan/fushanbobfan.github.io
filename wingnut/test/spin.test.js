@@ -242,3 +242,27 @@ test('a spin exactly about a principal axis is left alone by the drain', () => {
     close(energy(I, sim.st.w), E0, 1e-12 * E0);
   }
 });
+
+test('drain wording: the end state names its exception, and every state of the drain has its own words', async () => {
+  const R = await import('../src/readout.js');
+  const body = buildBody('racket');
+  const Ib = body.moments;
+  assert.match(R.lossSentence(body, 0.5), /unless it was spun exactly about one of the other two axes/);
+  assert.doesNotMatch(R.lossSentence(body, 0.5), /whichever axis/);
+  assert.match(R.lossSentence(body, 0.5, false), /^The drain is off now\./);
+  const small = smallWobble(Ib, 2, 10);
+  const steady = motionPeriod(Ib, launch(Ib, 2, 10, 5 * DEG).w);
+  assert.equal(R.growthText(2, small, steady, 'draining'), 'shrinks as energy drains');
+  assert.match(R.growthText(2, small, steady, 'drained'), /^changed as energy drained/);
+  assert.match(R.spinSentence(body, 2, 5, small, steady, 'drained'), /the drain is off now/);
+  // On the separatrix with the drain on, no promise of a single last flip.
+  const sep = { around: 2, m: 1, period: Infinity };
+  assert.equal(R.drainingFlipText(Ib, 1, sep, [0.01, 1, 0.01], true, false), 'at changing intervals while energy drains');
+  assert.match(R.spinSentence(body, 1, 0.6, smallWobble(Ib, 1, 10), sep, 'draining'), /at changing intervals/);
+  // Past the edge of a steady axis, the drain withdraws the fixed interval too.
+  const t = buildBody('tbar');
+  const edge = motionPeriod(t.moments, launch(t.moments, 0, 10, 40 * DEG).w);
+  assert.notEqual(edge.around, 0, 'the T-handle tipped 40° off its stem is past the edge');
+  assert.match(R.spinSentence(t, 0, 40, smallWobble(t.moments, 0, 10), edge, false), /every \d/);
+  assert.doesNotMatch(R.spinSentence(t, 0, 40, smallWobble(t.moments, 0, 10), edge, 'draining'), /every \d/);
+});

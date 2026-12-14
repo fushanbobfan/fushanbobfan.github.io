@@ -430,3 +430,19 @@ test('with the drain on, the page promises no fixed flip interval and says the t
   assert.match(text('r-drift'), /energy \d+% of the start$/);
   preset('racket');
 });
+
+test('the sphere paragraph does not promise a fixed loop when energy drains', () => {
+  assert.match(html, /unless energy drains out of it, the body keeps its energy/);
+});
+
+test('pausing and turning the drain off after it has drained describes the spin as it is now', () => {
+  preset('drain');
+  run(60 * 10);
+  byId.pause.click();
+  set('loss', 0);
+  assert.match(text('spin-sentence'), /the drain is off now/);
+  assert.match(text('r-growth'), /^changed as energy drained/);
+  assert.match(text('loss-sentence'), /^The drain is off now\./);
+  byId.pause.click();
+  preset('racket');
+});

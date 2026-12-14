@@ -32,21 +32,24 @@ export function axisLabel(body, k) {
 }
 
 // The one-paragraph story of the spin the page has just launched.
+// `lossy` is 'draining' while energy drains, 'drained' once the drain has
+// been turned off again, and false for a spin that has never lost any.
 export function spinSentence(body, axis, wobbleDeg, small, period, lossy = false) {
   const name = body.name;
   const about = `about its ${ORDINAL[axis]} axis (${body.names[axis]})`;
   const tilt = formatDegrees(wobbleDeg);
   const flips = period.around !== axis;
+  if (lossy === 'drained') {
+    return `The ${name} was spun ${about} and has lost energy since; the drain is off now, and the readouts below describe the spin as it is now.`;
+  }
+  if (lossy && wobbleDeg > 0 && (axis === 1 || flips || !Number.isFinite(period.period))) {
+    return `Spun ${about} and tipped ${tilt} off it, the ${name} turns over at changing intervals while energy drains, until the drain has carried it to the axis of largest moment.`;
+  }
   if (!Number.isFinite(period.period)) {
     if (wobbleDeg > 0) {
       return `Spun ${about} and tipped ${tilt} off it, exactly onto the separatrix, the ${name} is on a knife edge: in theory it turns over at most once and then creeps toward an end of the middle axis for ever. In practice the slightest disturbance, even rounding in the arithmetic, keeps it flipping, at long and uneven intervals.`;
     }
     return `Spun exactly ${about}, the ${name} would in theory never turn over: it is balanced on a knife edge, and the slightest disturbance, even rounding in the arithmetic, sets it flipping.`;
-  }
-  if (axis === 1 && lossy) {
-    return `Spun ${about}, the ${name} cannot keep its spin. A tilt of ${tilt} off that axis soon starts doubling every ${formatSeconds(
-      Math.LN2 / small.lambda,
-    )} until the ${name} has turned itself upside down, and it goes on turning over, at changing intervals, while the drain carries it toward the axis of largest moment.`;
   }
   if (axis === 1) {
     return `Spun ${about}, the ${name} cannot keep its spin. A tilt of ${tilt} off that axis soon starts doubling every ${formatSeconds(
@@ -114,10 +117,10 @@ export function drainingPathText(axis, now) {
 export function drainingFlipText(I, axis, now, w, draining, armed = false) {
   if (now.around === axis) return 'not now';
   if (Number.isFinite(now.period) && reachAlong(I, w, axis) < 0.3) {
-    if (armed) return 'once more, to finish the swing under way, then no longer';
+    if (armed) return 'perhaps once more, to finish a swing under way, then no longer';
     return `no longer: it now spins about the axis of ${ORDINAL[now.around]} moment`;
   }
-  if (!Number.isFinite(now.period)) return 'at most once more';
+  if (!Number.isFinite(now.period)) return draining ? 'at changing intervals while energy drains' : 'at most once more';
   return `every ${formatSeconds(now.period / 2)}${draining ? ' for now, changing as energy drains' : ''}`;
 }
 
@@ -138,8 +141,10 @@ export function lossSentence(body, energyShare, draining = true) {
 }
 
 export function growthText(axis, small, period, lossy = false) {
+  if (lossy === 'drained') return 'changed as energy drained: see the path the momentum follows now';
   if (lossy && axis === 0) return 'grows as energy drains: without the drain it would only circle the axis';
   if (lossy && axis === 2) return 'shrinks as energy drains';
+  if (lossy) return 'grows, while energy drains';
   if (!small.grows && period.around !== axis) return 'too large to stay small: it is past the edge of the steady spin';
   if (small.grows) return `once it starts growing, doubles every ${formatSeconds(Math.LN2 / small.lambda)}`;
   return `circles the axis ${circles(period)}, never growing`;
