@@ -80,10 +80,12 @@ first order, ω₁ and ω₃ obey
 and the same for ω₃. Both brackets are positive, so a small tilt has a part
 that grows like e^(λt) with λ = Ω √((I₂ − I₁)(I₃ − I₂) / (I₁ I₃)), and a part
 that dies away like e^(−λt). A tilt split evenly toward both other axes first
-shrinks a little while the dying part fades, then doubles every ln 2 / λ.
+shrinks while the dying part fades (on the racket, to about a third of its
+size), then doubles every ln 2 / λ.
 About axis 1 or 3 the same bracket product is negative and the tilt only
-circles round the axis: once per period T below, which for a small tilt is
-2π / √(−(bracket product)) and for a large one is slower.
+circles round the axis, once per period T below. For a small tilt about
+axis a, T tends to 2π / ν with ν² = Ω² (Iₐ − I_b)(Iₐ − I_c) / (I_b I_c), b and
+c being the other two axes; a large tilt circles more slowly.
 
 **How often it turns over.** Energy E and the size of the angular momentum M
 are both conserved, and the exact motion is given by Jacobi elliptic
