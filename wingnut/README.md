@@ -49,7 +49,8 @@ Run the tests with `npm test` (Node 20 or later).
   point of the sphere to toss the body with its angular momentum there;
   drag it, or use the arrow keys, to turn it, and press Enter to toss from
   the point facing you. A new spin rate, or "Toss it again", keeps the
-  picked direction; moving the other controls goes back to them.
+  picked direction; changing the body, the axis or the tilt goes back to
+  the controls.
 - **What it does**: whether the spin holds, which loop the angular momentum
   follows, how fast a growing tilt doubles
   or how often a steady one circles the axis, how often the body turns over, the flips counted so far against
@@ -146,8 +147,10 @@ turned back into the point of the near hemisphere under the pointer; the
 body is then launched with its angular momentum along that direction and its
 angular velocity I⁻¹L scaled to the set spin, and the page reports the
 nearest principal axis of that angular velocity and the angle from it. A
-start exactly on the separatrix, or exactly on the middle axis, would take
-for ever to turn over, and the page says so rather than giving a time.
+start exactly on the middle axis would in theory never turn over, and one
+exactly on the separatrix at most once before creeping toward an end of the
+middle axis for ever; for these the page says so rather than giving a time
+between flips.
 
 ## Drawing
 

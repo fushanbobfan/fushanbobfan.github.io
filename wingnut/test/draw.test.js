@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { paintOrder, makeView, visibleFaces, AXIS_COLOURS } from '../src/draw.js';
+import { paintOrder, makeView, visibleFaces, AXIS_COLOURS, drawScene, sceneScale } from '../src/draw.js';
+import { launchFrom, newSim, rotate } from '../src/spin.js';
+import { nearestAxis } from '../src/sphere.js';
 import { buildBody } from '../src/body.js';
 
 // A face in screen space with depth rising linearly in x.
@@ -74,5 +76,30 @@ test('the launch-axis legend is styled in each axis colour', () => {
   assert.match(css, new RegExp(`\\.key\\.axis::before \\{[^}]*${AXIS_COLOURS[1]}`));
   for (const k of [0, 2]) {
     assert.match(css, new RegExp(`\\.key\\.axis\\[data-axis="${k}"\\]::before \\{[^}]*${AXIS_COLOURS[k]}`));
+  }
+});
+
+test('the bead is drawn on the end of the launch axis that starts on top', () => {
+  const body = buildBody('racket');
+  const I = body.moments;
+  for (const u of [[-0.3, 0.9, Math.sqrt(0.1)], [0.3, 0.9, Math.sqrt(0.1)]]) {
+    const st = launchFrom(I, u, 10);
+    const { axis } = nearestAxis(st.w);
+    const sim = newSim(I, axis, 10, 0, 8, st);
+    const arcs = [];
+    const ctx = new Proxy({}, {
+      get: (t, k) => (k in t ? t[k] : k === 'arc' ? (...a) => arcs.push(a) : () => {}),
+      set: (t, k, v) => ((t[k] = v), true),
+    });
+    const camera = { yaw: -0.6, elev: 0.3 };
+    drawScene(ctx, 900, 440, body, sim, camera, { momentum: '#000', omega: '#000' });
+    const view = makeView(900, 440, sceneScale(900, 440, body), camera.yaw, camera.elev);
+    const e = [0, 0, 0];
+    e[axis] = 1.12 * body.reach;
+    const ends = [e, e.map((v) => -v)].map((p) => rotate(st.q, p));
+    const top = ends[0][2] > ends[1][2] ? ends[0] : ends[1];
+    const want = view.project(top);
+    const bead = arcs.find((a) => a[2] === 6);
+    assert.ok(Math.abs(bead[0] - want[0]) < 1e-9 && Math.abs(bead[1] - want[1]) < 1e-9, `${u}`);
   }
 });

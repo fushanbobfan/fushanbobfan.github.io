@@ -324,6 +324,7 @@ test('a new spin rate keeps the direction picked on the sphere', async () => {
   byId.toss.click();
   run();
   assert.equal(text('wobble-value'), tilt, 'tossing again keeps it too');
+  assert.equal(text('status'), status, 'and still says where it started');
   set('wobble', 0);
   assert.equal(text('wobble-value'), '1°', 'moving the tilt slider goes back to the controls');
 });
@@ -366,4 +367,16 @@ test('Enter on the sphere tosses from the point facing the viewer', () => {
   byId.sphere.dispatch('keydown', { key: 'Enter' });
   run();
   assert.match(text('status'), /^Started from the point picked on the sphere/);
+});
+
+test('changing the body while paused clears a picked start and says it is paused', () => {
+  preset('racket');
+  byId.pause.click();
+  byId.sphere.dispatch('keydown', { key: 'Enter' });
+  run();
+  assert.match(text('status'), /^Started from the point picked/);
+  set('body', 'phone', 'change');
+  assert.equal(text('status'), 'Paused.');
+  byId.pause.click();
+  preset('racket');
 });

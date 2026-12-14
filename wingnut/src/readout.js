@@ -36,7 +36,10 @@ export function spinSentence(body, axis, wobbleDeg, small, period) {
   const tilt = formatDegrees(wobbleDeg);
   const flips = period.around !== axis;
   if (!Number.isFinite(period.period)) {
-    return `Spun ${about}${wobbleDeg > 0 ? ` and tipped ${tilt} off it, exactly onto the separatrix,` : ' exactly,'} the ${name} would in theory take for ever to turn over: it is balanced on a knife edge. The slightest disturbance, even rounding in the arithmetic, sets it flipping.`;
+    if (wobbleDeg > 0) {
+      return `Spun ${about} and tipped ${tilt} off it, exactly onto the separatrix, the ${name} is on a knife edge: in theory it turns over at most once and then creeps toward an end of the middle axis for ever. In practice the slightest disturbance, even rounding in the arithmetic, keeps it flipping, at long and uneven intervals.`;
+    }
+    return `Spun exactly ${about}, the ${name} would in theory never turn over: it is balanced on a knife edge, and the slightest disturbance, even rounding in the arithmetic, sets it flipping.`;
   }
   if (axis === 1) {
     return `Spun ${about}, the ${name} cannot keep its spin. A tilt of ${tilt} off that axis soon starts doubling every ${formatSeconds(
@@ -62,7 +65,7 @@ function circles(period) {
 // The path the angular momentum takes over the body, as the momentum sphere
 // draws it.
 export function pathText(axis, period) {
-  if (!Number.isFinite(period.period)) return 'the separatrix itself, or rests at the end of the middle axis: a balance that cannot last';
+  if (!Number.isFinite(period.period)) return 'the separatrix itself, or it rests at an end of the middle axis: a balance that cannot last';
   const round = `round the axis of ${ORDINAL[period.around]} moment`;
   if (period.around === axis) return `a loop that stays ${round}: the spin holds`;
   return `a wide loop ${round}, passing near both ends of the ${ORDINAL[axis]} axis it started near`;
@@ -79,7 +82,7 @@ export function growthText(axis, small, period) {
 }
 
 export function flipText(axis, period) {
-  if (!Number.isFinite(period.period)) return 'never, in theory; balanced on a knife edge';
+  if (!Number.isFinite(period.period)) return 'at most once, in theory; it is balanced on a knife edge';
   if (period.around === axis) return 'does not turn over';
   return `every ${formatSeconds(period.period / 2)}`;
 }
@@ -87,7 +90,7 @@ export function flipText(axis, period) {
 export function seenText(count, gap, predicted) {
   if (count === 0) return 'none yet';
   const n = `${count} flip${count === 1 ? '' : 's'}`;
-  if (gap === null) return n;
+  if (gap === null || !Number.isFinite(predicted)) return gap === null ? n : `${n}, every ${formatSeconds(gap)} on average`;
   const off = Math.abs(gap - predicted) / predicted;
   return `${n}, every ${formatSeconds(gap)} on average (${off < 0.005 ? 'as predicted' : `${(100 * off).toFixed(1)}% off the prediction`})`;
 }
