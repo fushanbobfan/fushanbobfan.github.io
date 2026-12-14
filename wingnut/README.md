@@ -112,10 +112,14 @@ circles that axis, and the body tumbles even there.
 The body is drawn as flat faces, painted from back to front. Where two faces
 overlap on the screen, the page clips one to the other, finds the middle of
 the overlap and paints last the face nearer the camera there; faces that do
-not overlap keep the order of their mean depth. This is exact for blocks that
-touch without passing into one another, which is how the bodies are built;
-the racket's frame segments meet at slight angles, and there about one pixel
-in six hundred of the frame can be drawn from the wrong segment.
+not overlap keep the order of their mean depth. The bodies are built from
+blocks that touch without passing into one another, and for the wing nut,
+T-handle, phone and book the tests find the nearest face painted last at
+every sampled pixel. Three or more faces can still, rarely, overlap in a
+cycle that no back-to-front order satisfies; the page then paints the
+farthest of them first. The racket's frame segments meet at slight angles,
+and there about one pixel in six hundred of the frame can be drawn from the
+wrong segment.
 
 ## Checks
 

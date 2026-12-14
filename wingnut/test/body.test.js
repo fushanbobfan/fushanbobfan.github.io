@@ -101,3 +101,16 @@ test('faces of a lone block point away from its centre', () => {
     assert.ok(c[0] * f.normal[0] + c[1] * f.normal[1] + c[2] * f.normal[2] > 0);
   }
 });
+
+test('painted marks sit on the surface of their block and never pass into a block with mass', () => {
+  for (const [key, spec] of Object.entries(BODIES)) {
+    const solid = spec.parts.filter((p) => p.density > 0 && !p.oval && p.turn === 0);
+    for (const m of spec.parts.filter((p) => p.density === 0)) {
+      for (const s of solid) {
+        const overlap = [0, 1, 2].map((k) =>
+          Math.min(m.at[k] + m.size[k] / 2, s.at[k] + s.size[k] / 2) - Math.max(m.at[k] - m.size[k] / 2, s.at[k] - s.size[k] / 2));
+        assert.ok(Math.min(...overlap) <= 1e-9, `${key}: a mark passes ${Math.min(...overlap)} cm into a block`);
+      }
+    }
+  }
+});
