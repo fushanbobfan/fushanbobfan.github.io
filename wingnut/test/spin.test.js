@@ -147,3 +147,68 @@ test('a spin balanced on the separatrix is described as a knife edge, with no ti
   assert.equal(seenText(1, null, Infinity), '1 flip');
   assert.match(pathText(1, period), /separatrix/);
 });
+
+test('the energy sink turns the momentum toward lower energy without changing its length', async () => {
+  const { sink } = await import('../src/spin.js');
+  const body = buildBody('phone');
+  for (const w of [[3, 1, 0.5], [-0.2, 4, 1], [0.1, 0.1, -5]]) {
+    const { D, eta } = sink(body.moments, w, 0.2);
+    const L = w.map((x, i) => body.moments[i] * x);
+    close(D[0] * L[0] + D[1] * L[1] + D[2] * L[2], 0, 1e-9 * Math.hypot(...L) ** 2, 'D is square to L');
+    assert.ok(D[0] * w[0] + D[1] * w[1] + D[2] * w[2] <= 1e-12, 'energy only falls');
+    // The extra turn cancels D as seen from space: η × L = −D.
+    const c = [eta[1] * L[2] - eta[2] * L[1], eta[2] * L[0] - eta[0] * L[2], eta[0] * L[1] - eta[1] * L[0]];
+    for (let k = 0; k < 3; k++) close(c[k], -D[k], 1e-9 * Math.hypot(...D) + 1e-15);
+  }
+});
+
+test('losing energy, any spin ends about the axis of largest moment with its angular momentum unchanged', () => {
+  for (const key of ['racket', 'phone', 'book']) {
+    const body = buildBody(key);
+    const I = body.moments;
+    for (const axis of [0, 1]) {
+      const sim = newSim(I, axis, 2 * 2 * Math.PI, 5 * DEG);
+      sim.gamma = 0.3;
+      const L0 = momentumWorld(I, sim.st);
+      const M = Math.hypot(...L0);
+      let E = energy(I, sim.st.w);
+      for (let i = 0; i < 120; i++) {
+        advance(I, sim, 0.5);
+        const e = energy(I, sim.st.w);
+        assert.ok(e <= E * (1 + 1e-12), `${key}: energy rose`);
+        E = e;
+      }
+      const L1 = momentumWorld(I, sim.st);
+      for (let k = 0; k < 3; k++) close(L1[k], L0[k], 1e-8 * M, `${key} axis ${axis} L${k}`);
+      const w = sim.st.w;
+      assert.ok(Math.abs(w[2]) / Math.hypot(...w) > 0.999, `${key} from axis ${axis}`);
+      close(E, (M * M) / (2 * I[2]), 1e-3 * E, 'the least energy for its angular momentum');
+    }
+  }
+});
+
+test('a spin about the axis of largest moment only settles as it loses energy', () => {
+  const sim = newSim(I, 2, 10, 10 * DEG);
+  sim.gamma = 0.2;
+  advance(I, sim, 30);
+  const w = sim.st.w;
+  assert.ok(Math.abs(w[2]) / Math.hypot(...w) > 0.9999);
+  assert.equal(sim.flips.length, 0);
+});
+
+test('the long path keeps a sample every thirtieth of a second for the last minute', () => {
+  const sim = newSim(I, 1, 10, 0.1);
+  advance(I, sim, 70);
+  assert.equal(sim.path.length, 1800);
+  const gaps = sim.path.slice(1).map((p, i) => p.t - sim.path[i].t);
+  assert.ok(Math.min(...gaps) >= 1 / 30 - 1e-12 && Math.max(...gaps) < 1 / 30 + 0.001);
+});
+
+test('small wobbles across zero are not counted as flips, real swings are', () => {
+  const quiet = newSim(I, 0, 10, 0, 8, launch(I, 2, 10, 5 * DEG));
+  advance(I, quiet, 10);
+  assert.equal(quiet.flips.length, 0);
+  const real = newSim(I, 1, 10, 5 * DEG);
+  advance(I, real, 10);
+  assert.ok(real.flips.length >= 4);
+});

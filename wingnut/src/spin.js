@@ -48,8 +48,31 @@ export function wDot(I, w) {
 
 const qDot = (q, w) => quatMul(q, [0, w[0], w[1], w[2]]).map((x) => x / 2);
 
-export function step(I, st, h) {
-  const f = (w, q) => [wDot(I, w), qDot(q, w)];
+// An internal energy sink (flexing parts, sloshing liquid) at rate gamma per
+// second. In the body frame it turns L toward lower energy without changing
+// its length: D = −γ I₂ (ω − (L·ω / |L|²) L). The body then turns a little
+// against the momentum, at η = −(L × D) / |L|², so L stays fixed in space.
+export function sink(I, w, gamma) {
+  const L = [I[0] * w[0], I[1] * w[1], I[2] * w[2]];
+  const L2 = dot(L, L);
+  const k = dot(L, w) / L2;
+  const D = [0, 1, 2].map((i) => -gamma * I[1] * (w[i] - k * L[i]));
+  const eta = cross(L, D).map((x) => -x / L2);
+  return { D, eta };
+}
+
+function rates(I, w, q, gamma) {
+  if (!gamma) return [wDot(I, w), qDot(q, w)];
+  const { D, eta } = sink(I, w, gamma);
+  const e = wDot(I, w);
+  return [
+    [e[0] + D[0] / I[0], e[1] + D[1] / I[1], e[2] + D[2] / I[2]],
+    qDot(q, [w[0] + eta[0], w[1] + eta[1], w[2] + eta[2]]),
+  ];
+}
+
+export function step(I, st, h, gamma = 0) {
+  const f = (w, q) => rates(I, w, q, gamma);
   const add = (a, b, k) => a.map((x, i) => x + k * b[i]);
   const [k1w, k1q] = f(st.w, st.q);
   const [k2w, k2q] = f(add(st.w, k1w, h / 2), add(st.q, k1q, h / 2));
@@ -121,19 +144,30 @@ export function motionPeriod(I, w) {
 }
 
 // Steps a running spin on by `dt` seconds of its own time, at most `h` at a
-// time, and notes every moment the spin along `axis` passes through zero.
+// time, and notes every moment the spin along `axis` passes through zero
+// after a real swing: having been at least 30% of the whole spin since the
+// last one. Small wobbles across zero, as about another axis, do not count.
 export function advance(I, sim, dt, h = 0.0005) {
   const n = Math.max(1, Math.ceil(dt / h));
   for (let i = 0; i < n; i++) {
     const prev = sim.st;
-    sim.st = step(I, prev, dt / n);
+    sim.st = step(I, prev, dt / n, sim.gamma);
     const a = prev.w[sim.axis];
     const b = sim.st.w[sim.axis];
-    if ((a > 0 && b <= 0) || (a < 0 && b >= 0)) sim.flips.push(prev.t + (dt / n) * (a / (a - b)));
+    if (Math.abs(b) > 0.3 * Math.hypot(...sim.st.w)) sim.armed = true;
+    if (sim.armed && ((a > 0 && b <= 0) || (a < 0 && b >= 0))) {
+      sim.flips.push(prev.t + (dt / n) * (a / (a - b)));
+      sim.armed = false;
+    }
     if (sim.st.t - sim.lastSample >= sim.sampleEvery) {
       sim.trace.push({ t: sim.st.t, w: sim.st.w.slice() });
       sim.lastSample = sim.st.t;
       while (sim.trace.length && sim.trace[0].t < sim.st.t - sim.window) sim.trace.shift();
+    }
+    // A sparser, longer record of the spin for slow changes.
+    if (sim.st.t - sim.path[sim.path.length - 1].t >= 1 / 30) {
+      sim.path.push({ t: sim.st.t, w: sim.st.w.slice() });
+      if (sim.path.length > 1800) sim.path.shift();
     }
   }
   return sim;
@@ -145,7 +179,10 @@ export function newSim(I, axis, rate, wobble, window = 8, start = null) {
   e[axis] = 1;
   // Which end of the axis starts on top: +1 for its positive end.
   const upEnd = rotate(st.q, e)[2] < 0 ? -1 : 1;
-  return { st, axis, rate, wobble, upEnd, flips: [], trace: [{ t: 0, w: st.w.slice() }], lastSample: 0, sampleEvery: 1 / 120, window };
+  return {
+    st, axis, rate, wobble, upEnd, gamma: 0, lossy: false, flips: [], armed: Math.abs(st.w[axis]) > 0.3 * Math.hypot(...st.w),
+    trace: [{ t: 0, w: st.w.slice() }], path: [{ t: 0, w: st.w.slice() }], lastSample: 0, sampleEvery: 1 / 120, window,
+  };
 }
 
 // The mean time between flips seen so far, or null with fewer than two.
