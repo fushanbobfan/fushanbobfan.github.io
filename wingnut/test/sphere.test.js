@@ -90,3 +90,10 @@ test('the nearest axis and the angle from it', () => {
   assert.equal(r.axis, 0);
   close(r.angle, Math.PI / 4, 1e-12);
 });
+
+test('the separatrix is two great circles in planes through the middle axis', () => {
+  const c = Math.sqrt((1 / I[1] - 1 / I[2]) / (1 / I[0] - 1 / I[1]));
+  for (const pts of polhode(I, 1 / I[1], 200).loops) {
+    for (const u of pts) close(Math.abs(u[0]), c * Math.abs(u[2]), 1e-9);
+  }
+});

@@ -123,8 +123,9 @@ length, so its direction u stays on the unit sphere, and the energy
 stays fixed too, so u stays on one level curve of that function: a polhode.
 Levels between 1/I₃ and 1/I₂ give loops round the ends of the axis of
 largest moment, levels between 1/I₂ and 1/I₁ loops round the ends of the
-axis of smallest moment, and the level 1/I₂ itself is the separatrix: two
-great-circle-like curves that cross at both ends of the middle axis. The
+axis of smallest moment, and the level 1/I₂ itself is the separatrix. On it
+u₁² (1/I₁ − 1/I₂) = u₃² (1/I₂ − 1/I₃), so u₁ = ±c u₃ with c fixed: two great
+circles, in planes through the middle axis, crossing at both of its ends. The
 ends of the outer axes are the bottoms and tops of the energy on the sphere,
 and the ends of the middle axis are its saddle points, which is the whole
 theorem in one picture. A start near the middle axis sits just inside one of
