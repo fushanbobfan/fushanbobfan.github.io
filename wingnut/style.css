@@ -122,6 +122,8 @@ h2 { font-size: 1.2rem; margin: 26px 0 6px; }
 .key.momentum::before { border-top-color: var(--muted); }
 .key.omega::before { border-top-color: #1e8449; }
 .key.axis::before { border-top: 2px dashed #b5522c; }
+.key.axis[data-axis="0"]::before { border-top-color: #2874a6; }
+.key.axis[data-axis="2"]::before { border-top-color: #7a3e9d; }
 .key.mark::before { width: 10px; border-top: 10px solid #c0392b; }
 .key.a0::before { border-top-color: #2874a6; }
 .key.a1::before { border-top-color: #b5522c; }

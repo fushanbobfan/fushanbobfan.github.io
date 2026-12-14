@@ -82,6 +82,8 @@ function toss() {
   state.period = motionPeriod(I, state.sim.st.w);
   labelAxes();
   $('wobble-value').textContent = formatDegrees(wobbleDeg());
+  $('wobble').setAttribute('aria-valuetext', formatDegrees(wobbleDeg()));
+  $('legend-axis').dataset.axis = String(axis);
   $('rate-value').textContent = formatRate(rateRevs());
   $('spin-sentence').textContent = spinSentence(state.body, axis, wobbleDeg(), state.small, state.period);
   $('r-moments').textContent = momentsText(I);
@@ -170,6 +172,10 @@ scene.addEventListener('keydown', (e) => {
   } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     e.preventDefault();
     state.camera.yaw += e.key === 'ArrowLeft' ? 0.15 : -0.15;
+    render();
+  } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    state.camera.elev = Math.max(-1.4, Math.min(1.4, state.camera.elev + (e.key === 'ArrowUp' ? 0.15 : -0.15)));
     render();
   }
 });

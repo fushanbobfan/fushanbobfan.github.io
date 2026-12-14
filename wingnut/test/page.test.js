@@ -135,6 +135,8 @@ test('the page opens on a racket spun about its middle axis, and it flips on sch
   assert.equal(byId.axis.options[1].textContent, 'across the head, in its plane (middle moment)');
   assert.equal(text('legend-0'), 'about the axis along the handle');
   assert.equal(text('r-moments'), '1 : 7.21 : 8.18');
+  assert.equal(byId.wobble.attributes['aria-valuetext'], '1°');
+  assert.equal(byId['legend-axis'].dataset.axis, '1');
   assert.match(text('r-flip'), /^every 0\.\d\d s$/);
   const predicted = Number(text('r-flip').match(/[\d.]+/)[0]);
   assert.ok((scene.getContext('2d').calls.fill || []).length > 20, 'the racket is drawn');
@@ -152,6 +154,7 @@ test('about its handle the racket keeps its spin and never flips', () => {
   preset('handle');
   assert.equal(byId.axis.value, '0');
   assert.match(text('spin-sentence'), /keeps its spin\. A tilt of 5° only circles round that axis/);
+  assert.equal(byId['legend-axis'].dataset.axis, '0');
   assert.equal(text('r-flip'), 'does not turn over');
   run(60 * 8);
   assert.equal(text('r-seen'), 'none, and none to come');
@@ -164,6 +167,7 @@ test('a big enough tilt carries even a steady spin past the edge', () => {
   assert.match(text('r-growth'), /past the edge/);
   set('wobble', 1);
   assert.equal(text('wobble-value'), '10°');
+  assert.equal(byId.wobble.attributes['aria-valuetext'], '10°');
   assert.match(text('spin-sentence'), /keeps its spin/);
 });
 
@@ -215,6 +219,29 @@ test('dragging the scene turns the camera', () => {
   scene.dispatch('pointerup', {});
   assert.ok(scene.getContext('2d').calls.lineTo.length > before);
   assert.notEqual(last(), a);
+  const b = last();
+  scene.dispatch('keydown', { key: 'ArrowUp' });
+  assert.notEqual(last(), b, 'the arrow keys tilt the view too');
   scene.dispatch('keydown', { key: 'ArrowLeft' });
   byId.pause.click();
+});
+
+test('a large tilt about a steady axis circles at the rate of its exact period, not the small-tilt rate', async () => {
+  const { buildBody } = await import('../src/body.js');
+  const { launch, motionPeriod } = await import('../src/spin.js');
+  set('body', 'wingnut', 'change');
+  set('axis', '2', 'change');
+  set('wobble', 1.6);
+  const w = buildBody('wingnut');
+  const st = launch(w.moments, 2, 3 * 2 * Math.PI, 10 ** 1.6 * (Math.PI / 180));
+  const f = (1 / motionPeriod(w.moments, st.w).period).toFixed(1);
+  assert.equal(f, '1.1');
+  assert.match(text('spin-sentence'), new RegExp(`circles round that axis, ${f.replace('.', '\\.')} times a second`));
+  assert.equal(text('r-growth'), `circles the axis ${f} times a second, never growing`);
+});
+
+test('the middle-axis sentence promises doubling only once the tilt is growing', () => {
+  preset('racket');
+  assert.match(text('spin-sentence'), /soon starts doubling every 0\.04 s/);
+  assert.equal(text('r-growth'), 'once it starts growing, doubles every 0.04 s');
 });

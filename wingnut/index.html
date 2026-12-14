@@ -77,11 +77,11 @@
 
     <section class="stage">
       <canvas id="scene" width="900" height="440" tabindex="0"
-        aria-label="The body spinning in space. Drag to look from another side; the space bar pauses."></canvas>
+        aria-label="The body spinning in space. Drag or use the arrow keys to look from another side; the space bar pauses."></canvas>
       <p class="legend">
         <span class="key momentum">angular momentum, fixed in space</span>
         <span class="key omega">angular velocity: the axis it turns about now</span>
-        <span class="key axis">the axis it was spun about</span>
+        <span class="key axis" id="legend-axis">the axis it was spun about</span>
         <span class="key mark">a red mark to tell its ends apart</span>
       </p>
       <p id="status" class="status" aria-live="polite"></p>

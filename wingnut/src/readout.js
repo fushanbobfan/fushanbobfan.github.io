@@ -36,7 +36,7 @@ export function spinSentence(body, axis, wobbleDeg, small, period) {
   const tilt = formatDegrees(wobbleDeg);
   const flips = period.around !== axis;
   if (axis === 1) {
-    return `Spun ${about}, the ${name} cannot keep its spin. A tilt of ${tilt} off that axis doubles every ${formatSeconds(
+    return `Spun ${about}, the ${name} cannot keep its spin. A tilt of ${tilt} off that axis soon starts doubling every ${formatSeconds(
       Math.LN2 / small.lambda,
     )} until the ${name} has turned itself upside down, and it goes on turning over every ${formatSeconds(
       period.period / 2,
@@ -47,15 +47,19 @@ export function spinSentence(body, axis, wobbleDeg, small, period) {
       period.period / 2,
     )}. Make the tilt smaller to keep it steady.`;
   }
-  return `Spun ${about}, the ${name} keeps its spin. A tilt of ${tilt} only circles round that axis, about ${(small.nu / (2 * Math.PI)).toFixed(
-    1,
-  )} times a second as seen from the ${name} itself, and never grows.`;
+  return `Spun ${about}, the ${name} keeps its spin. A tilt of ${tilt} only circles round that axis, ${circles(period)} as seen from the ${name} itself, and never grows.`;
+}
+
+// How often a tilt of this size circles the axis: once per period of the
+// body-frame motion, which for a small tilt tends to the linearised rate.
+function circles(period) {
+  return `${(1 / period.period).toFixed(1)} times a second`;
 }
 
 export function growthText(axis, small, period) {
   if (!small.grows && period.around !== axis) return 'too large to stay small: it is past the edge of the steady spin';
-  if (small.grows) return `doubles every ${formatSeconds(Math.LN2 / small.lambda)}`;
-  return `circles the axis ${(small.nu / (2 * Math.PI)).toFixed(1)} times a second, never growing`;
+  if (small.grows) return `once it starts growing, doubles every ${formatSeconds(Math.LN2 / small.lambda)}`;
+  return `circles the axis ${circles(period)}, never growing`;
 }
 
 export function flipText(axis, period) {
