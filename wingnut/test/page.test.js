@@ -413,3 +413,20 @@ test('turning on the drain mid-spin changes the story the page tells', () => {
   set('loss', 0);
   preset('racket');
 });
+
+test('with the drain on, the page promises no fixed flip interval and says the tilt grows', () => {
+  preset('drain');
+  assert.equal(text('r-growth'), 'grows as energy drains: without the drain it would only circle the axis');
+  preset('racket');
+  set('loss', 0.1);
+  assert.doesNotMatch(text('spin-sentence'), /turning over every/);
+  assert.match(text('spin-sentence'), /at changing intervals/);
+  run(60);
+  assert.match(text('loss-sentence'), /^Energy is draining/);
+  set('loss', 0);
+  assert.equal(text('loss-value'), 'none');
+  assert.match(text('loss-sentence'), /^The drain is off now\./);
+  assert.doesNotMatch(text('r-flip'), /changing as energy drains/);
+  assert.match(text('r-drift'), /energy \d+% of the start$/);
+  preset('racket');
+});

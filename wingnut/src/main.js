@@ -130,7 +130,7 @@ function toss(from = null) {
   if (from) $('status').textContent = pickedText(state.body, axis, tilt);
   else $('status').textContent = state.paused ? 'Paused.' : '';
   $('r-moments').textContent = momentsText(I);
-  $('r-growth').textContent = growthText(axis, state.small, state.period);
+
   $('r-flip').textContent = flipText(axis, state.period);
   render();
 }
@@ -138,6 +138,7 @@ function toss(from = null) {
 function describe() {
   const { sim } = state;
   $('spin-sentence').textContent = spinSentence(state.body, sim.axis, state.tilt, state.small, state.period, sim.lossy);
+  $('r-growth').textContent = growthText(sim.axis, state.small, state.period, sim.lossy && sim.gamma > 0);
 }
 
 function render() {
@@ -158,10 +159,10 @@ function render() {
     state.drift = Math.max(state.drift, dL);
     const share = E / state.start.E;
     $('r-seen').textContent = seenText(sim.flips.length, meanFlipGap(sim.flips), Infinity);
-    $('r-flip').textContent = drainingFlipText(sim.axis, now, sim.st.w);
+    $('r-flip').textContent = drainingFlipText(I, sim.axis, now, sim.st.w, sim.gamma > 0, sim.armed);
     $('r-path').textContent = drainingPathText(sim.axis, now);
     $('r-drift').textContent = `angular momentum held ${driftText(state.drift)}; energy ${Math.round(100 * share)}% of the start`;
-    $('loss-sentence').textContent = lossSentence(body, share);
+    $('loss-sentence').textContent = lossSentence(body, share, sim.gamma > 0);
   } else {
     state.drift = Math.max(state.drift, Math.abs(E / state.start.E - 1), dL);
     const predicted = state.period.period / 2;
@@ -204,10 +205,8 @@ $('speed').addEventListener('change', render);
 // The drain can be turned up or down while the body spins.
 $('loss').addEventListener('input', () => {
   state.sim.gamma = Number($('loss').value);
-  if (state.sim.gamma > 0 && !state.sim.lossy) {
-    state.sim.lossy = true;
-    describe();
-  }
+  if (state.sim.gamma > 0) state.sim.lossy = true;
+  describe();
   $('loss-value').textContent = lossText(state.sim.gamma);
   render();
 });

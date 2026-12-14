@@ -212,3 +212,33 @@ test('small wobbles across zero are not counted as flips, real swings are', () =
   advance(I, real, 10);
   assert.ok(real.flips.length >= 4);
 });
+
+test('once the page says flipping has stopped under a drain, no flip follows', async () => {
+  const { drainingFlipText } = await import('../src/readout.js');
+  const body = buildBody('racket');
+  const Ib = body.moments;
+  for (const [axis, tilt] of [[1, 1 * DEG], [0, 5 * DEG], [1, 20 * DEG]]) {
+    const sim = newSim(Ib, axis, 4 * Math.PI, tilt);
+    sim.gamma = 0.1;
+    let stoppedAt = null;
+    for (let i = 0; i < 1200 && stoppedAt === null; i++) {
+      advance(Ib, sim, 0.05);
+      const text = drainingFlipText(Ib, axis, motionPeriod(Ib, sim.st.w), sim.st.w, true, sim.armed);
+      if (text.startsWith('no longer')) stoppedAt = sim.st.t;
+    }
+    assert.ok(stoppedAt !== null, `axis ${axis}: settles`);
+    const before = sim.flips.length;
+    advance(Ib, sim, 30);
+    assert.equal(sim.flips.length, before, `axis ${axis}: flips after ${stoppedAt}`);
+  }
+});
+
+test('a spin exactly about a principal axis is left alone by the drain', () => {
+  for (const axis of [0, 1]) {
+    const sim = newSim(I, axis, 10, 0);
+    sim.gamma = 0.3;
+    const E0 = energy(I, sim.st.w);
+    advance(I, sim, 20);
+    close(energy(I, sim.st.w), E0, 1e-12 * E0);
+  }
+});

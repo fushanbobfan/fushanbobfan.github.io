@@ -1,5 +1,7 @@
 // Words and numbers for the page.
 
+import { polhode, level, unitMomentum } from './sphere.js';
+
 const ORDINAL = ['smallest', 'middle', 'largest'];
 
 export function formatSeconds(s) {
@@ -41,6 +43,11 @@ export function spinSentence(body, axis, wobbleDeg, small, period, lossy = false
     }
     return `Spun exactly ${about}, the ${name} would in theory never turn over: it is balanced on a knife edge, and the slightest disturbance, even rounding in the arithmetic, sets it flipping.`;
   }
+  if (axis === 1 && lossy) {
+    return `Spun ${about}, the ${name} cannot keep its spin. A tilt of ${tilt} off that axis soon starts doubling every ${formatSeconds(
+      Math.LN2 / small.lambda,
+    )} until the ${name} has turned itself upside down, and it goes on turning over, at changing intervals, while the drain carries it toward the axis of largest moment.`;
+  }
   if (axis === 1) {
     return `Spun ${about}, the ${name} cannot keep its spin. A tilt of ${tilt} off that axis soon starts doubling every ${formatSeconds(
       Math.LN2 / small.lambda,
@@ -81,19 +88,37 @@ export function pickedText(body, axis, angleDeg) {
   return `Started from the point picked on the sphere, ${formatDegrees(angleDeg)} off the ${ORDINAL[axis]} axis (${body.names[axis]}).`;
 }
 
-// What the spin is doing now, while energy drains.
+// The largest share of the whole spin that lies along `axis` anywhere on the
+// loop the angular momentum is following now.
+export function reachAlong(I, w, axis) {
+  const h = level(I, unitMomentum(I, w));
+  let most = 0;
+  for (const pts of polhode(I, h, 180).loops) {
+    for (const u of pts) {
+      const v = [u[0] / I[0], u[1] / I[1], u[2] / I[2]];
+      most = Math.max(most, Math.abs(v[axis]) / Math.hypot(...v));
+    }
+  }
+  return most;
+}
+
+// What the spin is doing now, after energy has drained.
 export function drainingPathText(axis, now) {
   if (!Number.isFinite(now.period)) return 'now on the separatrix, crossing from one side to the other';
   return `now a loop round the axis of ${ORDINAL[now.around]} moment${now.around === axis ? ', the axis it was spun about' : ''}`;
 }
 
-export function drainingFlipText(axis, now, w) {
-  const near = [0, 1, 2].reduce((b, k) => (Math.abs(w[k]) > Math.abs(w[b]) ? k : b), 0);
-  const settled = near === now.around && Math.abs(w[near]) / Math.hypot(...w) > Math.cos(Math.PI / 6);
+// Flips are counted only after a swing of 30% of the spin along the launch
+// axis (spin.js advance), so a loop that never reaches that has no more
+// after the one a swing already under way will finish (`armed`).
+export function drainingFlipText(I, axis, now, w, draining, armed = false) {
   if (now.around === axis) return 'not now';
-  if (settled) return `no longer: it now spins about the axis of ${ORDINAL[now.around]} moment`;
+  if (Number.isFinite(now.period) && reachAlong(I, w, axis) < 0.3) {
+    if (armed) return 'once more, to finish the swing under way, then no longer';
+    return `no longer: it now spins about the axis of ${ORDINAL[now.around]} moment`;
+  }
   if (!Number.isFinite(now.period)) return 'at most once more';
-  return `every ${formatSeconds(now.period / 2)} for now, changing as energy drains`;
+  return `every ${formatSeconds(now.period / 2)}${draining ? ' for now, changing as energy drains' : ''}`;
 }
 
 export function lossText(gamma) {
@@ -101,13 +126,20 @@ export function lossText(gamma) {
 }
 
 // Said once energy has been drained from a spin.
-export function lossSentence(body, energyShare) {
+export function lossSentence(body, energyShare, draining = true) {
+  if (!draining) {
+    return `The drain is off now. The ${body.name} keeps the ${Math.round(
+      100 * energyShare,
+    )}% of its starting energy it has left, and its angular momentum, so it follows one loop on the momentum sphere again.`;
+  }
   return `Energy is draining out of the ${body.name} while its angular momentum stays the same, ${Math.round(
     100 * energyShare,
-  )}% of the starting energy left. For a fixed angular momentum the spin about the axis of largest moment has the least energy, so that is where the spin ends up, whichever axis it started on. Even a spin about the axis of smallest moment, steady without the drain, wanders off and ends up end over end. The first American satellite, Explorer 1, was launched in 1958 spinning about its long axis, the axis of smallest moment; its flexible whip antennas drained energy, and soon after launch it was tumbling end over end.`;
+  )}% of the starting energy left. For a fixed angular momentum the spin about the axis of largest moment has the least energy, so that is where the spin ends up, unless it was spun exactly about one of the other two axes, where nothing tips it off. Even a spin about the axis of smallest moment, steady without the drain, wanders off and ends up end over end. The first American satellite, Explorer 1, was launched in 1958 spinning about its long axis, the axis of smallest moment; its flexible whip antennas drained energy, and soon after launch it was tumbling end over end.`;
 }
 
-export function growthText(axis, small, period) {
+export function growthText(axis, small, period, lossy = false) {
+  if (lossy && axis === 0) return 'grows as energy drains: without the drain it would only circle the axis';
+  if (lossy && axis === 2) return 'shrinks as energy drains';
   if (!small.grows && period.around !== axis) return 'too large to stay small: it is past the edge of the steady spin';
   if (small.grows) return `once it starts growing, doubles every ${formatSeconds(Math.LN2 / small.lambda)}`;
   return `circles the axis ${circles(period)}, never growing`;

@@ -160,9 +160,10 @@ A rigid body cannot lose energy on its own, but a real one flexes, sloshes
 or rattles inside, and that drains spin energy into heat while the angular
 momentum, which only an outside torque can change, stays the same. For a
 fixed angular momentum the spin about the axis of largest moment has the
-least energy, |L|² / 2I₃, so a draining body ends up there whatever it
-started with: even a spin about the axis of smallest moment, steady when
-nothing drains it, wanders off. Explorer 1, the first American satellite,
+least energy, |L|² / 2I₃, so a draining body ends up there from any start
+except a spin exactly about one of the other two axes, where nothing tips it
+off: even a spin about the axis of smallest moment, steady when nothing
+drains it, wanders off once it is tilted at all. Explorer 1, the first American satellite,
 was launched in 1958 spinning about its long axis, the axis of smallest
 moment; its flexible whip antennas drained energy and it was soon in a flat
 spin, turning end over end.
@@ -178,7 +179,12 @@ keep L fixed in space the body turns a little against it at
 η = −(L × D) / |L|² on top of ω. With the drain on, the momentum sphere draws
 the last minute of the path, the readouts describe the motion as it is now
 rather than predicting a period, and the page reports how much of the
-starting energy is left. A flip is counted only when the spin along the
+starting energy is left. Turned back to zero, the drain stops and the body
+keeps the energy it has left. The page says flipping has stopped once the
+loop the momentum now follows never carries 30% of the spin onto the launch
+axis, the same swing the flip count asks for, and warns of one last flip
+when such a swing is already under way. A test drains racket spins from
+three starts and finds no flip after the page says they have stopped. A flip is counted only when the spin along the
 launch axis has swung through zero after reaching at least 30% of the whole
 spin, so a small wobble about another axis is not counted.
 
