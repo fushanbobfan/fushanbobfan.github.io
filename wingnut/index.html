@@ -47,6 +47,10 @@
         <label for="rate">Spin: <output id="rate-value" for="rate"></output></label>
         <input id="rate" type="range" min="1" max="8" step="0.5" value="3">
       </div>
+      <div class="field grow">
+        <label for="loss">Energy loss inside it: <output id="loss-value" for="loss"></output></label>
+        <input id="loss" type="range" min="0" max="0.3" step="0.01" value="0">
+      </div>
       <div class="field">
         <label for="speed">Show it at</label>
         <select id="speed">
@@ -65,6 +69,7 @@
           <button type="button" data-preset="wingnut">Dzhanibekov's wing nut</button>
           <button type="button" data-preset="patient">a tiny tilt, a long wait</button>
           <button type="button" data-preset="edge">tipped past the edge</button>
+          <button type="button" data-preset="drain">a steady spin losing energy</button>
         </div>
       </div>
       <div class="field wide">
@@ -89,6 +94,7 @@
 
     <section class="readout" aria-label="What the spin does">
       <p id="spin-sentence"></p>
+      <p id="loss-sentence"></p>
       <h2>The spin about each axis of the body</h2>
       <canvas id="plot" width="900" height="230"
         aria-label="The share of the spin about each of the body's three axes over the last eight seconds."></canvas>
@@ -120,7 +126,7 @@
         <dt>Turns upside down</dt><dd id="r-flip"></dd>
         <dt>Flips so far</dt><dd id="r-seen"></dd>
         <dt>Time spinning</dt><dd id="r-time"></dd>
-        <dt>Energy and angular momentum held</dt><dd id="r-drift"></dd>
+        <dt>Energy and angular momentum</dt><dd id="r-drift"></dd>
       </dl>
     </section>
   </main>

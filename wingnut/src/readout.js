@@ -30,7 +30,7 @@ export function axisLabel(body, k) {
 }
 
 // The one-paragraph story of the spin the page has just launched.
-export function spinSentence(body, axis, wobbleDeg, small, period) {
+export function spinSentence(body, axis, wobbleDeg, small, period, lossy = false) {
   const name = body.name;
   const about = `about its ${ORDINAL[axis]} axis (${body.names[axis]})`;
   const tilt = formatDegrees(wobbleDeg);
@@ -46,12 +46,18 @@ export function spinSentence(body, axis, wobbleDeg, small, period) {
       Math.LN2 / small.lambda,
     )} until the ${name} has turned itself upside down, and it goes on turning over every ${formatSeconds(
       period.period / 2,
-    )}: over, back, over again. Nothing pushes it: its energy and angular momentum stay fixed throughout.`;
+    )}: over, back, over again.${lossy ? '' : ' Nothing pushes it: its energy and angular momentum stay fixed throughout.'}`;
   }
   if (flips) {
     return `Spun ${about} but tipped ${tilt} off it, the ${name} is past the edge of the stable spin: it tumbles end over end, turning upside down every ${formatSeconds(
       period.period / 2,
     )}. Make the tilt smaller to keep it steady.`;
+  }
+  if (lossy && axis === 2) {
+    return `Spun ${about}, the ${name} keeps its spin, and the energy drain only settles a tilt of ${tilt} back onto that axis.`;
+  }
+  if (lossy) {
+    return `Spun ${about}, the ${name} would keep its spin if nothing drained its energy: a tilt of ${tilt} would only circle round that axis, ${circles(period)} as seen from the ${name} itself.`;
   }
   return `Spun ${about}, the ${name} keeps its spin. A tilt of ${tilt} only circles round that axis, ${circles(period)} as seen from the ${name} itself, and never grows.`;
 }
@@ -73,6 +79,32 @@ export function pathText(axis, period) {
 
 export function pickedText(body, axis, angleDeg) {
   return `Started from the point picked on the sphere, ${formatDegrees(angleDeg)} off the ${ORDINAL[axis]} axis (${body.names[axis]}).`;
+}
+
+// What the spin is doing now, while energy drains.
+export function drainingPathText(axis, now) {
+  if (!Number.isFinite(now.period)) return 'now on the separatrix, crossing from one side to the other';
+  return `now a loop round the axis of ${ORDINAL[now.around]} moment${now.around === axis ? ', the axis it was spun about' : ''}`;
+}
+
+export function drainingFlipText(axis, now, w) {
+  const near = [0, 1, 2].reduce((b, k) => (Math.abs(w[k]) > Math.abs(w[b]) ? k : b), 0);
+  const settled = near === now.around && Math.abs(w[near]) / Math.hypot(...w) > Math.cos(Math.PI / 6);
+  if (now.around === axis) return 'not now';
+  if (settled) return `no longer: it now spins about the axis of ${ORDINAL[now.around]} moment`;
+  if (!Number.isFinite(now.period)) return 'at most once more';
+  return `every ${formatSeconds(now.period / 2)} for now, changing as energy drains`;
+}
+
+export function lossText(gamma) {
+  return gamma > 0 ? `${gamma.toFixed(2)} per second` : 'none';
+}
+
+// Said once energy has been drained from a spin.
+export function lossSentence(body, energyShare) {
+  return `Energy is draining out of the ${body.name} while its angular momentum stays the same, ${Math.round(
+    100 * energyShare,
+  )}% of the starting energy left. For a fixed angular momentum the spin about the axis of largest moment has the least energy, so that is where the spin ends up, whichever axis it started on. Even a spin about the axis of smallest moment, steady without the drain, wanders off and ends up end over end. The first American satellite, Explorer 1, was launched in 1958 spinning about its long axis, the axis of smallest moment; its flexible whip antennas drained energy, and soon after launch it was tumbling end over end.`;
 }
 
 export function growthText(axis, small, period) {

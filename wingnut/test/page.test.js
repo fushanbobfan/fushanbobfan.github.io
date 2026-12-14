@@ -146,7 +146,7 @@ test('the page opens on a racket spun about its middle axis, and it flips on sch
   const seen = Number(text('r-seen').match(/every ([\d.]+)/)[1]);
   assert.ok(Math.abs(seen - predicted) <= 0.011, `${seen} vs ${predicted}`);
   assert.match(text('r-time'), /^4\.\d\d s, shown at quarter speed$/);
-  assert.match(text('r-drift'), /^to 1 part in 10([⁷⁸⁹]|¹[⁰-⁹])$/);
+  assert.match(text('r-drift'), /^both held to 1 part in 10([⁷⁸⁹]|¹[⁰-⁹])$/);
   assert.ok((byId.plot.getContext('2d').calls.lineTo || []).length > 400, 'the trace is drawn');
 });
 
@@ -378,5 +378,38 @@ test('changing the body while paused clears a picked start and says it is paused
   set('body', 'phone', 'change');
   assert.equal(text('status'), 'Paused.');
   byId.pause.click();
+  preset('racket');
+});
+
+test('a steady spin losing energy ends up end over end, as Explorer 1 did', () => {
+  preset('drain');
+  assert.equal(byId.loss.value, '0.1');
+  assert.equal(text('loss-value'), '0.10 per second');
+  assert.match(text('spin-sentence'), /would keep its spin if nothing drained its energy/);
+  assert.match(text('loss-sentence'), /, (100|99)% of the starting energy left/);
+  assert.match(text('loss-sentence'), /Explorer 1/);
+  assert.equal(text('r-path'), 'now a loop round the axis of smallest moment, the axis it was spun about');
+  run(60 * 25);
+  assert.equal(text('r-path'), 'now a loop round the axis of largest moment');
+  assert.equal(text('r-flip'), 'no longer: it now spins about the axis of largest moment');
+  assert.match(text('r-drift'), /^angular momentum held to 1 part in 10.*; energy 1\d% of the start$/);
+  const flips = text('r-seen');
+  run(60 * 5);
+  assert.equal(text('r-seen'), flips, 'wobbles about the new axis are not counted as flips');
+  preset('racket');
+  assert.equal(byId.loss.value, '0', 'presets without a drain turn it off');
+  assert.equal(text('loss-sentence'), '');
+});
+
+test('turning on the drain mid-spin changes the story the page tells', () => {
+  preset('racket');
+  run(10);
+  assert.match(text('spin-sentence'), /Nothing pushes it/);
+  set('loss', 0.2);
+  assert.doesNotMatch(text('spin-sentence'), /Nothing pushes it/);
+  assert.match(text('r-flip'), /changing as energy drains|not now|at most once more|no longer/);
+  assert.match(text('r-seen'), /^(none yet|\d+ flips?)/);
+  assert.doesNotMatch(text('r-seen'), /prediction|predicted/);
+  set('loss', 0);
   preset('racket');
 });
