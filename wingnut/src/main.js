@@ -93,6 +93,7 @@ function labelAxes() {
 // Launches a fresh spin from the controls, or with its angular momentum
 // along body direction `from` when a point of the sphere was picked.
 function toss(from = null) {
+  state.picked = from;
   state.body = bodyFor($('body').value);
   const I = state.body.moments;
   const rate = rateRevs() * TAU;
@@ -172,9 +173,11 @@ function setPaused(paused) {
 }
 
 for (const id of ['body', 'axis']) $(id).addEventListener('change', () => toss());
-for (const id of ['wobble', 'rate']) $(id).addEventListener('input', () => toss());
+$('wobble').addEventListener('input', () => toss());
+// A new spin rate keeps a direction picked on the sphere.
+$('rate').addEventListener('input', () => toss(state.picked));
 $('speed').addEventListener('change', render);
-$('toss').addEventListener('click', () => toss());
+$('toss').addEventListener('click', () => toss(state.picked));
 $('pause').addEventListener('click', () => setPaused(!state.paused));
 
 for (const button of document.querySelectorAll('[data-preset]')) {
@@ -224,15 +227,27 @@ sphereCanvas.addEventListener('pointerup', (e) => {
   const d = state.sphereDrag;
   state.sphereDrag = null;
   if (!d || d.moved) return;
+  // Canvas pixels from the pointer, inside the canvas' border.
   const r = sphereCanvas.getBoundingClientRect();
-  const k = sphereCanvas.width / (r.width || sphereCanvas.width);
+  const inner = sphereCanvas.clientWidth || r.width || sphereCanvas.width;
+  const k = sphereCanvas.width / inner;
+  const x = (e.clientX - r.left - (sphereCanvas.clientLeft || 0)) * k;
+  const y = (e.clientY - r.top - (sphereCanvas.clientTop || 0)) * k;
   const { width, height } = sphereCanvas;
   const { yaw, elev } = state.sphereCamera;
-  const u = pickSphere((e.clientX - r.left) * k, (e.clientY - r.top) * k, width, height, sphereScale(width, height), yaw, elev);
+  const u = pickSphere(x, y, width, height, sphereScale(width, height), yaw, elev);
   if (u) toss(u);
 });
 sphereCanvas.addEventListener('pointercancel', () => (state.sphereDrag = null));
 sphereCanvas.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    // Toss from the point of the sphere facing the viewer.
+    e.preventDefault();
+    const { width, height } = sphereCanvas;
+    const { yaw, elev } = state.sphereCamera;
+    toss(pickSphere(width / 2, height / 2, width, height, sphereScale(width, height), yaw, elev));
+    return;
+  }
   const turn = { ArrowLeft: [0.15, 0], ArrowRight: [-0.15, 0], ArrowUp: [0, 0.15], ArrowDown: [0, -0.15] }[e.key];
   if (!turn) return;
   e.preventDefault();
