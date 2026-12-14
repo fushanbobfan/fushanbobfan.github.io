@@ -38,13 +38,13 @@ Run the tests with `npm test` (Node 20 or later).
 - **The body floating in space**, its angular momentum (fixed, pointing up),
   its angular velocity (the axis it turns about at this instant) and the axis
   it was spun about, with a bead on the end that started on top. Drag the
-  picture, or use the arrow keys, to look from another side; the space bar
-  pauses.
+  picture, or use the arrow keys, to look from another side or from above or
+  below; the space bar pauses.
 - **The spin about each of the body's own axes**, as a share of the launch
   spin, over the last eight seconds. On the middle axis it sits near +100%,
   swings to −100% and back: each swing is the body turning over.
-- **What it does**: whether the spin holds, how fast a small tilt grows or
-  circles, how often the body turns over, the flips counted so far against
+- **What it does**: whether the spin holds, how fast a growing tilt doubles
+  or how often a steady one circles the axis, how often the body turns over, the flips counted so far against
   that prediction, and how well energy and angular momentum are held.
 
 If the system asks for reduced motion, the page opens paused.
@@ -77,9 +77,13 @@ first order, ω₁ and ω₃ obey
 
     ω₁″ = Ω² (I₂ − I₁)(I₃ − I₂) / (I₁ I₃) · ω₁
 
-and the same for ω₃. Both brackets are positive, so a small tilt grows like
-e^(λt) with λ = Ω √((I₂ − I₁)(I₃ − I₂) / (I₁ I₃)). About axis 1 or 3 the
-same bracket product is negative and the tilt only circles round the axis.
+and the same for ω₃. Both brackets are positive, so a small tilt has a part
+that grows like e^(λt) with λ = Ω √((I₂ − I₁)(I₃ − I₂) / (I₁ I₃)), and a part
+that dies away like e^(−λt). A tilt split evenly toward both other axes first
+shrinks a little while the dying part fades, then doubles every ln 2 / λ.
+About axis 1 or 3 the same bracket product is negative and the tilt only
+circles round the axis: once per period T below, which for a small tilt is
+2π / √(−(bracket product)) and for a large one is slower.
 
 **How often it turns over.** Energy E and the size of the angular momentum M
 are both conserved, and the exact motion is given by Jacobi elliptic
@@ -100,6 +104,16 @@ A smaller tilt gives a longer wait, roughly in proportion to the logarithm of
 one over the tilt; a faster spin shortens the wait in proportion. Tip a spin
 about a steady axis far enough and M² crosses 2E I₂: the path of ω no longer
 circles that axis, and the body tumbles even there.
+
+## Drawing
+
+The body is drawn as flat faces, painted from back to front. Where two faces
+overlap on the screen, the page clips one to the other, finds the middle of
+the overlap and paints last the face nearer the camera there; faces that do
+not overlap keep the order of their mean depth. This is exact for blocks that
+touch without passing into one another, which is how the bodies are built;
+the racket's frame segments meet at slight angles, and there about one pixel
+in six hundred of the frame can be drawn from the wrong segment.
 
 ## Checks
 
@@ -122,10 +136,16 @@ The test suite checks, among other things:
 - K matches tabulated values, and for every body at tilts of 0.5° and 5° the
   simulated gap between flips matches T/2 to two parts in ten thousand;
 - near the steady axes the exact period tends to that of the small circling;
+- where two faces overlap, the one nearer the camera inside the overlap is
+  painted last even when its mean depth is farther, and for the wing nut,
+  T-handle, phone and book in random orientations the face painted last at
+  each sampled pixel is the nearest one there;
+- a steady spin tilted 40° circles its axis at the rate of the exact period,
+  not the small-tilt rate;
 - the page opens on the racket, counts flips at the predicted gap, keeps the
   racket steady about its handle, sends a T-handle tilted 40° off its stem
   past the edge, lengthens the wait as the tilt shrinks and halves it when
-  the spin doubles, and pauses, resumes and turns the camera.
+  the spin doubles, and pauses, resumes and turns the camera from the mouse and the keyboard.
 
 ## License
 
