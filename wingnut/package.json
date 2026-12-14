@@ -1,0 +1,22 @@
+{
+  "name": "wingnut",
+  "version": "0.1.0",
+  "description": "Why a tennis racket flips when tossed about its middle axis: torque-free rigid bodies, Euler's equations and the intermediate axis theorem in the browser.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "serve": "node scripts/serve.js"
+  },
+  "keywords": [
+    "intermediate axis theorem",
+    "tennis racket theorem",
+    "Dzhanibekov effect",
+    "rigid body",
+    "mechanics",
+    "simulation",
+    "education"
+  ],
+  "license": "MIT",
+  "author": "Jiayi Fan",
+  "private": false
+}
