@@ -1,0 +1,43 @@
+// How long people wait, and why it is longer than half the average gap. Times
+// are in seconds.
+
+import { STOPS } from './timetable.js';
+
+export const SPAN = 2 * 3600;
+
+// Someone who turns up at any moment is as likely to land in a gap as it is
+// long, and then waits half of it on average: sum(g * g / 2) / sum(g).
+export function waitFromGaps(gaps) {
+  const total = gaps.reduce((s, g) => s + g, 0);
+  return total > 0 ? gaps.reduce((s, g) => s + g * g, 0) / (2 * total) : 0;
+}
+
+const mean = (list) => list.reduce((s, v) => s + v, 0) / list.length;
+
+// The last two hours over the whole loop, or null while there is too little.
+export function waitSummary(sim) {
+  const from = sim.time - SPAN;
+  const gaps = sim.arrivals.filter((a) => a.t > from).map((a) => a.gap);
+  const waits = sim.boardings.filter((b) => b.t > from).map((b) => b.wait);
+  if (gaps.length < STOPS || !waits.length) return null;
+  const meanGap = mean(gaps);
+  // A gap a rounding error above the mean is not a long one.
+  const long = gaps.filter((g) => g > meanGap * 1.02);
+  return {
+    meanGap,
+    fair: meanGap / 2,
+    fromGaps: waitFromGaps(gaps),
+    measured: mean(waits),
+    longGaps: long.length / gaps.length,
+    longTime: long.reduce((s, g) => s + g, 0) / (meanGap * gaps.length),
+  };
+}
+
+// At one stop: the calls of the last two hours, each with the gap before it,
+// and everyone who has boarded there, by when they turned up.
+export function stopRecord(sim, s, from = sim.time - SPAN) {
+  return {
+    calls: sim.arrivals.filter((a) => a.stop === s && a.t > from).map(({ t, gap, bus }) => ({ t, gap, bus })),
+    people: sim.boardings.filter((b) => b.stop === s && b.t > from).map(({ t, wait }) => ({ came: t - wait, wait })),
+  };
+}
