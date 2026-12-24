@@ -58,3 +58,16 @@ test('the record of a stop has its own calls and people, each waiting for a call
     if (call && p.wait > 200) assert.ok(p.came + p.wait >= call.t + DOORS - 1e-6);
   }
 });
+
+test('people wait along the slope: until the next bus if the stop was empty, hardly at all if one stood there', () => {
+  const sim = advance(newSim({ ...usual, seed: 7 }), 5 * 3600);
+  for (let s = 0; s < 12; s++) {
+    const { calls, people } = stopRecord(sim, s);
+    for (const c of calls) assert.ok(c.empty <= c.t && c.empty >= c.t - c.gap);
+    for (const { came, wait } of people) {
+      const call = calls.find((c) => c.t >= came);
+      if (!call || !calls.some((c) => c.t < came)) continue;
+      if (came > call.empty) assert.ok(wait >= call.t - came + DOORS - 1e-6);
+    }
+  }
+});
