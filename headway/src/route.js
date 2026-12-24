@@ -189,6 +189,9 @@ export function delay(sim, id, seconds) {
     bus.trail = bus.trail.filter((p) => p.t <= from);
     if (bus.trail.at(-1).t < from) bus.trail.push({ t: from, x });
     bus.trail.push({ t: until, x });
+  } else if (bus.state === 'closing') {
+    // Kept at its first stop past its time: it looks for people again.
+    bus.state = 'boarding';
   }
   bus.next += seconds;
 }

@@ -13,6 +13,10 @@ export const CAPACITY = 80;
 // being full: as many get off as get on.
 export const MOST_PER_STOP = CAPACITY / MEAN_RIDE;
 
+// Rides differ in length, so with a few more than this at each stop some buses
+// fill up now and then, and that alone upsets a clockwork service.
+const MOST_CLOCKWORK = Math.floor(MOST_PER_STOP) - 1;
+
 // While a bus boards one person, this many more turn up at its stop.
 export const feedback = ({ perMinute, board }) => (perMinute / 60) * board;
 
@@ -29,7 +33,7 @@ export function timetable({ buses, perMinute, board, clockwork = false }) {
     return { lap: full, gap: full / buses, riders: MOST_PER_STOP, drive: DRIVE, overloaded: true };
   }
   if (!clockwork) return { lap, gap: lap / buses, riders: wanted, drive: DRIVE, overloaded: false };
-  const riders = Math.max(1, Math.min(Math.floor(MOST_PER_STOP), Math.round(wanted)));
+  const riders = Math.max(1, Math.min(MOST_CLOCKWORK, Math.round(wanted)));
   const gap = riders / rate;
   const drive = (gap * buses) / STOPS - DOORS - riders * board;
   return { lap: gap * buses, gap, riders, drive, overloaded: false };
