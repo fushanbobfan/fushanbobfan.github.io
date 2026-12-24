@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  formatClock, formatSpan, listOf, bunchText, growthText, planText, gapsText, loadsText, recentCalls, waitText, shareText,
+  formatClock, formatSpan, listOf, bunchText, growthText, planText, gapsText, loadsText, recentCalls, waitText, shareText, ruleText, tradeText,
 } from '../src/readout.js';
 import { newSim, advance } from '../src/route.js';
 
@@ -57,4 +57,17 @@ test('the waiting sentences fit what was measured', () => {
   assert.match(shareText(base), /took up 25 of every 100 minutes, so people were spread/);
   assert.match(shareText({ ...base, longest: 0.9, fromGaps: 1100, measured: 1140 }), /most likely landed in one of those\.$/);
   assert.match(shareText({ ...base, measured: 900 }), /leaving people behind/);
+});
+
+test('the rule and its trade are put in minutes', () => {
+  const plan = { gap: 600 };
+  assert.match(ruleText({ share: 0, controls: 12 }, plan), /^No bus is held/);
+  assert.match(ruleText({ share: 0.9, controls: 4 }, plan), /any of the 4 control stops until 9 min after/);
+  assert.match(ruleText({ share: 1, controls: 1 }, plan), /leave the control stop until 10 min after/);
+  assert.match(ruleText({ share: 1, controls: 12 }, plan), /leave any stop until/);
+  assert.equal(tradeText(null, { wait: 1, ride: 1 }), '');
+  const alone = { wait: 1200, ride: 720 };
+  assert.match(tradeText(alone, { wait: 400, ride: 840 }), /13 min 20 s shorter .* 2 min longer, so door to door people are 11 min 20 s better off/);
+  assert.match(tradeText(alone, { wait: 1300, ride: 840 }), /1 min 40 s longer .* 2 min longer, so door to door people are 3 min 40 s worse off/);
+  assert.match(tradeText(alone, { wait: 1100, ride: 820 }), /about the same/);
 });
