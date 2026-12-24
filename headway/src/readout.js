@@ -45,7 +45,7 @@ export function growthText(settings) {
 export function planText(sim) {
   const { gap, overloaded } = sim.plan;
   if (overloaded) return 'More people turn up than these buses can carry, so some are left behind however the buses run.';
-  return `On time, a bus would call at every stop each ${formatSpan(gap)}.`;
+  return `On time, a bus would call at each stop every ${formatSpan(gap)}.`;
 }
 
 // The calls of the last lap or so: one for each bus at each stop.

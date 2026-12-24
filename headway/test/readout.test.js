@@ -43,6 +43,6 @@ test('gaps and loads come from the last lap and the buses now', () => {
   assert.equal(recentCalls(sim).length, 48);
   assert.equal(gapsText(sim), '11 min 40 s to 11 min 40 s');
   assert.match(loadsText(sim), /^\d+ to \d+ people$/);
-  assert.match(planText(sim), /each 11 min 40 s/);
+  assert.match(planText(sim), /every 11 min 40 s/);
   assert.match(planText(newSim({ buses: 2, perMinute: 2.4, board: 5 })), /^More people/);
 });

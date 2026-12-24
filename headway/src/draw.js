@@ -11,7 +11,7 @@ const MUTED = '#5c646c';
 const RULE = '#cfd4d3';
 const FONT = 'Georgia, "Times New Roman", serif';
 
-export const LOOP = { cx: 450, cy: 212, half: 235, radius: 106 };
+export const LOOP = { cx: 450, cy: 212, half: 205, radius: 106 };
 export const PILL = { w: 48, h: 19 };
 export const WINDOW = 2 * 3600;
 
@@ -56,16 +56,18 @@ const PITCH = 8;
 
 function drawQueue(ctx, p, count) {
   const shown = Math.min(count, ROW * ROWS);
+  // Buses are wider than tall, so queues at the ends stand further back.
+  const start = 20 + 15 * Math.abs(p.nx);
   ctx.fillStyle = INK;
   for (let i = 0; i < shown; i++) {
-    const out = 20 + PITCH * Math.floor(i / ROW);
+    const out = start + PITCH * Math.floor(i / ROW);
     const side = PITCH * ((i % ROW) - (ROW - 1) / 2);
     ctx.beginPath();
     ctx.arc(p.x + p.nx * out - p.ny * side, p.y + p.ny * out + p.nx * side, 2.9, 0, 2 * Math.PI);
     ctx.fill();
   }
   if (count > shown) {
-    const out = 20 + PITCH * ROWS + 6;
+    const out = start + PITCH * ROWS + 6;
     ctx.fillStyle = INK;
     ctx.font = `14px ${FONT}`;
     ctx.textAlign = 'center';
