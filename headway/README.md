@@ -27,7 +27,7 @@ Run the tests with `npm test` (Node 20 or later).
 
 - **Controls** for the number of buses (2 to 6), how often people turn up at
   each stop, how long one person takes to board, whether people come at random
-  or like clockwork, and how fast to show it. Five set-ups to try.
+  or like clockwork, and how fast to show it. Six set-ups to try.
 - **The loop from above**, with a dot for everyone waiting and, on each bus,
   its number and how many people it carries. Click a bus to hold it up for a
   minute.
@@ -37,6 +37,10 @@ Run the tests with `npm test` (Node 20 or later).
 - **The gap you turn up in**: the wait at one stop against the moment of
   turning up, a sawtooth with one tooth for each gap between buses, and a dot
   for every passenger; the average wait beside half the average gap.
+- **Making early buses wait**: hold buses back at one, two, four or all twelve
+  stops until a chosen share of the timetable's gap has passed. The rule can be
+  brought in, changed or dropped while the buses run. A table sets the average
+  wait and ride beside those of the same day with nobody held.
 - **The numbers**: the timetable's gap, the shortest and longest gaps over the
   last lap, the emptiest and fullest bus, and how fast a delay grows.
 
@@ -70,6 +74,14 @@ the average gap stays what it was. The measured waits also count the doors and
 the queue, and next to nothing for anyone who comes while a bus is still
 taking people on.
 
+The holding rule looks at when the last bus left a control stop. A bus that is
+ready sooner than the chosen share of the gap after that stands with its doors
+open, and people who turn up meanwhile get on. Holding can only slow a bus
+down, so laps get longer and so do rides, but in the ordinary morning's
+setting the shorter waits outweigh that several times over once the buses left
+alone have bunched. A second run with the same passengers and no rule goes on
+beside the one on the page for the comparison.
+
 When more people turn up than the buses have room for, every bus runs full
 and calls at each stop take equal time, so the buses can stay spaced while the
 queues grow.
@@ -79,7 +91,7 @@ queues grow.
 - `src/riders.js`: seeded streams of people for each stop
 - `src/timetable.js`: the even service and the growth of a delay
 - `src/waits.js`: the waits measured and predicted from the gaps
-- `src/route.js`: the buses, run from event to event
+- `src/route.js`: the buses and the holding rule, run from event to event
 - `src/draw.js`: the loop and the time-distance diagram
 - `src/readout.js`: the sentences and numbers
 - `src/main.js`: the page
