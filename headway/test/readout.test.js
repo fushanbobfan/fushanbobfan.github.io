@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  formatClock, formatSpan, listOf, bunchText, growthText, planText, gapsText, loadsText, recentCalls, waitText, shareText, ruleText, tradeText,
+  formatClock, formatSpan, listOf, bunchText, growthText, planText, gapsText, loadsText, recentCalls, waitText, shareText, ruleText, spanText, tradeText,
 } from '../src/readout.js';
 import { newSim, advance } from '../src/route.js';
 
@@ -72,4 +72,13 @@ test('the rule and its trade are put in minutes', () => {
   assert.match(tradeText(alone, { wait: 400, ride: 840 }), /13 min 20 s shorter .* 2 min longer, so door to door people are 11 min 20 s better off/);
   assert.match(tradeText(alone, { wait: 1300, ride: 840 }), /1 min 40 s longer .* 2 min longer, so door to door people are 3 min 40 s worse off/);
   assert.match(tradeText(alone, { wait: 1100, ride: 820 }), /about the same/);
+});
+
+test('the comparison says what it covers', () => {
+  const at = (time, ruleSince, share) => spanText({ time, ruleSince, settings: { share } });
+  assert.match(at(1800, 0, 1), /since 7:00$/);
+  assert.match(at(9000, 0, 0), /over the last hour$/);
+  assert.match(at(9000, 7200, 1), /since the rule was set at 9:00$/);
+  assert.match(at(9000, 7200, 0), /over the last hour$/);
+  assert.match(at(12000, 7200, 1), /over the last hour$/);
 });

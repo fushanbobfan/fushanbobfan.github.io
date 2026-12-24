@@ -42,12 +42,11 @@ export function stopRecord(sim, s, from = sim.time - SPAN) {
   };
 }
 
-// The average wait and ride over the last hour, or null while either is
-// unknown.
-export function journey(sim) {
-  const from = sim.time - 3600;
+// The average wait and ride of those who got on and off since `from`, in whole
+// seconds, or null while too few have.
+export function journey(sim, from = sim.time - 3600) {
   const waits = sim.boardings.filter((b) => b.t > from).map((b) => b.wait);
   const rides = sim.rides.filter((r) => r.t > from).map((r) => r.time);
-  if (!waits.length || !rides.length) return null;
-  return { wait: mean(waits), ride: mean(rides) };
+  if (waits.length < 20 || rides.length < 20) return null;
+  return { wait: Math.round(mean(waits)), ride: Math.round(mean(rides)) };
 }

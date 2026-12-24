@@ -94,6 +94,14 @@ export function ruleText({ share, controls }, plan) {
   return `No bus may leave ${where} until ${formatSpan(share * plan.gap)} after the bus before it left there.`;
 }
 
+// What the comparison covers: the last hour, or less if the rule is younger.
+export function spanText(sim) {
+  if (sim.ruleSince > 0 && sim.settings.share && sim.time - sim.ruleSince < 3600) {
+    return `The same passengers, since the rule was set at ${formatClock(sim.ruleSince)}`;
+  }
+  return sim.time < 3600 ? `The same passengers, since ${formatClock(0)}` : 'The same passengers, over the last hour';
+}
+
 export function tradeText(alone, ruled) {
   if (!alone || !ruled) return '';
   const wait = alone.wait - ruled.wait;

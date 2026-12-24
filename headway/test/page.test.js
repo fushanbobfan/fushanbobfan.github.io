@@ -37,7 +37,7 @@ function element(attrs) {
 }
 
 const byId = {};
-for (const m of html.matchAll(/<(input|select|canvas|button|output|p|dd|span|td)\b([^>]*)\bid="([\w-]+)"([^>]*)>/g)) {
+for (const m of html.matchAll(/<(input|select|canvas|button|output|p|dd|span|td|caption)\b([^>]*)\bid="([\w-]+)"([^>]*)>/g)) {
   const attrs = `${m[2]} ${m[4]}`;
   const get = (name) => (attrs.match(new RegExp(`\\b${name}="([^"]*)"`)) || [])[1];
   const el = element({ id: m[3], value: get('value'), min: get('min'), max: get('max'), step: get('step') });
@@ -177,7 +177,10 @@ test('a rule brought in mid-run keeps the day going and sets both services side 
   set('controls', 12);
   assert.match(text('rule-sentence'), /leave any stop until 11 min 17 s after/);
   assert.match(text('bunch-sentence'), /running together/);
-  run(70);
+  assert.match(text('trade-span'), /since the rule was set at 10:59$/);
+  assert.equal(text('ruled-wait'), '–');
+  run(80);
+  assert.equal(text('trade-span'), 'The same passengers, over the last hour');
   assert.equal(text('bunch-sentence'), 'All 4 buses are running apart.');
   assert.match(text('trade-sentence'), /average wait is .* shorter .* better off\.$/);
   set('share', 80);

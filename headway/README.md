@@ -78,9 +78,11 @@ taking people on.
 The holding rule looks at when the last bus left a control stop. A bus that is
 ready sooner than the chosen share of the gap after that stands with its doors
 open, and people who turn up meanwhile get on. Holding can only slow a bus
-down, so laps get longer and so do rides, but in the ordinary morning's
-setting the shorter waits outweigh that several times over once the buses left
-alone have bunched. A second run with the same passengers and no rule goes on
+down, so laps get longer and so do rides. In the ordinary morning's setting,
+waiting for the full gap at four stops or more saves several times that in
+waits once the buses left alone have bunched. A weak rule, such as half the gap
+at one stop, can cost more than it saves, and so can the first hour or two after
+the rule is brought in to pull a bunch apart. A second run with the same passengers and no rule goes on
 beside the one on the page for the comparison.
 
 When far more people turn up than the buses have room for, nearly every bus

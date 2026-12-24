@@ -2,7 +2,7 @@ import { newSim, advance, delay, bunches, setRule } from './route.js';
 import { drawLoop, drawDiagram, drawWaits, pickBus } from './draw.js';
 import { waitSummary, journey } from './waits.js';
 import { STOPS } from './timetable.js';
-import { bunchText, growthText, planText, gapsText, loadsText, waitText, shareText, ruleText, tradeText, formatSpan } from './readout.js';
+import { bunchText, growthText, planText, gapsText, loadsText, waitText, shareText, ruleText, spanText, tradeText, formatSpan } from './readout.js';
 
 const $ = (id) => document.getElementById(id);
 const loop = $('loop');
@@ -75,8 +75,10 @@ function showWords() {
 }
 
 function showTrade() {
-  const ruled = sim.settings.share ? journey(sim) : null;
-  const free = journey(alone);
+  const from = sim.settings.share ? Math.max(sim.time - 3600, sim.ruleSince) : sim.time - 3600;
+  const ruled = sim.settings.share ? journey(sim, from) : null;
+  const free = journey(alone, from);
+  $('trade-span').textContent = spanText(sim);
   for (const [name, j] of [['alone', free], ['ruled', ruled]]) {
     $(`${name}-wait`).textContent = j ? formatSpan(j.wait) : '–';
     $(`${name}-ride`).textContent = j ? formatSpan(j.ride) : '–';
@@ -141,6 +143,8 @@ for (const id of ['buses', 'demand', 'board', 'arrive']) {
 for (const id of ['controls', 'share']) {
   $(id).addEventListener('input', () => {
     setRule(sim, rule());
+    // Let a held bus go at once, even while paused.
+    advance(sim, 0);
     showRule();
     show();
   });
