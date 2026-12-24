@@ -101,10 +101,12 @@ export function drawLoop(ctx, sim) {
     drawQueue(ctx, p, waitingAt(sim, s));
   }
 
-  ctx.textAlign = 'center';
+  // In the corner, where neither buses nor queues reach.
+  ctx.textAlign = 'left';
   ctx.fillStyle = INK;
   ctx.font = `30px ${FONT}`;
-  ctx.fillText(formatClock(sim.time), cx, cy + 10);
+  ctx.fillText(formatClock(sim.time), 24, 42);
+  ctx.textAlign = 'center';
 
   for (const spot of pillSpots(sim)) {
     const bus = sim.buses[spot.id];
@@ -123,13 +125,15 @@ export function drawLoop(ctx, sim) {
   }
 }
 
-// The bus drawn under a point of the picture, or -1.
+// The bus drawn under a point of the picture, or -1. A near miss counts when
+// no bus is right under it.
 export function pickBus(sim, x, y) {
-  const reach = 6;
-  const hit = pillSpots(sim).findLast(
-    (p) => Math.abs(p.x - x) <= PILL.w / 2 + reach && Math.abs(p.y - y) <= PILL.h / 2 + reach,
-  );
-  return hit ? hit.id : -1;
+  const spots = pillSpots(sim);
+  for (const reach of [0, 6]) {
+    const hit = spots.find((p) => Math.abs(p.x - x) <= PILL.w / 2 + reach && Math.abs(p.y - y) <= PILL.h / 2 + reach);
+    if (hit) return hit.id;
+  }
+  return -1;
 }
 
 export const DIAGRAM = { left: 62, right: 886, top: 14, bottom: 272 };
