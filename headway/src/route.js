@@ -3,6 +3,10 @@
 // waiting or it is full. Buses never hold back for each other: two at the same
 // stop share the people there, and either may leave first.
 //
+// With a holding rule, a bus that is ready to leave one of the control stops
+// too soon after the bus before it waits there, doors open, until the rule's
+// share of the timetable's gap has passed since that bus left.
+//
 // Time runs from event to event, so the result does not depend on how often
 // the page draws. All times are in seconds.
 
@@ -12,18 +16,20 @@ import { STOPS, DOORS, CAPACITY, timetable } from './timetable.js';
 const HISTORY = 3 * 3600;
 
 export function newSim(settings) {
-  const { buses, perMinute, board, clockwork = false, seed = 1 } = settings;
+  const { buses, perMinute, board, clockwork = false, seed = 1, share = 0, controls = STOPS } = settings;
   const plan = timetable({ buses, perMinute, board, clockwork });
   const { lap, gap, riders, drive } = plan;
   const leg = lap / STOPS;
   const sim = {
-    settings: { buses, perMinute, board, clockwork, seed },
+    settings: { buses, perMinute, board, clockwork, seed, share, controls },
     plan,
     time: 0,
     buses: [],
     stops: [],
     arrivals: [],
     boardings: [],
+    rides: [],
+    holds: [],
   };
 
   // On the timetable bus 0 leaves stop 0 at time 0 and the rest are spaced
@@ -47,6 +53,7 @@ export function newSim(settings) {
       next: leaves - dwell,
       left: leaves - dwell - drive,
       stalls: [],
+      heldFrom: null,
       aboard: startingLoad(riders, stop, at),
       trail: [],
     };
@@ -118,11 +125,27 @@ function arrive(sim, bus) {
   bus.state = 'doors';
   bus.next = t + DOORS;
   bus.stalls = [];
+  for (const r of bus.aboard) if (r.off === bus.at && r.on !== undefined) sim.rides.push({ t, time: t - r.on });
   bus.aboard = bus.aboard.filter((r) => r.off !== bus.at);
   bus.trail.push({ t, x: bus.at });
   sim.arrivals.push({ t, stop: s, bus: bus.id, gap: t - stop.lastArrival, load: bus.aboard.length });
   stop.lastArrival = t;
   stop.lastBus = bus.id;
+}
+
+export const isControl = ({ share, controls }, s) => share > 0 && s % (STOPS / controls) === 0;
+
+// The earliest a bus may leave stop s under the holding rule.
+function releaseTime(sim, s) {
+  const { share } = sim.settings;
+  return isControl(sim.settings, s) ? sim.stops[s].left + share * sim.plan.gap : -Infinity;
+}
+
+// Bring the rule in, change it or drop it while the buses run. A bus being
+// held thinks again at once.
+export function setRule(sim, { share, controls }) {
+  Object.assign(sim.settings, { share, controls });
+  for (const bus of sim.buses) if (bus.state === 'held') bus.next = sim.time;
 }
 
 function boardOrLeave(sim, bus) {
@@ -135,11 +158,22 @@ function boardOrLeave(sim, bus) {
       const rider = stop.waiting.shift();
       bus.state = 'boarding';
       bus.next = t + sim.settings.board;
-      bus.aboard.push({ off: bus.at + rider.ride });
+      bus.aboard.push({ off: bus.at + rider.ride, on: t });
       sim.boardings.push({ t, stop: s, bus: bus.id, wait: t - rider.at, ride: rider.ride });
       return;
     }
+    const until = releaseTime(sim, s);
+    if (until > t + 1e-6) {
+      // Look again when the time is up, or when somebody turns up first.
+      if (bus.heldFrom === null) bus.heldFrom = t;
+      bus.state = 'held';
+      bus.next = bus.aboard.length < CAPACITY ? Math.min(until, stop.next.at) : until;
+      return;
+    }
   }
+  if (bus.heldFrom !== null) sim.holds.push({ t, stop: s, bus: bus.id, time: t - bus.heldFrom });
+  bus.heldFrom = null;
+  stop.left = t;
   bus.state = 'driving';
   bus.left = t;
   bus.at += 1;
@@ -163,7 +197,7 @@ export function advance(sim, seconds) {
 }
 
 function forget(sim, before) {
-  for (const key of ['arrivals', 'boardings']) {
+  for (const key of ['arrivals', 'boardings', 'rides', 'holds']) {
     const list = sim[key];
     let n = 0;
     while (n < list.length && list[n].t < before) n++;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newSim, advance, position, waitingAt, delay, bunches } from '../src/route.js';
+import { newSim, advance, position, waitingAt, delay, bunches, setRule } from '../src/route.js';
 import { STOPS, CAPACITY, DOORS, growthPerStop } from '../src/timetable.js';
 
 const usual = { buses: 4, perMinute: 1.2, board: 5 };
@@ -139,4 +139,83 @@ test('bunches are found across the end of the loop, leader first', () => {
   assert.deepEqual(bunches(at(3, 3.5, 4.1, 9)), [[2, 1, 0]]);
   assert.deepEqual(bunches(at(0, 3, 6, 9)), []);
   assert.deepEqual(bunches(at(12.1, 24.3)), [[1, 0]]);
+});
+
+const average = (list) => list.reduce((s, v) => s + v, 0) / list.length;
+
+test('under the rule no bus leaves a control stop too soon after the one before', () => {
+  for (const controls of [1, 4, 12]) {
+    const sim = newSim({ ...usual, seed: 6, share: 0.9, controls });
+    const left = Array(STOPS).fill(null);
+    let checked = 0;
+    let free = 0;
+    for (let i = 0; i < 7200; i++) {
+      const before = sim.buses.map((b) => b.at);
+      advance(sim, 2);
+      sim.buses.forEach((b, j) => {
+        if (b.at === before[j]) return;
+        const s = before[j] % STOPS;
+        if (left[s] !== null) {
+          const gap = b.left - left[s];
+          if (s % (12 / controls) === 0) {
+            assert.ok(gap >= 0.9 * sim.plan.gap - 1e-6, `${controls} ${s} ${gap}`);
+            checked++;
+          } else if (gap < 0.9 * sim.plan.gap) free++;
+        }
+        left[s] = b.left;
+      });
+    }
+    assert.ok(checked > 15);
+    if (controls < 12) assert.ok(free > 0);
+    assert.ok(sim.holds.length && sim.holds.every((h) => h.time > 0));
+  }
+});
+
+test('holding keeps the buses apart and cuts waits by more than it adds to rides', () => {
+  for (let seed = 1; seed <= 6; seed++) {
+    const alone = advance(newSim({ ...usual, seed }), 5 * 3600);
+    const ruled = advance(newSim({ ...usual, seed, share: 1, controls: 4 }), 5 * 3600);
+    const wait = (s) => average(s.boardings.filter((b) => b.t > 3 * 3600).map((b) => b.wait));
+    const ride = (s) => average(s.rides.filter((b) => b.t > 3 * 3600).map((b) => b.time));
+    assert.deepEqual(bunches(ruled), []);
+    assert.ok(wait(ruled) < 0.6 * wait(alone), `${seed}: ${wait(ruled)} ${wait(alone)}`);
+    assert.ok(wait(ruled) + ride(ruled) < wait(alone) + ride(alone));
+  }
+});
+
+test('a rule brought in late pulls a bunch apart, and dropping it frees a held bus', () => {
+  const sim = advance(newSim({ ...usual, seed: 1 }), 4 * 3600);
+  assert.ok(bunches(sim).length);
+  setRule(sim, { share: 1, controls: 12 });
+  let held = null;
+  for (let i = 0; i < 2000 && !held; i++) {
+    advance(sim, 2);
+    held = sim.buses.find((b) => b.state === 'held');
+  }
+  assert.ok(held);
+  advance(sim, 2 * 3600);
+  assert.deepEqual(bunches(sim), []);
+  held = null;
+  for (let i = 0; i < 4000 && !held; i++) {
+    advance(sim, 2);
+    held = sim.buses.find((b) => b.state === 'held');
+  }
+  setRule(sim, { share: 0, controls: 12 });
+  advance(sim, 0.001);
+  assert.notEqual(held.state, 'held');
+});
+
+test('people who turn up while a bus is held get on it', () => {
+  const sim = newSim({ ...usual, seed: 2, share: 1, controls: 12 });
+  let seen = 0;
+  for (let i = 0; i < 6000; i++) {
+    advance(sim, 2);
+    for (const bus of sim.buses) {
+      if (bus.state === 'held' && bus.aboard.length < CAPACITY) {
+        seen++;
+        assert.equal(waitingAt(sim, bus.at % STOPS), 0);
+      }
+    }
+  }
+  assert.ok(seen > 20);
 });
