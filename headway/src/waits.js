@@ -37,7 +37,7 @@ export function waitSummary(sim) {
 // and everyone who has boarded there, by when they turned up.
 export function stopRecord(sim, s, from = sim.time - SPAN) {
   return {
-    calls: sim.arrivals.filter((a) => a.stop === s && a.t > from).map(({ t, gap, bus }) => ({ t, gap, bus })),
+    calls: sim.arrivals.filter((a) => a.stop === s && a.t > from).map(({ t, gap, empty, bus }) => ({ t, gap, empty, bus })),
     people: sim.boardings.filter((b) => b.stop === s && b.t > from).map(({ t, wait }) => ({ came: t - wait, wait })),
   };
 }

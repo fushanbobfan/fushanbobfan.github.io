@@ -69,8 +69,9 @@ held up.
 Someone who turns up at any moment lands in a gap with a chance in proportion
 to its length `g`, and waits half of it on average, so the mean wait is
 `sum(g²) / (2 sum(g))`. For even gaps that is half the gap. For the ordinary
-morning's setting it grows to about four times that within a few hours, while
-the average gap stays what it was. The measured waits also count the doors and
+morning's setting it grows to about three times half the timetable's gap after
+four hours and four times after eight, while the average gap ends up where it
+started. The measured waits also count the doors and
 the queue, and next to nothing for anyone who comes while a bus is still
 taking people on.
 

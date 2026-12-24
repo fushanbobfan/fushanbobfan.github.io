@@ -71,7 +71,8 @@ export function waitText(summary) {
   const start = `${over} a bus has come every ${formatSpan(meanGap)} on average, so a wait of about half that, ` +
     `${formatSpan(fair)}, sounds right. The people who got on had waited ${formatSpan(measured)} on average`;
   const ratio = measured / fair;
-  if (ratio < 1.15) return `${start}, no more than they could expect.`;
+  if (ratio < 1.01) return `${start}, no more than they could expect.`;
+  if (ratio < 1.15) return `${start}, about what they could expect.`;
   if (ratio < 1.75) return `${start}, longer than they could expect.`;
   return `${start}, ${ratio.toFixed(1)} times as long.`;
 }

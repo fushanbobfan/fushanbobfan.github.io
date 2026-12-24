@@ -248,8 +248,8 @@ export function drawWaits(ctx, sim, stop) {
   }
   drawTimes(ctx, X, from, SAW);
 
-  for (const { t, gap, bus } of record.calls) {
-    const start = Math.max(from, t - gap);
+  for (const { t, empty, bus } of record.calls) {
+    const start = Math.max(from, empty);
     ctx.fillStyle = '#dfe5e4';
     ctx.beginPath();
     ctx.moveTo(X(start), bottom);

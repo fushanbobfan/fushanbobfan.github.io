@@ -52,7 +52,8 @@ test('the waiting sentences fit what was measured', () => {
   const base = { meanGap: 600, fair: 300, fromGaps: 300, measured: 310, longest: 0.25, since: 0 };
   assert.match(waitText(null), /^Let the buses run/);
   assert.equal(shareText(null), '');
-  assert.match(waitText(base), /^Since 7:00 .* 5 min 10 s on average, no more/);
+  assert.match(waitText(base), /^Since 7:00 .* 5 min 10 s on average, about what/);
+  assert.match(waitText({ ...base, measured: 290 }), /4 min 50 s on average, no more/);
   assert.match(waitText({ ...base, measured: 420, since: null }), /^Over the last two hours .* longer than/);
   assert.match(waitText({ ...base, measured: 1140 }), /3\.8 times as long/);
   assert.match(shareText(base), /took up 25 of every 100 minutes, so people were spread/);

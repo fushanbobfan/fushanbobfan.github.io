@@ -69,3 +69,16 @@ test('a journey is the last hour of waits and rides, each ride as long as its st
   assert.ok(ride > 3 * leg - 60 && ride < 4 * leg + 60, `${ride / leg}`);
   assert.ok(Math.abs(wait / (sim.plan.gap / 2) - 1) < 0.15);
 });
+
+test('people wait along the slope: until the next bus if the stop was empty, hardly at all if one stood there', () => {
+  const sim = advance(newSim({ ...usual, seed: 7 }), 5 * 3600);
+  for (let s = 0; s < 12; s++) {
+    const { calls, people } = stopRecord(sim, s);
+    for (const c of calls) assert.ok(c.empty <= c.t && c.empty >= c.t - c.gap);
+    for (const { came, wait } of people) {
+      const call = calls.find((c) => c.t >= came);
+      if (!call || !calls.some((c) => c.t < came)) continue;
+      if (came > call.empty) assert.ok(wait >= call.t - came + DOORS - 1e-6);
+    }
+  }
+});
