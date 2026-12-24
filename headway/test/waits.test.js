@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { waitFromGaps, waitSummary, stopRecord, SPAN } from '../src/waits.js';
+import { waitFromGaps, waitSummary, stopRecord, journey, SPAN } from '../src/waits.js';
 import { newSim, advance } from '../src/route.js';
 import { DOORS } from '../src/timetable.js';
 
@@ -57,6 +57,17 @@ test('the record of a stop has its own calls and people, each waiting for a call
     const call = calls.find((c) => c.t >= p.came);
     if (call && p.wait > 200) assert.ok(p.came + p.wait >= call.t + DOORS - 1e-6);
   }
+});
+
+test('a journey is the last hour of waits and rides, each ride as long as its stops need', () => {
+  const sim = newSim({ ...usual, clockwork: true });
+  assert.equal(journey(sim), null);
+  advance(sim, 3 * 3600);
+  const { wait, ride } = journey(sim);
+  // A ride of n stops is n legs of driving and n - 1 calls at least.
+  const leg = sim.plan.lap / 12;
+  assert.ok(ride > 3 * leg - 60 && ride < 4 * leg + 60, `${ride / leg}`);
+  assert.ok(Math.abs(wait / (sim.plan.gap / 2) - 1) < 0.15);
 });
 
 test('people wait along the slope: until the next bus if the stop was empty, hardly at all if one stood there', () => {

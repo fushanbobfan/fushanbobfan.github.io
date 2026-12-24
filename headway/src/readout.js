@@ -87,3 +87,30 @@ export function shareText(summary) {
   if (measured > 1.3 * fromGaps && measured > 1.3 * fair) return `${text} Full buses leaving people behind made the wait longer still.`;
   return text;
 }
+
+export function ruleText({ share, controls }, plan) {
+  if (!share) return 'No bus is held. Pick some control stops above to bring the rule in while the buses run.';
+  const where = controls === STOPS ? 'any stop' : controls === 1 ? 'the control stop' : `any of the ${controls} control stops`;
+  return `No bus may leave ${where} until ${formatSpan(share * plan.gap)} after the bus before it left there.`;
+}
+
+// What the comparison covers: the last hour, or less if the rule is younger.
+export function spanText(sim) {
+  if (sim.ruleSince > 0 && sim.settings.share && sim.time - sim.ruleSince < 3600) {
+    return `The same passengers, since the rule was set at ${formatClock(sim.ruleSince)}`;
+  }
+  return sim.time < 3600 ? `The same passengers, since ${formatClock(0)}` : 'The same passengers, over the last hour';
+}
+
+export function tradeText(alone, ruled) {
+  if (!alone || !ruled) return '';
+  const wait = alone.wait - ruled.wait;
+  const ride = ruled.ride - alone.ride;
+  const change = (v, more, less) => `${formatSpan(Math.abs(v))} ${v >= 0 ? more : less}`;
+  const total = wait - ride;
+  const verdict = Math.abs(total) < 30
+    ? 'so door to door it comes to about the same.'
+    : `so door to door people are ${change(total, 'better', 'worse')} off.`;
+  return `Under the rule the average wait is ${change(wait, 'shorter', 'longer')} and the average ride ` +
+    `${change(ride, 'longer', 'shorter')}, ${verdict}`;
+}

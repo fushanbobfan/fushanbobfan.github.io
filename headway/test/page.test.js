@@ -37,7 +37,7 @@ function element(attrs) {
 }
 
 const byId = {};
-for (const m of html.matchAll(/<(input|select|canvas|button|output|p|dd|span)\b([^>]*)\bid="([\w-]+)"([^>]*)>/g)) {
+for (const m of html.matchAll(/<(input|select|canvas|button|output|p|dd|span|td|caption)\b([^>]*)\bid="([\w-]+)"([^>]*)>/g)) {
   const attrs = `${m[2]} ${m[4]}`;
   const get = (name) => (attrs.match(new RegExp(`\\b${name}="([^"]*)"`)) || [])[1];
   const el = element({ id: m[3], value: get('value'), min: get('min'), max: get('max'), step: get('step') });
@@ -94,6 +94,7 @@ test('presets land on the controls\' steps', () => {
       assert.ok(p[id] >= Number(min) && p[id] <= Number(max) && Math.abs(n - Math.round(n)) < 1e-9, `${key} ${id}`);
     }
     assert.ok(byId.arrive.options.includes(p.arrive));
+    assert.ok(byId.controls.options.includes(String(p.controls)));
   }
 });
 
@@ -164,6 +165,39 @@ test('the waiting section starts empty, then sets the wait beside half the gap',
   run(60);
   assert.match(text('wait-sentence'), /no more than they could expect/);
   assert.match(text('share-sentence'), /^The longest quarter of the gaps took up 25 of every 100 minutes, so people were spread/);
+});
+
+test('a rule brought in mid-run keeps the day going and sets both services side by side', () => {
+  preset('morning');
+  run(80);
+  assert.match(text('bunch-sentence'), /running together/);
+  assert.equal(text('ruled-wait'), '–');
+  assert.match(text('alone-wait'), /min/);
+  assert.equal(text('trade-sentence'), '');
+  set('controls', 12);
+  assert.match(text('rule-sentence'), /leave any stop until 11 min 17 s after/);
+  assert.match(text('bunch-sentence'), /running together/);
+  assert.match(text('trade-span'), /since the rule was set at 10:59$/);
+  assert.equal(text('ruled-wait'), '–');
+  run(80);
+  assert.equal(text('trade-span'), 'The same passengers, over the last hour');
+  assert.equal(text('bunch-sentence'), 'All 4 buses are running apart.');
+  assert.match(text('trade-sentence'), /average wait is .* shorter .* better off\.$/);
+  set('share', 80);
+  assert.equal(text('share-value'), '80%');
+  assert.match(text('rule-sentence'), /until 9 min 2 s after/);
+  set('controls', 0);
+  assert.equal(text('trade-sentence'), '');
+  assert.match(text('rule-sentence'), /^No bus is held/);
+});
+
+test('the preset with a rule starts with it, and the others drop it', () => {
+  preset('rule');
+  assert.match(text('rule-sentence'), /any of the 4 control stops/);
+  run(90);
+  assert.equal(text('bunch-sentence'), 'All 4 buses are running apart.');
+  preset('morning');
+  assert.match(text('rule-sentence'), /^No bus is held/);
 });
 
 test('any bus can be held up from the controls, and the list follows the number of buses', () => {
