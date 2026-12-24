@@ -2,7 +2,8 @@
 
 import { STOPS } from './timetable.js';
 import { position, waitingAt } from './route.js';
-import { formatClock } from './readout.js';
+import { stopRecord, SPAN } from './waits.js';
+import { formatClock, formatSpan } from './readout.js';
 
 export const COLOURS = ['#b5382a', '#1f6f8b', '#6b4ba1', '#2b7540', '#8f5600', '#8a3367'];
 const GROUND = '#f6f7f4';
@@ -13,7 +14,7 @@ const FONT = 'Georgia, "Times New Roman", serif';
 
 export const LOOP = { cx: 450, cy: 212, half: 205, radius: 106 };
 export const PILL = { w: 48, h: 19 };
-export const WINDOW = 2 * 3600;
+export const WINDOW = SPAN;
 
 // The point u stops along the loop, clockwise from the left end of the top
 // side, with the unit normal pointing out of the loop.
@@ -155,6 +156,17 @@ export function trailPieces(sim, bus, from) {
   return pieces;
 }
 
+function drawTimes(ctx, X, from, { right, bottom }) {
+  ctx.textAlign = 'center';
+  for (let t = Math.ceil(from / 1200) * 1200; t <= from + WINDOW; t += 1200) {
+    ctx.beginPath();
+    ctx.moveTo(X(t), bottom);
+    ctx.lineTo(X(t), bottom + 5);
+    ctx.stroke();
+    if (X(t) < right - 12) ctx.fillText(formatClock(t), X(t), bottom + 21);
+  }
+}
+
 export function drawDiagram(ctx, sim) {
   const { left, right, top, bottom } = DIAGRAM;
   ctx.fillStyle = GROUND;
@@ -175,14 +187,7 @@ export function drawDiagram(ctx, sim) {
     ctx.stroke();
     if (s % 3 === 0) ctx.fillText(`stop ${(s % STOPS) + 1}`, left - 8, Y(s) + 5);
   }
-  ctx.textAlign = 'center';
-  for (let t = Math.ceil(from / 1200) * 1200; t <= from + WINDOW; t += 1200) {
-    ctx.beginPath();
-    ctx.moveTo(X(t), bottom);
-    ctx.lineTo(X(t), bottom + 5);
-    ctx.stroke();
-    if (X(t) < right - 12) ctx.fillText(formatClock(t), X(t), bottom + 21);
-  }
+  drawTimes(ctx, X, from, DIAGRAM);
 
   ctx.lineWidth = 2.5;
   ctx.lineCap = 'round';
@@ -195,4 +200,74 @@ export function drawDiagram(ctx, sim) {
     }
     ctx.stroke();
   }
+}
+
+export const SAW = { left: 62, right: 886, top: 26, bottom: 232 };
+
+// The height of the waiting chart, in seconds: ten-minute steps, so it does
+// not twitch as the buses move.
+export function sawTop({ calls, people }, atLeast) {
+  const most = Math.max(atLeast, ...calls.map((c) => c.gap), ...people.map((p) => p.wait));
+  return Math.ceil(most / 600) * 600;
+}
+
+// The wait of anyone who turns up at one stop at each moment: it falls to
+// nothing as a bus comes and jumps back up as it goes. The dots are the
+// people who did turn up.
+export function drawWaits(ctx, sim, stop) {
+  const { left, right, top, bottom } = SAW;
+  ctx.fillStyle = GROUND;
+  ctx.fillRect(0, 0, 900, 264);
+  const from = Math.max(0, sim.time - WINDOW);
+  const record = stopRecord(sim, stop, from);
+  const high = sawTop(record, 2 * sim.plan.gap);
+  const X = (t) => left + ((right - left) * (t - from)) / WINDOW;
+  const Y = (wait) => bottom - ((bottom - top) * wait) / high;
+
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = RULE;
+  ctx.fillStyle = MUTED;
+  ctx.font = `14px ${FONT}`;
+  ctx.textAlign = 'right';
+  const step = high > 3600 ? 1800 : 600;
+  for (let w = 0; w <= high; w += step) {
+    ctx.beginPath();
+    ctx.moveTo(left, Y(w));
+    ctx.lineTo(right, Y(w));
+    ctx.stroke();
+    ctx.fillText(w ? `${w / 60} min` : '0', left - 8, Y(w) + 5);
+  }
+  drawTimes(ctx, X, from, SAW);
+
+  for (const { t, empty, bus } of record.calls) {
+    const start = Math.max(from, empty);
+    ctx.fillStyle = '#dfe5e4';
+    ctx.beginPath();
+    ctx.moveTo(X(start), bottom);
+    ctx.lineTo(X(start), Y(t - start));
+    ctx.lineTo(X(t), bottom);
+    ctx.fill();
+    ctx.fillStyle = COLOURS[bus];
+    ctx.fillRect(X(t) - 1.5, bottom - 10, 3, 10);
+  }
+  ctx.fillStyle = INK;
+  for (const { came, wait } of record.people) {
+    if (came < from) continue;
+    ctx.beginPath();
+    ctx.arc(X(came), Y(wait), 2.4, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+
+  const fair = sim.plan.gap / 2;
+  ctx.strokeStyle = COLOURS[0];
+  ctx.lineWidth = 2;
+  ctx.setLineDash([7, 5]);
+  ctx.beginPath();
+  ctx.moveTo(left, Y(fair));
+  ctx.lineTo(right, Y(fair));
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = COLOURS[0];
+  ctx.fillText(`dashed: half the timetable's gap, ${formatSpan(fair)}`, left, 17);
 }

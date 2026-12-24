@@ -1,10 +1,13 @@
 import { newSim, advance, delay, bunches } from './route.js';
-import { drawLoop, drawDiagram, pickBus } from './draw.js';
-import { bunchText, growthText, planText, gapsText, loadsText, formatSpan } from './readout.js';
+import { drawLoop, drawDiagram, drawWaits, pickBus } from './draw.js';
+import { waitSummary } from './waits.js';
+import { STOPS } from './timetable.js';
+import { bunchText, growthText, planText, gapsText, loadsText, waitText, shareText, formatSpan } from './readout.js';
 
 const $ = (id) => document.getElementById(id);
 const loop = $('loop');
 const diagram = $('diagram');
+const waits = $('waits');
 
 export const PRESETS = {
   morning: { buses: 4, demand: 1.2, board: 5, arrive: 'random' },
@@ -20,10 +23,11 @@ let seed = 1;
 let paused = false;
 let last = null;
 let sayTimer = 0;
+let wordsIn = 0;
 
 // Draw at the screen's own resolution while keeping 900-wide coordinates.
 const ratio = Math.min(3, Math.max(1, globalThis.devicePixelRatio || 1));
-const contexts = [loop, diagram].map((canvas) => {
+const contexts = [loop, diagram, waits].map((canvas) => {
   canvas.width *= ratio;
   canvas.height *= ratio;
   const ctx = canvas.getContext('2d');
@@ -44,13 +48,21 @@ function say(text) {
   sayTimer = text ? 4 : 0;
 }
 
-function show() {
+function show(words = true) {
   drawLoop(contexts[0], sim);
   drawDiagram(contexts[1], sim);
+  drawWaits(contexts[2], sim, Number($('stop').value));
+  if (words) showWords();
+}
+
+function showWords() {
   const now = bunchText(bunches(sim), sim.buses.length);
   if ($('bunch-sentence').textContent !== now) $('bunch-sentence').textContent = now;
   $('r-gaps').textContent = gapsText(sim);
   $('r-loads').textContent = loadsText(sim);
+  const summary = waitSummary(sim);
+  $('wait-sentence').textContent = waitText(summary);
+  $('share-sentence').textContent = shareText(summary);
 }
 
 // Offer the buses there are, keeping the choice if it is still one of them.
@@ -81,6 +93,7 @@ function restart() {
 function setPaused(value) {
   paused = value;
   last = null;
+  if (paused) show();
   $('pause').textContent = paused ? 'Run' : 'Pause';
 }
 
@@ -137,10 +150,21 @@ function frame(now) {
   }
   if (!paused) {
     advance(sim, seconds * Number($('speed').value));
-    show();
+    // Twice a second is as fast as the numbers can be read.
+    wordsIn -= seconds;
+    show(wordsIn <= 0);
+    if (wordsIn <= 0) wordsIn = 0.5;
   }
   requestAnimationFrame(frame);
 }
+
+for (let s = 0; s < STOPS; s++) {
+  const option = document.createElement('option');
+  option.value = String(s);
+  option.textContent = `stop ${s + 1}`;
+  $('stop').append(option);
+}
+$('stop').addEventListener('input', () => show());
 
 restart();
 if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {

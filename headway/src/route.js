@@ -120,7 +120,10 @@ function arrive(sim, bus) {
   bus.stalls = [];
   bus.aboard = bus.aboard.filter((r) => r.off !== bus.at);
   bus.trail.push({ t, x: bus.at });
-  sim.arrivals.push({ t, stop: s, bus: bus.id, gap: t - stop.lastArrival, load: bus.aboard.length });
+  // Since when nobody had been at the stop to take people on.
+  const standing = sim.buses.some((b) => b !== bus && b.state !== 'driving' && b.at % STOPS === s);
+  const empty = standing ? t : stop.left;
+  sim.arrivals.push({ t, stop: s, bus: bus.id, gap: t - stop.lastArrival, empty, load: bus.aboard.length });
   stop.lastArrival = t;
   stop.lastBus = bus.id;
 }
@@ -140,6 +143,7 @@ function boardOrLeave(sim, bus) {
       return;
     }
   }
+  stop.left = t;
   bus.state = 'driving';
   bus.left = t;
   bus.at += 1;

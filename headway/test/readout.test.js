@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  formatClock, formatSpan, listOf, bunchText, growthText, planText, gapsText, loadsText, recentCalls,
+  formatClock, formatSpan, listOf, bunchText, growthText, planText, gapsText, loadsText, recentCalls, waitText, shareText,
 } from '../src/readout.js';
 import { newSim, advance } from '../src/route.js';
 
@@ -46,4 +46,17 @@ test('gaps and loads come from the last lap and the buses now', () => {
   assert.match(loadsText(sim), /^\d+ to \d+ people$/);
   assert.match(planText(sim), /every 11 min 40 s/);
   assert.match(planText(newSim({ buses: 2, perMinute: 2.4, board: 5 })), /^More people/);
+});
+
+test('the waiting sentences fit what was measured', () => {
+  const base = { meanGap: 600, fair: 300, fromGaps: 300, measured: 310, longest: 0.25, since: 0 };
+  assert.match(waitText(null), /^Let the buses run/);
+  assert.equal(shareText(null), '');
+  assert.match(waitText(base), /^Since 7:00 .* 5 min 10 s on average, about what/);
+  assert.match(waitText({ ...base, measured: 290 }), /4 min 50 s on average, no more/);
+  assert.match(waitText({ ...base, measured: 420, since: null }), /^Over the last two hours .* longer than/);
+  assert.match(waitText({ ...base, measured: 1140 }), /3\.8 times as long/);
+  assert.match(shareText(base), /took up 25 of every 100 minutes, so people were spread/);
+  assert.match(shareText({ ...base, longest: 0.9, fromGaps: 1100, measured: 1140 }), /most likely landed in one of those\.$/);
+  assert.match(shareText({ ...base, measured: 900 }), /leaving people behind/);
 });

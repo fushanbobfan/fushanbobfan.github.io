@@ -34,6 +34,9 @@ Run the tests with `npm test` (Node 20 or later).
 - **Where every bus has been** over the last two hours: time to the right,
   place on the loop upwards, one line for each bus. Bunches show as lines that
   close up and run on together.
+- **The gap you turn up in**: the wait at one stop against the moment of
+  turning up, a sawtooth with one tooth for each gap between buses, and a dot
+  for every passenger; the average wait beside half the average gap.
 - **The numbers**: the timetable's gap, the shortest and longest gaps over the
   last lap, the emptiest and fullest bus, and how fast a delay grows.
 
@@ -59,6 +62,15 @@ then keep their spacing for good, and one held-up bus is enough to break it.
 With people coming at random (a Poisson stream at each stop) nobody has to be
 held up.
 
+Someone who turns up at any moment lands in a gap with a chance in proportion
+to its length `g`, and waits half of it on average, so the mean wait is
+`sum(g²) / (2 sum(g))`. For even gaps that is half the gap. For the ordinary
+morning's setting it grows to about three times half the timetable's gap after
+four hours and four times after eight, while the average gap ends up where it
+started. The measured waits also count the doors and
+the queue, and next to nothing for anyone who comes while a bus is still
+taking people on.
+
 When far more people turn up than the buses have room for, nearly every bus
 runs full, so calls take about equal time and the buses can stay spaced while
 the queues grow. Just over the limit they still bunch.
@@ -67,6 +79,7 @@ the queues grow. Just over the limit they still bunch.
 
 - `src/riders.js`: seeded streams of people for each stop
 - `src/timetable.js`: the even service and the growth of a delay
+- `src/waits.js`: the waits measured and predicted from the gaps
 - `src/route.js`: the buses, run from event to event
 - `src/draw.js`: the loop and the time-distance diagram
 - `src/readout.js`: the sentences and numbers

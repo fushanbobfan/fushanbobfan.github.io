@@ -115,12 +115,13 @@ canvas {
 .readout dt { color: var(--muted); font-size: 0.9rem; }
 .readout dd { margin: 0; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
 #loop { cursor: pointer; }
-#diagram { margin-top: 6px; }
+#diagram, #waits { margin-top: 6px; }
 .now { font-size: 1.15rem; margin: 4px 0 0; }
 h2 { font-size: 1.2rem; margin: 26px 0 6px; }
 .key.bus { background: #b5382a; color: #fff; padding: 0 7px 0 2px; font-size: 0.85rem; }
 .key.bus::before { display: none; }
 .key.bus b { background: #fff; color: #b5382a; padding: 0 4px; margin-right: 4px; }
+.key.slope::before { width: 16px; height: 12px; border-top: 0; background: #c3cdcb; clip-path: polygon(0 0, 100% 100%, 0 100%); }
 .key.person::before { width: 7px; height: 7px; border-top: 0; border-radius: 50%; background: var(--ink); }
 
 @media (max-width: 760px) {

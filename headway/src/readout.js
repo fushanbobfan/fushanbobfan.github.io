@@ -63,3 +63,27 @@ export function loadsText(sim) {
   const loads = sim.buses.map((b) => b.aboard.length);
   return `${Math.min(...loads)} to ${Math.max(...loads)} people`;
 }
+
+export function waitText(summary) {
+  if (!summary) return 'Let the buses run for a few minutes.';
+  const { meanGap, fair, measured, since } = summary;
+  const over = since === 0 ? `Since ${formatClock(0)}` : 'Over the last two hours';
+  const start = `${over} a bus has come every ${formatSpan(meanGap)} on average, so a wait of about half that, ` +
+    `${formatSpan(fair)}, sounds right. The people who got on had waited ${formatSpan(measured)} on average`;
+  const ratio = measured / fair;
+  if (ratio < 1.01) return `${start}, no more than they could expect.`;
+  if (ratio < 1.15) return `${start}, about what they could expect.`;
+  if (ratio < 1.75) return `${start}, longer than they could expect.`;
+  return `${start}, ${ratio.toFixed(1)} times as long.`;
+}
+
+export function shareText(summary) {
+  if (!summary) return '';
+  const { longest, fair, fromGaps, measured } = summary;
+  const share = `The longest quarter of the gaps took up ${Math.round(longest * 100)} of every 100 minutes`;
+  const text = longest > 0.5
+    ? `${share}, so whoever turned up at a random moment most likely landed in one of those.`
+    : `${share}, so people were spread over gaps of every length.`;
+  if (measured > 1.3 * fromGaps && measured > 1.3 * fair) return `${text} Full buses leaving people behind made the wait longer still.`;
+  return text;
+}
