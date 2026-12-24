@@ -1,0 +1,142 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { newSim, advance, position, waitingAt, delay, bunches } from '../src/route.js';
+import { STOPS, CAPACITY, DOORS, growthPerStop } from '../src/timetable.js';
+
+const usual = { buses: 4, perMinute: 1.2, board: 5 };
+const gapsOf = (sim) => sim.arrivals.map((a) => a.gap);
+
+test('with clockwork passengers and even spacing the buses stay even for ten hours', () => {
+  for (const buses of [2, 3, 4, 5, 6]) {
+    const sim = newSim({ ...usual, buses, perMinute: 0.7, clockwork: true });
+    assert.equal(sim.plan.overloaded, false);
+    advance(sim, 36000);
+    assert.ok(sim.arrivals.length > 100);
+    for (const g of gapsOf(sim)) assert.ok(Math.abs(g - sim.plan.gap) < 1e-6, `${buses}: ${g} ${sim.plan.gap}`);
+    assert.deepEqual(bunches(sim), []);
+  }
+});
+
+test('one delay grows at the predicted rate, with nothing random in it', () => {
+  const settings = { buses: 3, perMinute: 0.6, board: 10, clockwork: true };
+  const sim = newSim(settings);
+  const late = newSim(settings);
+  assert.equal(sim.plan.overloaded, false);
+  delay(late, 1, 300);
+  advance(sim, 4000);
+  advance(late, 4000);
+  const calls = (s) => s.arrivals.filter((a) => a.bus === 1).map((a) => a.t);
+  const onTime = calls(sim);
+  const lateness = calls(late).slice(0, 7).map((t, i) => t - onTime[i]);
+  assert.ok(Math.abs(lateness[0] - 300) < 1e-6, `${lateness}`);
+  // People come whole, so each stop can round the growth by one boarding.
+  for (let i = 1; i < 7; i++) {
+    const expected = lateness[i - 1] * growthPerStop(settings);
+    assert.ok(Math.abs(lateness[i] - expected) <= 12, `${i}: ${lateness[i]} ${expected}`);
+  }
+  assert.ok(Math.abs(lateness[6] / 300 - growthPerStop(settings) ** 6) < 0.1, `${lateness}`);
+});
+
+test('random passengers alone pull evenly spaced buses into bunches', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const sim = newSim({ ...usual, seed });
+    advance(sim, 600);
+    assert.deepEqual(bunches(sim), [], `seed ${seed}`);
+    advance(sim, 4 * 3600);
+    assert.ok(bunches(sim).length > 0, `seed ${seed}`);
+  }
+});
+
+test('the result does not depend on how time is cut up', () => {
+  const a = newSim({ ...usual, seed: 4 });
+  const b = newSim({ ...usual, seed: 4 });
+  advance(a, 5000);
+  for (let i = 0; i < 4000; i++) advance(b, 1.25);
+  assert.deepEqual(a.boardings, b.boardings);
+  assert.deepEqual(a.arrivals, b.arrivals);
+});
+
+test('nobody boards before turning up, boards twice or is lost', () => {
+  const sim = newSim({ ...usual, seed: 9 });
+  advance(sim, 9000);
+  assert.ok(sim.boardings.every((r) => r.wait >= 0));
+  for (let s = 0; s < STOPS; s++) {
+    const own = sim.boardings.filter((r) => r.stop === s).map((r) => r.t - r.wait);
+    assert.deepEqual(own, [...own].sort((x, y) => x - y));
+    assert.equal(new Set(own).size, own.length);
+    const left = waitingAt(sim, s);
+    const twin = newSim({ ...usual, seed: 9 });
+    const first = twin.stops[s];
+    let came = 0;
+    for (let r = first.next; r.at <= 9000; r = first.rider()) came++;
+    assert.equal(own.length + left, came, `stop ${s}`);
+  }
+});
+
+test('no bus carries more than it holds, and a full one leaves people behind', () => {
+  const sim = newSim({ buses: 2, perMinute: 2.4, board: 4, seed: 2 });
+  let most = 0;
+  for (let i = 0; i < 900; i++) {
+    advance(sim, 10);
+    for (const bus of sim.buses) most = Math.max(most, bus.aboard.length);
+  }
+  assert.equal(most, CAPACITY);
+  assert.ok(Array.from({ length: STOPS }, (_, s) => waitingAt(sim, s)).some((n) => n > 60));
+});
+
+test('positions only move forward, hold during a delay and match the trail', () => {
+  const sim = newSim({ ...usual, seed: 3 });
+  const before = sim.buses.map((b) => position(sim, b));
+  let id = -1;
+  let held = null;
+  for (let i = 0; i < 2000; i++) {
+    advance(sim, 3);
+    if (id < 0 && i > 50) {
+      const bus = sim.buses.find((b) => b.state === 'driving' && position(sim, b) % 1 > 0.3 && position(sim, b) % 1 < 0.6);
+      if (bus) {
+        id = bus.id;
+        held = { x: position(sim, bus), t: sim.time };
+        delay(sim, id, 60);
+        delay(sim, id, 30);
+      }
+    }
+    sim.buses.forEach((b, j) => {
+      const x = position(sim, b);
+      assert.ok(x >= before[j] - 1e-9 && x - before[j] < 0.05, `${x - before[j]}`);
+      before[j] = x;
+    });
+    if (held && sim.time <= held.t + 90) assert.equal(position(sim, sim.buses[id]), held.x);
+  }
+  assert.ok(held);
+  for (const bus of sim.buses) {
+    bus.trail.forEach((p, i) => {
+      if (i) assert.ok(p.t >= bus.trail[i - 1].t && p.x >= bus.trail[i - 1].x - 1e-9);
+    });
+  }
+  const rest = sim.buses[id].trail.filter((p) => Math.abs(p.x - held.x) < 1e-9);
+  assert.equal(rest.length, 2);
+  assert.ok(Math.abs(rest[1].t - rest[0].t - 90) < 1e-9);
+});
+
+test('each bus gives every stop at least the time its doors need', () => {
+  const sim = newSim({ ...usual, seed: 5 });
+  advance(sim, 6000);
+  for (const bus of sim.buses) {
+    for (let i = 1; i < bus.trail.length; i++) {
+      const [a, b] = [bus.trail[i - 1], bus.trail[i]];
+      if (a.x === b.x && a.t > 0) assert.ok(b.t - a.t >= DOORS - 1e-9);
+    }
+  }
+});
+
+test('bunches are found across the end of the loop, leader first', () => {
+  const at = (...xs) => ({
+    time: 0,
+    plan: { drive: 100 },
+    buses: xs.map((x, id) => ({ id, state: 'driving', at: Math.floor(x) + 1, left: -(x % 1) * 100, stalls: [] })),
+  });
+  assert.deepEqual(bunches(at(0.2, 11.8, 5, 8)), [[0, 1]]);
+  assert.deepEqual(bunches(at(3, 3.5, 4.1, 9)), [[2, 1, 0]]);
+  assert.deepEqual(bunches(at(0, 3, 6, 9)), []);
+  assert.deepEqual(bunches(at(12.1, 24.3)), [[1, 0]]);
+});
