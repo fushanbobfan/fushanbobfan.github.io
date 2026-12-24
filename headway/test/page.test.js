@@ -26,6 +26,7 @@ function element(attrs) {
     click() {
       el.dispatch('click');
     },
+    append() {},
     getBoundingClientRect: () => ({ left: 0, top: 0, width: el.width, height: el.height }),
     getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }),
   };
@@ -40,7 +41,7 @@ for (const m of html.matchAll(/<(input|select|canvas|button|output|p|dd|span)\b(
   if (m[1] === 'canvas') Object.assign(el, { width: Number(get('width')), height: Number(get('height')) });
   if (m[1] === 'select') {
     const block = html.slice(m.index, html.indexOf('</select>', m.index));
-    el.value = block.match(/<option value="([^"]*)" selected>/)[1];
+    el.value = (block.match(/<option value="([^"]*)" selected>/) || [])[1] ?? '0';
     el.options = [...block.matchAll(/<option value="([^"]*)"/g)].map((o) => o[1]);
   }
   byId[m[3]] = el;
@@ -52,6 +53,7 @@ const presets = [...html.matchAll(/<button type="button" data-preset="(\w+)">/g)
 let pending = [];
 let clock = 0;
 globalThis.document = {
+  createElement: () => ({}),
   getElementById: (id) => byId[id],
   querySelectorAll: (sel) => (sel === '[data-preset]' ? presets : []),
 };
@@ -146,4 +148,17 @@ test('pause stops the clock, and a control starts the morning over', () => {
 test('too few buses for the passengers is said', () => {
   preset('full');
   assert.match(text('r-plan'), /^More people turn up/);
+});
+
+test('the waiting section starts empty, then sets the wait beside half the gap', () => {
+  preset('morning');
+  assert.equal(text('wait-sentence'), 'Let the buses run for a few minutes.');
+  assert.equal(text('share-sentence'), '');
+  run(130);
+  assert.match(text('wait-sentence'), /^Over the last two hours .*, \d\.\d times as long\.$/);
+  assert.match(text('share-sentence'), /most likely landed in one of those/);
+  preset('clockwork');
+  run(60);
+  assert.match(text('wait-sentence'), /no more than they could expect/);
+  assert.match(text('share-sentence'), /^The longest quarter of the gaps took up 25 of every 100 minutes, so people were spread/);
 });

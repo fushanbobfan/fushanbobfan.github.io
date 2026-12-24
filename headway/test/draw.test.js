@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { trackPoint, pillSpots, pickBus, trailPieces, LOOP, PILL, COLOURS } from '../src/draw.js';
+import { trackPoint, pillSpots, pickBus, trailPieces, sawTop, LOOP, PILL, COLOURS } from '../src/draw.js';
 import { newSim, advance, position, bunches } from '../src/route.js';
+import { stopRecord } from '../src/waits.js';
 import { STOPS } from '../src/timetable.js';
 
 const usual = { buses: 4, perMinute: 1.2, board: 5 };
@@ -71,5 +72,20 @@ test('every bus has a colour white text can be read on', () => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255)
       .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
     assert.ok(1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) >= 4.5, c);
+  }
+});
+
+test('the waiting chart is tall enough for every slope and every dot', () => {
+  for (const settings of [usual, { ...usual, buses: 2, perMinute: 2 }]) {
+    const sim = newSim({ ...settings, seed: 2 });
+    for (let i = 0; i < 12; i++) {
+      advance(sim, 1500);
+      for (let s = 0; s < STOPS; s++) {
+        const record = stopRecord(sim, s);
+        const high = sawTop(record, 2 * sim.plan.gap);
+        assert.equal(high % 600, 0);
+        assert.ok(record.calls.every((c) => c.gap <= high) && record.people.every((p) => p.wait <= high));
+      }
+    }
   }
 });

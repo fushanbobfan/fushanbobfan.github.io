@@ -89,6 +89,22 @@
         <dt>Gaps between buses, over the last lap</dt><dd id="r-gaps"></dd>
         <dt>On the emptiest and the fullest bus now</dt><dd id="r-loads"></dd>
       </dl>
+      <h2>The gap you turn up in</h2>
+      <p id="wait-sentence"></p>
+      <p id="share-sentence"></p>
+      <div class="row">
+        <label for="stop">Waiting at</label>
+        <select id="stop"></select>
+      </div>
+      <canvas id="waits" width="900" height="264"
+        aria-label="The wait at one stop against the moment of turning up, over the last two hours: a tall slope for each long gap between buses, a small one for each short gap."></canvas>
+      <p class="legend">
+        <span class="key person">someone, at the time they turned up and as high as they waited</span>
+        <span class="key slope">the wait until the next bus comes</span>
+      </p>
+      <p>Each slope is one gap between buses. A gap twice as long is met by twice as many people, and each of them waits
+        twice as long, so a few long gaps weigh far more on the people waiting than the average gap lets on. The bus
+        company can count its buses and find the promised number running. Both are right.</p>
       <h2>Why a small delay does not wear off</h2>
       <p id="growth-sentence"></p>
       <p>With people turning up like clockwork and the buses evenly spaced, nothing disturbs the balance and it holds.
