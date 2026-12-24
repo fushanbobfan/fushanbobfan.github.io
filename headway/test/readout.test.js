@@ -32,6 +32,7 @@ test('bunches are named by the numbers on the buses', () => {
 test('the growth sentence gives the feedback, one stop and the doubling', () => {
   const text = growthText(usual);
   assert.match(text, /In the 5 s one person takes to board, 0\.10 more/);
+  assert.match(growthText({ ...usual, board: 1.5 }), /^In the 1\.5 s /);
   assert.match(text, /1 min 7 s late/);
   assert.match(text, /doubles every 6\.6 stops/);
 });
