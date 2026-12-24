@@ -27,6 +27,9 @@ function element(attrs) {
       el.dispatch('click');
     },
     append() {},
+    replaceChildren(...children) {
+      el.options = children;
+    },
     getBoundingClientRect: () => ({ left: 0, top: 0, width: el.width, height: el.height }),
     getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }),
   };
@@ -41,7 +44,7 @@ for (const m of html.matchAll(/<(input|select|canvas|button|output|p|dd|span|td)
   if (m[1] === 'canvas') Object.assign(el, { width: Number(get('width')), height: Number(get('height')) });
   if (m[1] === 'select') {
     const block = html.slice(m.index, html.indexOf('</select>', m.index));
-    el.value = (block.match(/<option value="([^"]*)" selected>/) || [])[1] ?? '0';
+    el.value = (block.match(/<option value="([^"]*)" selected>/) || [])[1] ?? '';
     el.options = [...block.matchAll(/<option value="([^"]*)"/g)].map((o) => o[1]);
   }
   byId[m[3]] = el;
@@ -138,12 +141,12 @@ test('pause stops the clock, and a control starts the morning over', () => {
   const loads = text('r-gaps');
   run(10);
   assert.equal(text('r-gaps'), loads);
-  assert.equal(byId.pause.attributes['aria-pressed'], 'true');
+  assert.equal(text('pause'), 'Run');
   set('board', 3);
   assert.equal(text('r-gaps'), 'no calls yet');
   assert.match(text('growth-sentence'), /In the 3 s/);
   byId.again.click();
-  assert.equal(byId.pause.attributes['aria-pressed'], 'false');
+  assert.equal(text('pause'), 'Pause');
 });
 
 test('too few buses for the passengers is said', () => {
@@ -192,4 +195,15 @@ test('the preset with a rule starts with it, and the others drop it', () => {
   assert.equal(text('bunch-sentence'), 'All 4 buses are running apart.');
   preset('morning');
   assert.match(text('rule-sentence'), /^No bus is held/);
+});
+
+test('any bus can be held up from the controls, and the list follows the number of buses', () => {
+  preset('clockwork');
+  assert.deepEqual(byId['hold-bus'].options.map((o) => o.textContent), ['bus 1', 'bus 2', 'bus 3', 'bus 4']);
+  byId['hold-bus'].value = '3';
+  byId.hold.click();
+  assert.match(text('status'), /^Bus 4 /);
+  set('buses', 3);
+  assert.equal(byId['hold-bus'].options.length, 3);
+  assert.equal(byId['hold-bus'].value, '0');
 });

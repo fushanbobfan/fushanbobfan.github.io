@@ -7,14 +7,21 @@ const usual = { buses: 4, perMinute: 1.2, board: 5 };
 const gapsOf = (sim) => sim.arrivals.map((a) => a.gap);
 
 test('with clockwork passengers and even spacing the buses stay even for ten hours', () => {
+  let checked = 0;
   for (const buses of [2, 3, 4, 5, 6]) {
-    const sim = newSim({ ...usual, buses, perMinute: 0.7, clockwork: true });
-    assert.equal(sim.plan.overloaded, false);
-    advance(sim, 36000);
-    assert.ok(sim.arrivals.length > 100);
-    for (const g of gapsOf(sim)) assert.ok(Math.abs(g - sim.plan.gap) < 1e-6, `${buses}: ${g} ${sim.plan.gap}`);
-    assert.deepEqual(bunches(sim), []);
+    for (let tenths = 5; tenths <= 20; tenths += 1) {
+      for (const board of [1, 3, 5, 5.5, 6]) {
+        const sim = newSim({ buses, perMinute: tenths / 10, board, clockwork: true });
+        if (sim.plan.overloaded) continue;
+        advance(sim, 36000);
+        for (const g of gapsOf(sim)) {
+          assert.ok(Math.abs(g - sim.plan.gap) < 1e-6, `${buses} ${tenths} ${board}: ${g} ${sim.plan.gap}`);
+        }
+        checked++;
+      }
+    }
   }
+  assert.ok(checked > 200, `${checked}`);
 });
 
 test('one delay grows at the predicted rate, with nothing random in it', () => {
@@ -22,6 +29,9 @@ test('one delay grows at the predicted rate, with nothing random in it', () => {
   const sim = newSim(settings);
   const late = newSim(settings);
   assert.equal(sim.plan.overloaded, false);
+  // Once it is on the road, so that it is late for the next stop only.
+  advance(sim, 10);
+  advance(late, 10);
   delay(late, 1, 300);
   advance(sim, 4000);
   advance(late, 4000);
@@ -218,4 +228,27 @@ test('people who turn up while a bus is held get on it', () => {
     }
   }
   assert.ok(seen > 20);
+});
+
+test('holding one bus up for a minute breaks a clockwork service at any demand', () => {
+  for (const buses of [2, 4, 6]) {
+    for (const perMinute of [0.5, 0.9, 1.4]) {
+      for (const board of [1, 5]) {
+        const sim = newSim({ buses, perMinute, board, clockwork: true });
+        if (sim.plan.overloaded) continue;
+        delay(sim, 0, 60);
+        let together = false;
+        for (let i = 0; i < 600 && !together; i++) together = bunches(advance(sim, 600)).length > 0;
+        assert.ok(together, `${buses} ${perMinute} ${board}`);
+      }
+    }
+  }
+});
+
+test('a bus kept at its first stop takes on the people who turn up there', () => {
+  const sim = newSim({ ...usual, clockwork: true });
+  for (let i = 0; i < 5; i++) delay(sim, 0, 60);
+  while (sim.buses[0].state !== 'driving') advance(sim, 1);
+  assert.equal(waitingAt(sim, 0), 0);
+  assert.ok(sim.boardings.some((b) => b.stop === 0 && b.bus === 0));
 });

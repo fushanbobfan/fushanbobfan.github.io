@@ -45,6 +45,13 @@ test('a click picks the bus under it', () => {
   advance(sim, 100);
   for (const p of pillSpots(sim)) assert.equal(pickBus(sim, p.x, p.y), p.id);
   assert.equal(pickBus(sim, LOOP.cx, LOOP.cy), -1);
+  assert.equal(pickBus(sim, pillSpots(sim)[0].x, pillSpots(sim)[0].y - PILL.h / 2 - 4), 0);
+  // In a bunch, each bus is picked anywhere on it, not only at its middle.
+  advance(sim, 4 * 3600);
+  assert.ok(bunches(sim).length);
+  for (const p of pillSpots(sim)) {
+    for (const dy of [-9, 0, 9]) assert.equal(pickBus(sim, p.x + 20, p.y + dy), p.id);
+  }
 });
 
 test('trail pieces stay on the diagram, join up and end at the bus', () => {

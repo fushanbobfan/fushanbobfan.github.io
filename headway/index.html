@@ -25,7 +25,7 @@
       </div>
       <div class="field grow">
         <label for="demand">People arriving at each stop: <output id="demand-value" for="demand"></output></label>
-        <input id="demand" type="range" min="0.4" max="2" step="0.1" value="1.2">
+        <input id="demand" type="range" min="0.5" max="2" step="0.1" value="1.2">
       </div>
       <div class="field grow">
         <label for="board">Time to board one person: <output id="board-value" for="board"></output></label>
@@ -74,16 +74,18 @@
       </div>
       <div class="field wide">
         <div class="row">
-          <button type="button" id="hold">Hold bus 1 up for a minute</button>
+          <label for="hold-bus">Hold up</label>
+          <select id="hold-bus"></select>
+          <button type="button" id="hold">for a minute</button>
           <button type="button" id="again">Start a new day</button>
-          <button type="button" id="pause" aria-pressed="false">Pause</button>
+          <button type="button" id="pause">Pause</button>
         </div>
       </div>
     </section>
 
     <section class="stage">
-      <canvas id="loop" width="900" height="424"
-        aria-label="A loop with twelve stops seen from above. Dots at each stop are people waiting; each bus shows its number and how many are on it. Click a bus to hold it up for a minute."></canvas>
+      <div class="pan"><canvas id="loop" width="900" height="424"
+        aria-label="A loop with twelve stops seen from above. Dots at each stop are people waiting; each bus shows its number and how many are on it. Click a bus to hold it up for a minute."></canvas></div>
       <p class="legend">
         <span class="key bus"><b>1</b> 47</span><span>bus 1 with 47 people on it; click a bus to hold it up for a minute</span>
         <span class="key person">someone waiting</span>
@@ -96,8 +98,8 @@
 
     <section class="readout" aria-label="How the buses run">
       <h2>Where every bus has been</h2>
-      <canvas id="diagram" width="900" height="304"
-        aria-label="Each bus's place on the loop over the last two hours, one coloured line for each bus."></canvas>
+      <div class="pan"><canvas id="diagram" width="900" height="304"
+        aria-label="Each bus's place on the loop over the last two hours, one coloured line for each bus."></canvas></div>
       <p>Each line is one bus, moving forward in time to the right and round the loop upwards, with a flat step where
         it stands at a stop. Evenly spaced lines are a good service. Where two lines close up and run on together, two
         buses are arriving as one, and the blank beside them is how long everybody else waits.</p>
@@ -113,8 +115,8 @@
         <label for="stop">Waiting at</label>
         <select id="stop"></select>
       </div>
-      <canvas id="waits" width="900" height="264"
-        aria-label="The wait at one stop against the moment of turning up, over the last two hours: a tall slope for each long gap between buses, a small one for each short gap."></canvas>
+      <div class="pan"><canvas id="waits" width="900" height="264"
+        aria-label="The wait at one stop against the moment of turning up, over the last two hours: a tall slope for each long gap between buses, a small one for each short gap."></canvas></div>
       <p class="legend">
         <span class="key person">someone, at the time they turned up and as high as they waited</span>
         <span class="key slope">the wait until the next bus comes</span>
