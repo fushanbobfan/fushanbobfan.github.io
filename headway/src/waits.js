@@ -41,3 +41,13 @@ export function stopRecord(sim, s, from = sim.time - SPAN) {
     people: sim.boardings.filter((b) => b.stop === s && b.t > from).map(({ t, wait }) => ({ came: t - wait, wait })),
   };
 }
+
+// The average wait and ride over the last hour, or null while either is
+// unknown.
+export function journey(sim) {
+  const from = sim.time - 3600;
+  const waits = sim.boardings.filter((b) => b.t > from).map((b) => b.wait);
+  const rides = sim.rides.filter((r) => r.t > from).map((r) => r.time);
+  if (!waits.length || !rides.length) return null;
+  return { wait: mean(waits), ride: mean(rides) };
+}
