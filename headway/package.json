@@ -1,0 +1,21 @@
+{
+  "name": "headway",
+  "version": "0.1.0",
+  "description": "Why buses come in pairs: a loop of buses and waiting passengers in the browser, where any small delay feeds itself until the buses run together.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "serve": "node scripts/serve.js"
+  },
+  "keywords": [
+    "bus bunching",
+    "headway",
+    "public transport",
+    "instability",
+    "simulation",
+    "education"
+  ],
+  "license": "MIT",
+  "author": "Jiayi Fan",
+  "private": false
+}

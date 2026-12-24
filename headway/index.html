@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>headway · why buses come in pairs</title>
+  <meta name="description" content="Run a loop of evenly spaced buses and watch them drift into pairs: a late bus finds more people waiting, falls further behind, and the one after it catches up.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>headway</h1>
+    <p class="lede">You wait twenty minutes for a bus and then two come at once. Nobody planned it, and no driver is
+      slacking. A bus that falls a little behind finds more people at the next stop, because they have had longer to
+      gather, and letting them on puts it further behind. The bus after it finds fewer people than usual and gains.
+      The gap between them closes until they run nose to tail, the first one packed and the second with room to spare.</p>
+  </header>
+
+  <main>
+    <section class="controls" aria-label="The service">
+      <div class="field grow">
+        <label for="buses">Buses on the loop: <output id="buses-value" for="buses"></output></label>
+        <input id="buses" type="range" min="2" max="6" step="1" value="4">
+      </div>
+      <div class="field grow">
+        <label for="demand">People arriving at each stop: <output id="demand-value" for="demand"></output></label>
+        <input id="demand" type="range" min="0.5" max="2" step="0.1" value="1.2">
+      </div>
+      <div class="field grow">
+        <label for="board">Time to board one person: <output id="board-value" for="board"></output></label>
+        <input id="board" type="range" min="1" max="6" step="0.5" value="5">
+      </div>
+      <div class="field">
+        <label for="arrive">People turn up</label>
+        <select id="arrive">
+          <option value="random" selected>at random</option>
+          <option value="clockwork">like clockwork</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="speed">A second shows</label>
+        <select id="speed">
+          <option value="30">half a minute</option>
+          <option value="60">1 minute</option>
+          <option value="180" selected>3 minutes</option>
+          <option value="480">8 minutes</option>
+        </select>
+      </div>
+      <div class="field wide">
+        <span class="label" id="presets-label">Try</span>
+        <div class="row" role="group" aria-labelledby="presets-label">
+          <button type="button" data-preset="morning">an ordinary morning</button>
+          <button type="button" data-preset="clockwork">everything like clockwork</button>
+          <button type="button" data-preset="late">clockwork, but one bus held up</button>
+          <button type="button" data-preset="cards">quick boarding</button>
+          <button type="button" data-preset="full">too many people</button>
+        </div>
+      </div>
+      <div class="field wide">
+        <div class="row">
+          <label for="hold-bus">Hold up</label>
+          <select id="hold-bus"></select>
+          <button type="button" id="hold">for a minute</button>
+          <button type="button" id="again">Start a new day</button>
+          <button type="button" id="pause">Pause</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage">
+      <div class="pan"><canvas id="loop" width="900" height="424"
+        aria-label="A loop with twelve stops seen from above. Dots at each stop are people waiting; each bus shows its number and how many are on it. Click a bus to hold it up for a minute."></canvas></div>
+      <p class="legend">
+        <span class="key bus"><b>1</b> 47</span><span>bus 1 with 47 people on it; click a bus to hold it up for a minute</span>
+        <span class="key person">someone waiting</span>
+      </p>
+      <p id="status" class="status" aria-live="polite"></p>
+      <p id="bunch-sentence" class="now"></p>
+    </section>
+
+    <section class="readout" aria-label="How the buses run">
+      <h2>Where every bus has been</h2>
+      <div class="pan"><canvas id="diagram" width="900" height="304"
+        aria-label="Each bus's place on the loop over the last two hours, one coloured line for each bus."></canvas></div>
+      <p>Each line is one bus, moving forward in time to the right and round the loop upwards, with a flat step where
+        it stands at a stop. Evenly spaced lines are a good service. Where two lines close up and run on together, two
+        buses are arriving as one, and the blank beside them is how long everybody else waits.</p>
+      <dl>
+        <dt>The timetable</dt><dd id="r-plan"></dd>
+        <dt>Gaps between buses, over the last lap</dt><dd id="r-gaps"></dd>
+        <dt>On the emptiest and the fullest bus now</dt><dd id="r-loads"></dd>
+      </dl>
+      <h2>Why a small delay does not wear off</h2>
+      <p id="growth-sentence"></p>
+      <p>With people turning up like clockwork and the buses evenly spaced, nothing disturbs the balance and it holds.
+        Hold one bus up for a minute and it goes. People turning up at random are enough on their own: some stop has a
+        few more than usual, some bus is a few seconds late, and the rest follows.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Every bus drives at the same speed, calls at every stop, and takes people on through one door until nobody is
+      waiting or 80 are on board. Two buses at one stop share the people there, and either may leave first.
+      <a href="https://github.com/fushanbobfan/fushanbobfan.github.io/tree/main/headway">Source</a>.</p>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

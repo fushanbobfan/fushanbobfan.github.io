@@ -1,0 +1,152 @@
+import { newSim, advance, delay, bunches } from './route.js';
+import { drawLoop, drawDiagram, pickBus } from './draw.js';
+import { bunchText, growthText, planText, gapsText, loadsText, formatSpan } from './readout.js';
+
+const $ = (id) => document.getElementById(id);
+const loop = $('loop');
+const diagram = $('diagram');
+
+export const PRESETS = {
+  morning: { buses: 4, demand: 1.2, board: 5, arrive: 'random' },
+  clockwork: { buses: 4, demand: 1.2, board: 5, arrive: 'clockwork' },
+  late: { buses: 4, demand: 1.2, board: 5, arrive: 'clockwork', hold: true },
+  cards: { buses: 4, demand: 1.2, board: 1.5, arrive: 'random' },
+  full: { buses: 3, demand: 1.6, board: 5, arrive: 'random' },
+};
+
+const HOLD = 60;
+let sim;
+let seed = 1;
+let paused = false;
+let last = null;
+let sayTimer = 0;
+
+// Draw at the screen's own resolution while keeping 900-wide coordinates.
+const ratio = Math.min(3, Math.max(1, globalThis.devicePixelRatio || 1));
+const contexts = [loop, diagram].map((canvas) => {
+  canvas.width *= ratio;
+  canvas.height *= ratio;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(ratio, ratio);
+  return ctx;
+});
+
+const settings = () => ({
+  buses: Number($('buses').value),
+  perMinute: Number($('demand').value),
+  board: Number($('board').value),
+  clockwork: $('arrive').value === 'clockwork',
+  seed,
+});
+
+function say(text) {
+  $('status').textContent = text;
+  sayTimer = text ? 4 : 0;
+}
+
+function show() {
+  drawLoop(contexts[0], sim);
+  drawDiagram(contexts[1], sim);
+  const now = bunchText(bunches(sim), sim.buses.length);
+  if ($('bunch-sentence').textContent !== now) $('bunch-sentence').textContent = now;
+  $('r-gaps').textContent = gapsText(sim);
+  $('r-loads').textContent = loadsText(sim);
+}
+
+// Offer the buses there are, keeping the choice if it is still one of them.
+function listBuses(count) {
+  const select = $('hold-bus');
+  const chosen = Number(select.value) < count ? select.value : '0';
+  select.replaceChildren(...Array.from({ length: count }, (_, j) => {
+    const option = document.createElement('option');
+    option.value = String(j);
+    option.textContent = `bus ${j + 1}`;
+    return option;
+  }));
+  select.value = chosen || '0';
+}
+
+function restart() {
+  const s = settings();
+  if ($('hold-bus').options.length !== s.buses) listBuses(s.buses);
+  $('buses-value').textContent = String(s.buses);
+  $('demand-value').textContent = `one every ${formatSpan(60 / s.perMinute)}`;
+  $('board-value').textContent = `${s.board} s`;
+  sim = newSim(s);
+  $('growth-sentence').textContent = growthText(s);
+  $('r-plan').textContent = planText(sim);
+  show();
+}
+
+function setPaused(value) {
+  paused = value;
+  last = null;
+  $('pause').textContent = paused ? 'Run' : 'Pause';
+}
+
+function holdUp(id) {
+  delay(sim, id, HOLD);
+  say(`Bus ${id + 1} is held up for a minute.`);
+  show();
+}
+
+for (const id of ['buses', 'demand', 'board', 'arrive']) {
+  $(id).addEventListener('input', () => {
+    say('');
+    restart();
+  });
+}
+
+for (const button of document.querySelectorAll('[data-preset]')) {
+  button.addEventListener('click', () => {
+    const p = PRESETS[button.dataset.preset];
+    for (const id of ['buses', 'demand', 'board', 'arrive']) $(id).value = String(p[id]);
+    say('');
+    restart();
+    if (p.hold) holdUp(0);
+    setPaused(false);
+  });
+}
+
+$('hold').addEventListener('click', () => holdUp(Number($('hold-bus').value)));
+
+$('again').addEventListener('click', () => {
+  seed++;
+  say('');
+  restart();
+  setPaused(false);
+});
+
+$('pause').addEventListener('click', () => setPaused(!paused));
+
+const pointed = (event) => {
+  const box = loop.getBoundingClientRect();
+  return pickBus(sim, ((event.clientX - box.left) * 900) / box.width, ((event.clientY - box.top) * 424) / box.height);
+};
+loop.addEventListener('click', (event) => {
+  const id = pointed(event);
+  if (id >= 0) holdUp(id);
+});
+
+function frame(now) {
+  const seconds = last === null ? 0 : Math.min(0.1, (now - last) / 1000);
+  last = now;
+  if (sayTimer > 0) {
+    sayTimer -= seconds;
+    if (sayTimer <= 0) say('');
+  }
+  if (!paused) {
+    advance(sim, seconds * Number($('speed').value));
+    show();
+  }
+  requestAnimationFrame(frame);
+}
+
+restart();
+if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+  // Show where the morning leads, and leave the movement to the reader.
+  advance(sim, 2 * 3600);
+  show();
+  setPaused(true);
+}
+requestAnimationFrame(frame);
