@@ -252,3 +252,31 @@ test('a bus kept at its first stop takes on the people who turn up there', () =>
   assert.equal(waitingAt(sim, 0), 0);
   assert.ok(sim.boardings.some((b) => b.stop === 0 && b.bus === 0));
 });
+
+test('holding up a bus the rule already holds costs it the whole minute, whatever becomes of the rule', () => {
+  let checked = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    const start = () => {
+      const sim = newSim({ ...usual, seed, share: 1, controls: 4 });
+      while (!sim.buses.some((b) => b.state === 'held')) advance(sim, 5);
+      return sim;
+    };
+    const leaving = (sim, id) => {
+      while (sim.buses[id].state !== 'driving') advance(sim, 0.5);
+      return sim.buses[id].left;
+    };
+    const plain = start();
+    const { id } = plain.buses.find((b) => b.state === 'held');
+    const now = plain.time;
+    const kept = start();
+    delay(kept, id, 60);
+    assert.ok(Math.abs(leaving(kept, id) - leaving(plain, id) - 60) < 8, `seed ${seed}`);
+    const dropped = start();
+    delay(dropped, id, 60);
+    setRule(dropped, { share: 0, controls: STOPS });
+    const stayed = leaving(dropped, id) - now;
+    assert.ok(stayed >= 60 - 1e-6 && stayed < 80, `seed ${seed}: ${stayed}`);
+    checked++;
+  }
+  assert.equal(checked, 30);
+});

@@ -24,6 +24,7 @@ export function newSim(settings) {
     settings: { buses, perMinute, board, clockwork, seed, share, controls },
     plan,
     time: 0,
+    ruleSince: 0,
     buses: [],
     stops: [],
     arrivals: [],
@@ -54,6 +55,8 @@ export function newSim(settings) {
       left: leaves - dwell - drive,
       stalls: [],
       heldFrom: null,
+      extra: 0,
+      keptUntil: -Infinity,
       aboard: startingLoad(riders, stop, at),
       trail: [],
     };
@@ -147,6 +150,8 @@ function releaseTime(sim, s) {
 // Bring the rule in, change it or drop it while the buses run. A bus being
 // held thinks again at once.
 export function setRule(sim, { share, controls }) {
+  if (share === sim.settings.share && controls === sim.settings.controls) return;
+  sim.ruleSince = sim.time;
   Object.assign(sim.settings, { share, controls });
   for (const bus of sim.buses) if (bus.state === 'held') bus.next = sim.time;
 }
@@ -165,7 +170,7 @@ function boardOrLeave(sim, bus) {
       sim.boardings.push({ t, stop: s, bus: bus.id, wait: t - rider.at, ride: rider.ride });
       return;
     }
-    const until = releaseTime(sim, s);
+    const until = Math.max(releaseTime(sim, s) + bus.extra, bus.keptUntil);
     if (until > t + 1e-6) {
       // Look again when the time is up, or when somebody turns up first.
       if (bus.heldFrom === null) bus.heldFrom = t;
@@ -176,6 +181,8 @@ function boardOrLeave(sim, bus) {
   }
   if (bus.heldFrom !== null) sim.holds.push({ t, stop: s, bus: bus.id, time: t - bus.heldFrom });
   bus.heldFrom = null;
+  bus.extra = 0;
+  bus.keptUntil = -Infinity;
   stop.left = t;
   bus.state = 'driving';
   bus.left = t;
@@ -229,6 +236,12 @@ export function delay(sim, id, seconds) {
   } else if (bus.state === 'closing') {
     // Kept at its first stop past its time: it looks for people again.
     bus.state = 'boarding';
+  } else if (bus.state === 'held') {
+    // On top of what the rule asks, and for that long whatever becomes of the
+    // rule. People can still get on.
+    bus.extra += seconds;
+    bus.keptUntil = Math.max(sim.time, bus.keptUntil) + seconds;
+    return;
   }
   bus.next += seconds;
 }
