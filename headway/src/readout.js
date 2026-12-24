@@ -38,7 +38,7 @@ export function growthText(settings) {
   const k = feedback(settings);
   const later = formatSpan(60 * growthPerStop(settings));
   const stops = stopsToDouble(settings);
-  return `In the ${formatSpan(settings.board)} one person takes to board, ${k.toFixed(2)} more turn up at that stop. ` +
+  return `In the ${settings.board} s one person takes to board, ${k.toFixed(2)} more turn up at that stop. ` +
     `So a bus a minute late at one stop leaves it ${later} late, and with nothing to stop it the delay doubles every ${stops.toFixed(stops < 9.95 ? 1 : 0)} stops.`;
 }
 

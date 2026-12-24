@@ -29,8 +29,8 @@ Run the tests with `npm test` (Node 20 or later).
   each stop, how long one person takes to board, whether people come at random
   or like clockwork, and how fast to show it. Five set-ups to try.
 - **The loop from above**, with a dot for everyone waiting and, on each bus,
-  its number and how many people it carries. Click a bus to hold it up for a
-  minute.
+  its number and how many people it carries. Click a bus, or pick it in the
+  controls, to hold it up for a minute.
 - **Where every bus has been** over the last two hours: time to the right,
   place on the loop upwards, one line for each bus. Bunches show as lines that
   close up and run on together.
@@ -70,9 +70,9 @@ the average gap stays what it was. The measured waits also count the doors and
 the queue, and next to nothing for anyone who comes while a bus is still
 taking people on.
 
-When more people turn up than the buses have room for, every bus runs full
-and calls at each stop take equal time, so the buses can stay spaced while the
-queues grow.
+When far more people turn up than the buses have room for, nearly every bus
+runs full, so calls take about equal time and the buses can stay spaced while
+the queues grow. Just over the limit they still bunch.
 
 ## Files
 

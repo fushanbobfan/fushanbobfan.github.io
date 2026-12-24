@@ -65,8 +65,22 @@ function showWords() {
   $('share-sentence').textContent = shareText(summary);
 }
 
+// Offer the buses there are, keeping the choice if it is still one of them.
+function listBuses(count) {
+  const select = $('hold-bus');
+  const chosen = Number(select.value) < count ? select.value : '0';
+  select.replaceChildren(...Array.from({ length: count }, (_, j) => {
+    const option = document.createElement('option');
+    option.value = String(j);
+    option.textContent = `bus ${j + 1}`;
+    return option;
+  }));
+  select.value = chosen || '0';
+}
+
 function restart() {
   const s = settings();
+  if ($('hold-bus').options.length !== s.buses) listBuses(s.buses);
   $('buses-value').textContent = String(s.buses);
   $('demand-value').textContent = `one every ${formatSpan(60 / s.perMinute)}`;
   $('board-value').textContent = `${s.board} s`;
@@ -81,7 +95,6 @@ function setPaused(value) {
   last = null;
   if (paused) show();
   $('pause').textContent = paused ? 'Run' : 'Pause';
-  $('pause').setAttribute('aria-pressed', String(paused));
 }
 
 function holdUp(id) {
@@ -108,7 +121,7 @@ for (const button of document.querySelectorAll('[data-preset]')) {
   });
 }
 
-$('hold').addEventListener('click', () => holdUp(0));
+$('hold').addEventListener('click', () => holdUp(Number($('hold-bus').value)));
 
 $('again').addEventListener('click', () => {
   seed++;
