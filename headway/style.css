@@ -124,5 +124,8 @@ h2 { font-size: 1.2rem; margin: 26px 0 6px; }
 .key.person::before { width: 7px; height: 7px; border-top: 0; border-radius: 50%; background: var(--ink); }
 
 @media (max-width: 760px) {
+  /* Small screens slide the pictures sideways so their labels stay readable. */
+  .pan { overflow-x: auto; }
+  .pan canvas { width: 720px; }
   .readout dl { grid-template-columns: 1fr; }
 }
