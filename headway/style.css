@@ -122,6 +122,12 @@ h2 { font-size: 1.2rem; margin: 26px 0 6px; }
 .key.bus::before { display: none; }
 .key.bus b { background: #fff; color: #b5382a; padding: 0 4px; margin-right: 4px; }
 .key.slope::before { width: 16px; height: 12px; border-top: 0; background: #c3cdcb; clip-path: polygon(0 0, 100% 100%, 0 100%); }
+.key.control::before { width: 16px; height: 16px; border: 3px solid var(--ink); }
+.key.held::before { height: 14px; border: 3px solid var(--ink); background: #b5382a; }
+table { border-collapse: collapse; margin: 12px 0; font-variant-numeric: tabular-nums; }
+caption { text-align: left; color: var(--muted); font-size: 0.93rem; margin-bottom: 4px; }
+th, td { text-align: left; font-weight: normal; padding: 5px 24px 5px 0; border-bottom: 1px solid var(--rule); }
+thead th, tbody th { color: var(--muted); }
 .key.person::before { width: 7px; height: 7px; border-top: 0; border-radius: 50%; background: var(--ink); }
 
 @media (max-width: 760px) {

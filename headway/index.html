@@ -47,6 +47,20 @@
           <option value="480">8 minutes</option>
         </select>
       </div>
+      <div class="field">
+        <label for="controls">Hold back early buses</label>
+        <select id="controls">
+          <option value="0" selected>never</option>
+          <option value="1">at one stop</option>
+          <option value="2">at 2 stops</option>
+          <option value="4">at 4 stops</option>
+          <option value="12">at every stop</option>
+        </select>
+      </div>
+      <div class="field grow">
+        <label for="share">until this much of the timetable's gap has passed: <output id="share-value" for="share"></output></label>
+        <input id="share" type="range" min="50" max="100" step="5" value="100">
+      </div>
       <div class="field wide">
         <span class="label" id="presets-label">Try</span>
         <div class="row" role="group" aria-labelledby="presets-label">
@@ -54,6 +68,7 @@
           <button type="button" data-preset="clockwork">everything like clockwork</button>
           <button type="button" data-preset="late">clockwork, but one bus held up</button>
           <button type="button" data-preset="cards">quick boarding</button>
+          <button type="button" data-preset="rule">early buses held back</button>
           <button type="button" data-preset="full">too many people</button>
         </div>
       </div>
@@ -72,6 +87,8 @@
       <p class="legend">
         <span class="key bus"><b>1</b> 47</span><span>bus 1 with 47 people on it; click a bus to hold it up for a minute</span>
         <span class="key person">someone waiting</span>
+        <span class="key control">a stop where early buses are held</span>
+        <span class="key held">a bus being held</span>
       </p>
       <p id="status" class="status" aria-live="polite"></p>
       <p id="bunch-sentence" class="now"></p>
@@ -105,6 +122,21 @@
       <p>Each slope is one gap between buses. A gap twice as long is met by twice as many people, and each of them waits
         twice as long, so a few long gaps weigh far more on the people waiting than the average gap lets on. The bus
         company can count its buses and find the promised number running. Both are right.</p>
+      <h2>Making early buses wait</h2>
+      <p>Drivers cannot make a late bus early, but they can make an early bus wait. With a control stop, a bus that
+        gets there too soon after the one before stands with its doors open until the gap is back. Everyone on board
+        loses that time. Bring the rule in once the buses have bunched and watch the lines above come apart.</p>
+      <p id="rule-sentence"></p>
+      <table>
+        <caption>The same passengers, over the last hour</caption>
+        <thead><tr><th scope="col">On average</th><th scope="col">Buses left alone</th><th scope="col">With your rule</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Wait at the stop</th><td id="alone-wait"></td><td id="ruled-wait"></td></tr>
+          <tr><th scope="row">Ride</th><td id="alone-ride"></td><td id="ruled-ride"></td></tr>
+          <tr><th scope="row">Both together</th><td id="alone-both"></td><td id="ruled-both"></td></tr>
+        </tbody>
+      </table>
+      <p id="trade-sentence"></p>
       <h2>Why a small delay does not wear off</h2>
       <p id="growth-sentence"></p>
       <p>With people turning up like clockwork and the buses evenly spaced, nothing disturbs the balance and it holds.
