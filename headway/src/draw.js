@@ -1,7 +1,7 @@
 // The loop seen from above and the time-distance diagram.
 
 import { STOPS } from './timetable.js';
-import { position, waitingAt } from './route.js';
+import { position, waitingAt, isControl } from './route.js';
 import { stopRecord, SPAN } from './waits.js';
 import { formatClock, formatSpan } from './readout.js';
 
@@ -40,7 +40,7 @@ export function pillSpots(sim) {
   const placed = [];
   for (const bus of sim.buses) {
     const p = trackPoint(position(sim, bus));
-    const step = Math.min((PILL.h + 2) / Math.max(1e-6, Math.abs(p.ny)), (PILL.w + 2) / Math.max(1e-6, Math.abs(p.nx)));
+    const step = Math.min((PILL.h + 7) / Math.max(1e-6, Math.abs(p.ny)), (PILL.w + 7) / Math.max(1e-6, Math.abs(p.nx)));
     let spot = { id: bus.id, x: p.x, y: p.y };
     const hits = () => placed.some((q) => Math.abs(q.x - spot.x) < PILL.w && Math.abs(q.y - spot.y) < PILL.h);
     for (let lane = 1; hits() && lane < 8; lane++) {
@@ -99,6 +99,11 @@ export function drawLoop(ctx, sim) {
     ctx.arc(p.x, p.y, 7, 0, 2 * Math.PI);
     ctx.fill();
     ctx.stroke();
+    if (isControl(sim.settings, s)) {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(p.x - 10, p.y - 10, 20, 20);
+    }
     drawQueue(ctx, p, waitingAt(sim, s));
   }
 
@@ -111,6 +116,10 @@ export function drawLoop(ctx, sim) {
     const bus = sim.buses[spot.id];
     const left = spot.x - PILL.w / 2;
     const top = spot.y - PILL.h / 2;
+    if (bus.state === 'held') {
+      ctx.fillStyle = INK;
+      ctx.fillRect(left - 3, top - 3, PILL.w + 6, PILL.h + 6);
+    }
     ctx.fillStyle = COLOURS[spot.id];
     ctx.fillRect(left, top, PILL.w, PILL.h);
     ctx.fillStyle = '#ffffff';
