@@ -21,15 +21,15 @@ export function waitSummary(sim) {
   const waits = sim.boardings.filter((b) => b.t > from).map((b) => b.wait);
   if (gaps.length < STOPS || !waits.length) return null;
   const meanGap = mean(gaps);
-  // A gap a rounding error above the mean is not a long one.
-  const long = gaps.filter((g) => g > meanGap * 1.02);
+  const longest = [...gaps].sort((a, b) => b - a).slice(0, Math.round(gaps.length / 4));
   return {
     meanGap,
     fair: meanGap / 2,
     fromGaps: waitFromGaps(gaps),
     measured: mean(waits),
-    longGaps: long.length / gaps.length,
-    longTime: long.reduce((s, g) => s + g, 0) / (meanGap * gaps.length),
+    // The share of the time taken up by the longest quarter of the gaps.
+    longest: longest.reduce((s, g) => s + g, 0) / (meanGap * gaps.length),
+    since: from > 0 ? null : 0,
   };
 }
 

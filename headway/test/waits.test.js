@@ -29,7 +29,7 @@ test('evenly spaced buses give a wait close to the fair one', () => {
   const sim = advance(newSim({ ...usual, clockwork: true }), 3 * 3600);
   const w = waitSummary(sim);
   assert.ok(Math.abs(w.fromGaps - w.fair) < 1e-6);
-  assert.equal(w.longGaps, 0);
+  assert.ok(Math.abs(w.longest - 0.25) < 0.01);
   // Not equal: people wait for the doors and the queue as well, but whoever
   // comes while a bus is taking people on hardly waits at all.
   assert.ok(Math.abs(w.measured / w.fair - 1) < 0.15, `${w.measured} ${w.fair}`);
@@ -42,7 +42,7 @@ test('bunched buses are as many as before but the wait is far longer, as the gap
     assert.ok(Math.abs(w.meanGap / sim.plan.gap - 1) < 0.15, `${seed}: ${w.meanGap}`);
     assert.ok(w.measured > 1.8 * w.fair, `${seed}: ${w.measured} ${w.fair}`);
     assert.ok(Math.abs(w.measured / w.fromGaps - 1) < 0.15, `${seed}: ${w.measured} ${w.fromGaps}`);
-    assert.ok(w.longTime > w.longGaps);
+    assert.ok(w.longest > 0.6, `${seed}: ${w.longest}`);
   }
 });
 
