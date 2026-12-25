@@ -73,6 +73,7 @@ test('a key and a tuning of one\'s own are described by their numbers', () => {
   assert.equal(keyText(TUNINGS.meantone.narrow, 0), 'In C the chords are C, F and G major, and all three have pure major thirds.');
   assert.match(keyText(TUNINGS.meantone.narrow, 5), /^In B the chords are B, E and F♯ major\. .* 27\.4 cents/);
   assert.match(ownNote(TUNINGS.werckmeister.narrow), /nearest to pure is on C, 3\.9 cents wide, and the furthest is on F♯, 21\.5 cents wide/);
+  assert.match(ownNote(TUNINGS.equal.narrow), /^Your own\. Every major third is 13\.7 cents wide/);
   assert.match(lastText(TUNINGS.meantone.narrow), /from G♯ to E♭, comes out 35\.7 cents wide\. That is a wolf\./);
   assert.doesNotMatch(lastText(TUNINGS.equal.narrow), /wolf/);
 });

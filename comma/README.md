@@ -34,8 +34,8 @@ Run the tests with `npm test` (Node 20 or later).
 - **Why it throbs**: the overtones of two notes side by side, the pair that
   should fall together, and its loudness over two seconds. Hold the notes and
   slide them to pure.
-- **The same three chords in every key**: how far each key's home chord and its
-  two neighbours are from pure, and a four-chord cadence to hear in any key.
+- **The same three chords in every key**: how far from pure the major
+  thirds of each key's home chord and its two neighbours are, and a four-chord cadence to hear in any key.
 - **Share it out yourself**: set eleven fifths by hand and see what is left for
   the twelfth. The page's address holds the tuning.
 

@@ -83,6 +83,7 @@ export function keyText(narrow, k) {
 export function ownNote(narrow) {
   const wide = narrow.map((_, k) => Math.abs(chordErrors(narrow, k).major));
   const [best, worst] = [Math.min(...wide), Math.max(...wide)];
+  if (worst - best < 0.05) return `Your own. Every major third is ${size(chordErrors(narrow, 0).major)}, as in equal temperament.`;
   const say = (w) => `${NAMES[wide.indexOf(w)]}, ${size(chordErrors(narrow, wide.indexOf(w)).major)}`;
   return `Your own. The major third nearest to pure is on ${say(best)}, and the furthest is on ${say(worst)}.`;
 }
