@@ -1,7 +1,9 @@
 import { TUNINGS, NAMES, chord, pureChord, stacked } from './tuning.js';
 import { drawDial, drawWheel, pickWheel, SIZE } from './wheel.js';
-import { TUNING_NOTES, stackText, chordText, chordRows } from './readout.js';
-import { sound, silence } from './sound.js';
+import { TUNING_NOTES, stackText, chordText, chordRows, size, meetText, rateText } from './readout.js';
+import { pair, inTuning } from './beats.js';
+import { drawCombs, drawBeat } from './scope.js';
+import { sound, silence, hold, retune } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 const NOTE = 0.55;
@@ -17,8 +19,16 @@ const surface = (canvas) => {
 };
 const dial = surface($('dial'));
 const wheel = surface($('wheel'));
+const combs = surface($('combs'));
+const beat = surface($('beat'));
 
 let climbing = 0;
+let held = false;
+// Beats gone by since the notes were struck.
+let phase = 0;
+let last = null;
+let loop = 0;
+const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const narrow = () => TUNINGS[$('tuning').value].narrow;
 const root = () => Number($('root').value);
 
@@ -36,9 +46,48 @@ function showStack() {
   $('stack-sentence').textContent = stackText(count);
 }
 
+// The two notes of the beats section: the lower one follows the chord and the tuning.
+function notes() {
+  const interval = $('interval').value;
+  const { lower, names, off } = inTuning(narrow(), root(), interval, Number($('octave').value));
+  return { interval, names, tuned: off, ...pair(interval, lower, Number($('off').value)) };
+}
+
+function showNotes() {
+  const now = notes();
+  const off = Number($('off').value);
+  $('off-value').textContent = size(off);
+  $('meet-sentence').textContent = meetText(now.interval, now, now.names);
+  $('rate-sentence').textContent = rateText(now.rate);
+  drawCombs(combs, now.interval, now.lower, off, now.names);
+  drawBeat(beat, now.interval, now.rate, phase);
+  if (held) retune([now.lower, now.upper]);
+}
+
+function asTuned() {
+  $('off').value = notes().tuned.toFixed(1);
+  showNotes();
+}
+
+function showHeld(value) {
+  held = value;
+  $('hold').textContent = held ? 'Let go' : 'Hold the notes';
+  $('hold').setAttribute('aria-pressed', String(held));
+}
+
+// While the notes are held the picture slides along with them.
+function frame(now) {
+  const { interval, rate } = notes();
+  phase += (rate * (now - (last ?? now))) / 1000;
+  last = now;
+  drawBeat(beat, interval, rate, phase);
+  loop = requestAnimationFrame(frame);
+}
+
 function showChord() {
   drawWheel(wheel, narrow(), root());
   $('chord-sentence').textContent = chordText(narrow(), root());
+  asTuned();
 }
 
 function showTuning() {
@@ -58,12 +107,33 @@ function showTuning() {
 
 function stopClimb() {
   clearTimeout(climbing);
-  climbing = 0;
+}
+
+// Before any other sound: break off the climb and let go of held notes.
+function clearStage() {
+  stopClimb();
+  cancelAnimationFrame(loop);
+  showHeld(false);
+}
+
+function toggleHold() {
+  const start = !held;
+  clearStage();
+  if (!start) {
+    silence();
+    return;
+  }
+  const { lower, upper } = notes();
+  hold([lower, upper]);
+  showHeld(true);
+  phase = 0;
+  last = null;
+  if (!still) loop = requestAnimationFrame(frame);
 }
 
 // The first C beside the C that twelve fifths arrive at.
 function playBoth() {
-  stopClimb();
+  clearStage();
   sound([0, stacked(12)], 4);
 }
 
@@ -79,7 +149,7 @@ function climb(count) {
 }
 
 function play(pure) {
-  stopClimb();
+  clearStage();
   const [low, third, fifth] = (pure ? pureChord : chord)(narrow(), root());
   sound({ chord: [low, third, fifth], third: [low, third], fifth: [low, fifth] }[$('part').value]);
 }
@@ -94,7 +164,7 @@ $('stack').addEventListener('input', () => {
   showStack();
 });
 $('climb').addEventListener('click', () => {
-  stopClimb();
+  clearStage();
   climb(0);
 });
 $('both').addEventListener('click', playBoth);
@@ -103,7 +173,7 @@ $('root').addEventListener('input', showChord);
 $('tuned').addEventListener('click', () => play(false));
 $('pure').addEventListener('click', () => play(true));
 $('stop').addEventListener('click', () => {
-  stopClimb();
+  clearStage();
   silence();
 });
 $('wheel').addEventListener('click', (event) => {
@@ -114,6 +184,15 @@ $('wheel').addEventListener('click', (event) => {
   $('part').value = hit.part;
   showChord();
   play(false);
+});
+
+for (const id of ['octave', 'off']) $(id).addEventListener('input', showNotes);
+$('interval').addEventListener('input', asTuned);
+$('hold').addEventListener('click', toggleHold);
+$('to-tuning').addEventListener('click', asTuned);
+$('to-pure').addEventListener('click', () => {
+  $('off').value = '0';
+  showNotes();
 });
 
 showStack();

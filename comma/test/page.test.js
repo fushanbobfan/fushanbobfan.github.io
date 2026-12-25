@@ -13,6 +13,8 @@ function element(attrs = {}) {
     textContent: '',
     children: [],
     ...attrs,
+    attributes: {},
+    setAttribute: (name, value) => { el.attributes[name] = value; },
     addEventListener: (type, fn) => (listeners[type] ||= []).push(fn),
     dispatch: (type, event = {}) => (listeners[type] || []).forEach((fn) => fn({ type, target: el, ...event })),
     click: () => el.dispatch('click'),
@@ -30,18 +32,24 @@ for (const m of html.matchAll(/<(input|select|canvas|button|output|p|tbody)\b([^
   byId[m[3]] = element({ value: get('value') });
 }
 byId.part.value = 'chord';
+byId.interval.value = 'major';
+byId.octave.value = '0';
 
 const played = [];
+const moved = [];
+let frames = [];
 let timers = [];
 globalThis.document = { getElementById: (id) => byId[id], createElement: () => element() };
 globalThis.setTimeout = (fn, _, ...args) => timers.push(() => fn(...args));
 globalThis.clearTimeout = () => { timers = []; };
+globalThis.requestAnimationFrame = (fn) => frames.push(fn);
+globalThis.cancelAnimationFrame = () => { frames = []; };
 globalThis.AudioContext = class {
   currentTime = 0;
   resume() {}
   createPeriodicWave() {}
   param() {
-    return { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {}, setTargetAtTime() {} };
+    return { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {}, setTargetAtTime: (v) => moved.push(v) };
   }
   createGain() { return { gain: this.param(), connect: (to) => to }; }
   createOscillator() {
@@ -105,4 +113,39 @@ test('the stack climbs a fifth at a time and ends on both Cs; the slider breaks 
   set('stack', 5);
   assert.equal(timers.length, 0);
   assert.match(text('stack-sentence'), /^5 fifths land on B/);
+});
+
+test('the beats section follows the chord and the tuning', () => {
+  set('tuning', 'equal');
+  set('root', 0);
+  assert.equal(text('off-value'), '13.7 cents wide');
+  assert.match(text('meet-sentence'), /Five times the frequency of C is 1308\.1 Hz, and four times the frequency of E is 1318\.5 Hz/);
+  assert.match(text('rate-sentence'), /throbs 10\.4 times a second/);
+  set('octave', 1);
+  assert.match(text('rate-sentence'), /20\.8 Hz apart, too fast/);
+  set('octave', 0);
+  set('tuning', 'meantone');
+  assert.equal(text('off-value'), 'pure');
+  set('interval', 'fifth');
+  assert.equal(text('off-value'), '5.4 cents narrow');
+  byId['to-pure'].click();
+  assert.match(text('rate-sentence'), /holds steady/);
+  byId['to-tuning'].click();
+  assert.equal(text('off-value'), '5.4 cents narrow');
+});
+
+test('held notes follow the slider, and any other sound lets them go', () => {
+  byId['to-pure'].click();
+  assert.ok(close(heard(() => byId.hold.click()), [1, 3 / 2]));
+  assert.equal(byId.hold.attributes['aria-pressed'], 'true');
+  assert.equal(frames.length, 1);
+  moved.length = 0;
+  set('off', 12);
+  assert.ok(Math.abs(moved[1] / moved[0] - 1.5 * 2 ** (12 / 1200)) < 1e-9);
+  byId.pure.click();
+  assert.equal(text('hold'), 'Hold the notes');
+  assert.equal(frames.length, 0);
+  byId.hold.click();
+  byId.hold.click();
+  assert.equal(byId.hold.attributes['aria-pressed'], 'false');
 });
