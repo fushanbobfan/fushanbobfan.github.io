@@ -15,8 +15,8 @@ test('the numbers in the notes are the numbers of the tunings', () => {
   for (const n of ['C', 'F']) assert.equal(major('werckmeister', n), '3.9');
   for (const n of ['F♯', 'C♯', 'G♯']) assert.equal(major('werckmeister', n), '21.5');
   for (const n of ['F', 'C', 'G']) assert.equal(major('vallotti', n), '5.9');
-  for (const n of ['F♯', 'C♯']) assert.equal(major('vallotti', n), '21.5');
-  const steps = ['G', 'D', 'A', 'E', 'B', 'F♯'].map((n) => Number(major('vallotti', n)));
+  for (const n of ['B', 'F♯', 'C♯']) assert.equal(major('vallotti', n), '21.5');
+  const steps = ['G', 'D', 'A', 'E', 'B'].map((n) => Number(major('vallotti', n)));
   steps.slice(1).forEach((e, i) => assert.ok(e > steps[i]));
   assert.equal(major('kirnberger', 'C'), '0.0');
 });

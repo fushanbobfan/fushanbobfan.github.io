@@ -18,7 +18,7 @@ export const TUNING_NOTES = {
   kirnberger: 'The four fifths from C to E make one pure major third, C to E, and all the others are pure or nearly so. '
     + 'Johann Kirnberger, a pupil of Bach, described it in a letter.',
   vallotti: 'The six fifths between white keys share the comma equally and the six that touch a black key are pure. Major '
-    + 'thirds are 5.9 cents wide on F, C and G and widen with every step away, to 21.5 on F♯ and C♯. This is the version usually set today under the name of '
+    + 'thirds are 5.9 cents wide on F, C and G and widen with every step away, to 21.5 on B, F♯ and C♯. This is the version usually set today under the name of '
     + 'Francesco Vallotti, who divided a slightly different comma.',
 };
 
