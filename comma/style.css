@@ -92,6 +92,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 #keys { cursor: pointer; }
 .sliders { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px 28px; }
 .sliders .field { margin: 0; }
+.caption { margin-top: 8px; color: var(--muted); font-size: 0.93rem; }
 .now { font-size: 1.12rem; }
 #tuning-note { min-height: 9.4em; }
 summary { cursor: pointer; }

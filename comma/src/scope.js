@@ -95,4 +95,3 @@ export function drawBeat(ctx, interval, rate, phase) {
     label(ctx, t ? `${t} s` : 'now', x(t), mid + high + 28, INK, t === SPAN ? 'right' : t ? 'center' : 'left');
   }
 }
-

@@ -44,3 +44,13 @@ test('the beat picture has one waist for every beat in its two seconds', () => {
     assert.ok(Math.min(...edge) > 0 && Math.max(...edge) < BEAT);
   }
 });
+
+test('half a beat on, the picture starts at its waist', () => {
+  const start = (phase) => {
+    const { ctx, made } = recorder();
+    drawBeat(ctx, 'fifth', 2, phase);
+    return made.lines[0][1];
+  };
+  assert.ok(start(0) < start(0.25) && start(0.25) < start(0.5));
+  assert.ok(Math.abs(start(0) - start(1)) < 1e-9);
+});

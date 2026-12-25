@@ -68,7 +68,7 @@ export function meetText(interval, { meet }, [lower, upper]) {
 export function rateText(rate) {
   if (rate < 0.005) return 'They coincide, so the sound holds steady.';
   if (rate < 0.75) return `They are ${rate.toFixed(2)} Hz apart: one slow swell every ${(1 / rate).toFixed(1)} seconds.`;
-  if (rate < 15) return `They are ${rate.toFixed(1)} Hz apart, so the sound throbs ${rate.toFixed(1)} times a second.`;
+  if (rate < 15) return `They are ${rate.toFixed(1)} Hz apart, so together they throb ${rate.toFixed(1)} times a second.`;
   return `They are ${rate.toFixed(1)} Hz apart, too fast to count. The throbbing blurs into a rough buzz.`;
 }
 
