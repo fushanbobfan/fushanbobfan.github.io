@@ -35,23 +35,36 @@ export function silence() {
   ringing = [];
 }
 
-// Sound notes given in cents above middle C together, in place of whatever is sounding.
-export function sound(notes, seconds = 3) {
+// Start tones given in Hz together, in place of whatever is sounding.
+function start(tones, seconds) {
   const ctx = ready();
   silence();
-  const start = ctx.currentTime + 0.04;
-  for (const cents of notes) {
+  const from = ctx.currentTime + 0.04;
+  for (const hertz of tones) {
     const osc = ctx.createOscillator();
     osc.setPeriodicWave(wave);
-    osc.frequency.value = frequency(cents);
+    osc.frequency.value = hertz;
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0, start);
-    gain.gain.linearRampToValueAtTime(1, start + 0.04);
-    gain.gain.setValueAtTime(1, start + seconds - 0.3);
-    gain.gain.linearRampToValueAtTime(0, start + seconds);
+    gain.gain.setValueAtTime(0, from);
+    gain.gain.linearRampToValueAtTime(1, from + 0.04);
     osc.connect(gain).connect(out);
-    osc.start(start);
-    osc.stop(start + seconds + 0.05);
+    osc.start(from);
+    if (seconds) {
+      gain.gain.setValueAtTime(1, from + seconds - 0.3);
+      gain.gain.linearRampToValueAtTime(0, from + seconds);
+      osc.stop(from + seconds + 0.05);
+    }
     ringing.push({ osc, gain });
   }
+}
+
+// Notes in cents above middle C, for a few seconds.
+export const sound = (notes, seconds = 3) => start(notes.map((c) => frequency(c)), seconds);
+
+// Tones in Hz, until silence() or another sound.
+export const hold = (tones) => start(tones, 0);
+
+// Move held tones to new frequencies without a break.
+export function retune(tones) {
+  ringing.forEach(({ osc }, i) => osc.frequency.setTargetAtTime(tones[i], audio.currentTime, 0.01));
 }
