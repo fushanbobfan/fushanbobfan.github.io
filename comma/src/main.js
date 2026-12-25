@@ -28,6 +28,7 @@ const beat = surface($('beat'));
 const keys = surface($('keys'));
 
 let climbing = 0;
+let cadencing = 0;
 let held = false;
 // Beats heard since the notes were struck, and the moment they were counted to.
 let phase = 0;
@@ -73,6 +74,10 @@ function showNotes() {
 }
 
 function asTuned() {
+  // Tunings set by hand can stray further than the slider usually goes.
+  const reach = Math.max(50, Math.ceil(Math.abs(notes().tuned)));
+  $('off').min = String(-reach);
+  $('off').max = String(reach);
   $('off').value = notes().tuned.toFixed(1);
   showNotes();
 }
@@ -111,9 +116,10 @@ function showChord() {
 function showTuning() {
   $('tuning-note').textContent = TUNING_NOTES[$('tuning').value] ?? ownNote(narrow());
   $('last-sentence').textContent = lastText(narrow());
-  for (const { k, input, output } of gives) {
+  for (const { k, input, said } of gives) {
     input.value = narrow()[k].toFixed(1);
-    output.textContent = size(-narrow()[k]);
+    said.textContent = size(-narrow()[k]);
+    input.setAttribute('aria-valuetext', said.textContent);
   }
   $('chords').replaceChildren(...chordRows(narrow()).map((cells) => {
     const row = document.createElement('tr');
@@ -129,14 +135,19 @@ function showTuning() {
 }
 
 function pickTuning(key) {
+  clearTimeout(cadencing);
   if (key !== 'own') current = TUNINGS[key].narrow;
   showTuning();
   history.replaceState(null, '', toHash(key, narrow()));
 }
 
 function openAddress() {
-  const found = fromHash(location.hash);
-  if (!found) return;
+  const found = fromHash(location.hash || '#equal');
+  if (!found) {
+    // Not a tuning: keep the one on the page, and let the address say so.
+    history.replaceState(null, '', toHash($('tuning').value, narrow()));
+    return;
+  }
   $('tuning').value = found.key;
   current = found.narrow;
 }
@@ -146,11 +157,11 @@ const gives = ORDER.filter((k) => k !== LAST).map((k) => {
   const field = document.createElement('div');
   const label = document.createElement('label');
   const input = document.createElement('input');
-  const output = document.createElement('output');
+  const said = document.createElement('span');
   field.className = 'field';
   Object.assign(input, { type: 'range', id: `give-${k}`, step: '0.1', min: String(LIMITS.min), max: String(LIMITS.max) });
   label.htmlFor = input.id;
-  label.append(`${NAMES[k]} to ${NAMES[(k + 1) % 12]}: `, output);
+  label.append(`${NAMES[k]} to ${NAMES[(k + 1) % 12]}: `, said);
   field.append(label, input);
   $('gives').append(field);
   input.addEventListener('input', () => {
@@ -158,7 +169,7 @@ const gives = ORDER.filter((k) => k !== LAST).map((k) => {
     $('tuning').value = 'own';
     pickTuning('own');
   });
-  return { k, input, output };
+  return { k, input, said };
 });
 
 function stopClimb() {
@@ -166,9 +177,10 @@ function stopClimb() {
   clearTimeout(climbing);
 }
 
-// Before any other sound: break off the climb and let go of held notes.
+// Before any other sound: break off the climb or cadence and let go of held notes.
 function clearStage() {
   stopClimb();
+  clearTimeout(cadencing);
   cancelAnimationFrame(loop);
   showHeld(false);
 }
@@ -217,7 +229,7 @@ function playKey(k) {
   const next = (i) => {
     const last = i === chords.length - 1;
     sound(chords[i], last ? 2.4 : CHORD + 0.1);
-    if (!last) climbing = setTimeout(next, CHORD * 1000, i + 1);
+    if (!last) cadencing = setTimeout(next, CHORD * 1000, i + 1);
   };
   next(0);
 }
@@ -244,7 +256,10 @@ $('climb').addEventListener('click', () => {
 });
 $('both').addEventListener('click', playBoth);
 $('tuning').addEventListener('input', () => pickTuning($('tuning').value));
-$('root').addEventListener('input', showChord);
+$('root').addEventListener('input', () => {
+  clearTimeout(cadencing);
+  showChord();
+});
 $('tuned').addEventListener('click', () => play(false));
 $('pure').addEventListener('click', () => play(true));
 $('stop').addEventListener('click', () => {
@@ -281,6 +296,7 @@ $('keys').addEventListener('click', (event) => {
   if (k !== null) playKey(k);
 });
 addEventListener('hashchange', () => {
+  clearTimeout(cadencing);
   openAddress();
   showTuning();
 });

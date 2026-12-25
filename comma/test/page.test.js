@@ -27,7 +27,7 @@ function element(attrs = {}) {
     getContext: () => new Proxy({}, {
       get: (_, key) => (...args) => {
         if (key === 'fillRect' && args[0] === 0) el.drawn = '';
-        if (key === 'lineTo') el.drawn += args.map((v) => v.toFixed(2));
+        if (['lineTo', 'fillRect', 'strokeRect'].includes(key)) el.drawn += args.map((v) => v.toFixed(2));
       },
       set: () => true,
     }),
@@ -54,14 +54,19 @@ let audio;
 let still = false;
 globalThis.matchMedia = () => ({ get matches() { return still; } });
 const gains = [];
+const levels = [];
 let timers = [];
 const onWindow = {};
 globalThis.addEventListener = (type, fn) => { onWindow[type] = fn; };
-globalThis.location = { hash: '' };
+globalThis.location = { hash: '#kirnberger' };
 globalThis.history = { replaceState: (_, __, hash) => { location.hash = hash; } };
 globalThis.document = { getElementById: (id) => byId[id], createElement: () => element() };
-globalThis.setTimeout = (fn, _, ...args) => timers.push(() => fn(...args));
-globalThis.clearTimeout = () => { timers = []; };
+let lastTimer = 0;
+globalThis.setTimeout = (fn, _, ...args) => {
+  timers.push(Object.assign(() => fn(...args), { id: ++lastTimer }));
+  return lastTimer;
+};
+globalThis.clearTimeout = (id) => { timers = timers.filter((t) => t.id !== id); };
 globalThis.requestAnimationFrame = (fn) => frames.push(fn);
 globalThis.cancelAnimationFrame = () => { frames = []; };
 globalThis.AudioContext = class {
@@ -70,7 +75,7 @@ globalThis.AudioContext = class {
   resume() {}
   createPeriodicWave() {}
   param() {
-    return { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {}, setTargetAtTime: (v) => { if (v === 0) released++; else moved.push(v); } };
+    return { value: 0, setValueAtTime() {}, linearRampToValueAtTime: (v) => levels.push(v), cancelScheduledValues() {}, setTargetAtTime: (v) => { if (v === 0) released++; else moved.push(v); } };
   }
   createGain() {
     const node = { gain: this.param(), connect: (to) => to };
@@ -100,7 +105,15 @@ test('every element the script looks up is on the page', () => {
   for (const [, id] of mainSource.matchAll(/\$\('([\w-]+)'\)/g)) assert.ok(byId[id], id);
 });
 
-test('the page opens on equal temperament with the full stack', () => {
+test('the page opens on the tuning in its address', () => {
+  assert.equal(byId.tuning.value, 'kirnberger');
+  assert.match(text('chord-sentence'), /major third from C to E is pure\.$/);
+  location.hash = '';
+  onWindow.hashchange();
+});
+
+test('with no address the page shows equal temperament, with the full stack', () => {
+  assert.equal(byId.tuning.value, 'equal');
   assert.equal(text('stack-value'), '12');
   assert.match(text('chord-sentence'), /^C major: .* 13\.7 cents wide\.$/);
   assert.equal(byId.chords.children.length, 12);
@@ -268,10 +281,15 @@ test('a key plays its four chords one after another', () => {
   set('root', 0);
   const first = heard(() => byId['play-key'].click());
   assert.ok(close(first, [1, 2, 2 ** (16 / 12), 2 ** (19 / 12)]));
+  assert.equal(Math.max(...levels.slice(-4)), 0.75, 'four notes are turned down');
+  // The stack's slider has nothing to do with it.
+  set('stack', 7);
   const sizes = [1, 2, 3].map(() => heard(runTimers).length);
   assert.deepEqual(sizes, [4, 4, 4]);
   assert.equal(timers.length, 0);
+  byId.hold.click();
   byId['play-far'].click();
+  assert.equal(text('hold'), 'Hold the notes');
   assert.equal(byId.root.value, '6');
   assert.match(text('key-sentence'), /^In F♯ the chords are F♯, B and C♯ major\. .* 13\.7 cents/);
   byId.stop.click();
@@ -289,9 +307,17 @@ test('moving one fifth makes the tuning one\'s own, moves the last fifth and goe
   assert.equal(byId.gives.children.length, 11);
   const c = slider(0);
   assert.equal(c.value, '0.0');
+  assert.equal(c.attributes['aria-valuetext'], 'pure');
+  const columns = byId.keys.drawn;
+  byId['play-key'].click();
+  assert.equal(timers.length, 1);
   c.value = '12';
   c.dispatch('input');
   assert.equal(byId.tuning.value, 'own');
+  assert.equal(timers.length, 0, 'the old tuning stops playing');
+  assert.notEqual(byId.keys.drawn, columns);
+  assert.equal(c.attributes['aria-valuetext'], '12.0 cents narrow');
+  assert.equal(byId.gives.children[3].children[0].children[1].textContent, '12.0 cents narrow');
   assert.match(text('last-sentence'), /comes out 11\.5 cents narrow\.$/);
   assert.match(text('tuning-note'), /^Your own\./);
   assert.match(text('chord-sentence'), /^C major: the fifth from C to G is 12\.0 cents narrow/);
@@ -305,8 +331,21 @@ test('an address opens its tuning, and nonsense changes nothing', () => {
   onWindow.hashchange();
   assert.equal(byId.tuning.value, 'own');
   assert.match(text('last-sentence'), /wolf/);
+  const kept = location.hash;
   location.hash = '#nonsense';
   onWindow.hashchange();
+  assert.equal(location.hash, kept);
   assert.equal(byId.tuning.value, 'own');
   assert.match(text('last-sentence'), /wolf/);
+});
+
+test('the beats slider reaches as far as a tuning set by hand', () => {
+  location.hash = `#own=${Array(11).fill(12).join(',')}`;
+  onWindow.hashchange();
+  set('interval', 'fifth');
+  set('root', 8);
+  assert.equal(text('off-value'), '108.5 cents wide');
+  assert.equal(byId.off.max, '109');
+  set('tuning', 'equal');
+  assert.equal(byId.off.max, '50');
 });
