@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>comma · why no piano is ever in tune</title>
+  <meta name="description" content="Stack twelve pure fifths and you miss the octave by almost a quarter of a semitone. See where six tunings hide the difference, and hear what it does to every chord.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>comma</h1>
+    <p class="lede">No piano is ever perfectly in tune, and the tuner is not to blame. Two strings sound smoothest
+      together when their frequencies are in a simple ratio: 2 to 1 for an octave, 3 to 2 for a fifth. Go up twelve
+      fifths from the lowest C and you land once on each of the twelve notes, in one octave or another, and arrive at C
+      again, seven octaves up.
+      The arithmetic disagrees. Multiplying by 3/2 twelve times gives 129.75, and doubling seven times gives 128. The
+      difference is called the comma, and somebody has to put up with it.</p>
+  </header>
+
+  <main>
+    <section class="pair">
+      <div class="half">
+        <h2>Twelve steps that miss</h2>
+        <canvas id="dial" width="480" height="480" role="img"
+          aria-label="A dial with the twelve notes of an octave round it. Each pure fifth stacked is a line across it, starting from C at the top."></canvas>
+        <div class="field">
+          <label for="stack">Pure fifths stacked: <output id="stack-value" for="stack"></output></label>
+          <input id="stack" type="range" min="0" max="12" step="1" value="12">
+        </div>
+        <div class="row">
+          <button type="button" id="climb">Stack them one by one</button>
+          <button type="button" id="both">Hear both Cs together</button>
+        </div>
+        <p id="stack-sentence" aria-live="polite"></p>
+        <p>Once round the dial is an octave, 1200 cents, and the step from one key to the next is 100. No number of
+          pure fifths ever closes the ring: that would need a power of 3 equal to a power of 2, and one is always odd,
+          the other even.</p>
+      </div>
+
+      <div class="half">
+        <h2>Who puts up with it</h2>
+        <canvas id="wheel" width="480" height="480" role="img"
+          aria-label="The circle of fifths. The outer ring gives how far each fifth is from pure in cents, and the discs inside give the same for the major third of each major chord. Click either to hear it."></canvas>
+        <div class="field">
+          <label for="tuning">Tuning</label>
+          <select id="tuning"></select>
+        </div>
+        <p id="tuning-note"></p>
+        <p>Click a disc to hear that note's major chord, or the ring to hear the fifth between two notes. Plus is too
+          wide and minus too narrow, in cents. Go round the ring in any tuning and the fifths have always given up the
+          same 23.5 cents in all (the figures shown are rounded).</p>
+      </div>
+    </section>
+
+    <section class="listen" aria-label="Hear a chord">
+      <h2>Hear the difference</h2>
+      <div class="controls">
+        <div class="field">
+          <label for="root">Chord on</label>
+          <select id="root"></select>
+        </div>
+        <div class="field">
+          <label for="part">Play</label>
+          <select id="part">
+            <option value="chord" selected>the major chord</option>
+            <option value="third">only the major third</option>
+            <option value="fifth">only the fifth</option>
+          </select>
+        </div>
+        <div class="row">
+          <button type="button" id="tuned">As tuned</button>
+          <button type="button" id="pure">Pure</button>
+          <button type="button" id="stop">Stop</button>
+        </div>
+      </div>
+      <p id="chord-sentence" class="now" aria-live="polite"></p>
+      <p>A pure chord stands still. A mistuned one shimmers or throbs: the further from pure, the faster. Each key has
+        one name here, so the third above F♯ is called B♭ though a score would write A♯. It is the same key.</p>
+      <details>
+        <summary>All twelve major chords in this tuning</summary>
+        <div class="pan">
+          <table>
+            <thead><tr><th scope="col">Chord</th><th scope="col">Fifth</th><th scope="col">Major third</th><th scope="col">Minor third on top</th></tr></thead>
+            <tbody id="chords"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    <p>All notes are tuned from middle C at 261.6 Hz, with octaves exactly 2 to 1. Real pianos stretch their octaves
+      slightly, because stiff strings have overtones a little sharp of whole multiples.
+      <a href="https://github.com/fushanbobfan/fushanbobfan.github.io/tree/main/comma">Source</a>.</p>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

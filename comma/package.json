@@ -1,0 +1,21 @@
+{
+  "name": "comma",
+  "version": "0.1.0",
+  "description": "Why no piano is ever in tune: twelve pure fifths overshoot seven octaves, and every tuning is a way of hiding the difference.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "serve": "node scripts/serve.js"
+  },
+  "keywords": [
+    "tuning",
+    "temperament",
+    "circle of fifths",
+    "pythagorean comma",
+    "music",
+    "education"
+  ],
+  "license": "MIT",
+  "author": "Jiayi Fan",
+  "private": false
+}
