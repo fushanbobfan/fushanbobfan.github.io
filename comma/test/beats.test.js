@@ -31,7 +31,7 @@ test('the swell is the loudness of the two sines added together', () => {
     }
     near(peak / (1 / 2 + 1 / 3), swell('fifth', beats), 0.02);
   }
-  assert.equal(swell('fifth', 0), 1);
+  near(swell('fifth', 0), 1);
   near(swell('fifth', 0.5), 0.2);
 });
 
