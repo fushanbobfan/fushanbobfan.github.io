@@ -88,6 +88,50 @@
         </div>
       </details>
     </section>
+    <section class="throb" aria-label="Why a mistuned chord throbs">
+      <h2>Why it throbs</h2>
+      <p>A string sounds its own note and, more softly, overtones at twice, three times, four times its frequency and
+        so on. When two notes are in a simple ratio, some of their overtones fall on the same pitch. When they almost
+        are, those overtones almost meet, and two sounds a hair apart drift in and out of step: loud, soft, loud. These
+        are beats, and tuners set a piano by counting them.</p>
+      <div class="controls">
+        <div class="field">
+          <label for="interval">Two notes a</label>
+          <select id="interval">
+            <option value="fifth">fifth apart</option>
+            <option value="major" selected>major third apart</option>
+            <option value="minor">minor third apart</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="octave">Where on the keyboard</label>
+          <select id="octave">
+            <option value="-1">an octave below the middle</option>
+            <option value="0" selected>around the middle</option>
+            <option value="1">an octave above the middle</option>
+          </select>
+        </div>
+        <div class="field grow">
+          <label for="off">Distance from pure: <output id="off-value" for="off"></output></label>
+          <input id="off" type="range" min="-50" max="50" step="0.1" value="0">
+        </div>
+        <div class="row">
+          <button type="button" id="hold">Hold the notes</button>
+          <button type="button" id="to-pure">Make it pure</button>
+          <button type="button" id="to-tuning">As the tuning has it</button>
+        </div>
+      </div>
+      <p id="meet-sentence"></p>
+      <div class="pan"><canvas id="combs" width="900" height="250" role="img"
+        aria-label="The overtones of the lower note drawn upwards and those of the upper note downwards along one line of pitch. The shaded pair should fall together."></canvas></div>
+      <p id="rate-sentence" class="now" aria-live="polite"></p>
+      <div class="pan"><canvas id="beat" width="900" height="200" role="img"
+        aria-label="How loud the shaded pair of overtones is over two seconds: it swells and shrinks once for every beat."></canvas></div>
+      <p class="caption">How loud the shaded pair is. The other overtones carry on underneath, so what you hear is a
+        throb inside the sound.</p>
+      <p>Hold the notes and move the slider: near pure, the throb slows down and stops. The same number of cents beats
+        twice as fast an octave higher, so one tuning is calm in the bass and busy in the treble.</p>
+    </section>
   </main>
 
   <footer>

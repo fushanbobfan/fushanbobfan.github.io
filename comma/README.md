@@ -31,6 +31,9 @@ Run the tests with `npm test` (Node 20 or later).
   either to hear it.
 - **Hear the difference**: any major chord, its third or its fifth, as tuned and
   pure, and a table of all twelve.
+- **Why it throbs**: the overtones of two notes side by side, the pair that
+  should fall together, and its loudness over two seconds. Hold the notes and
+  slide them to pure.
 
 ## The arithmetic
 
@@ -60,10 +63,22 @@ cents. Vallotti is given in its usual modern form; he divided the syntonic comma
 The notes keep one name each, so the third above F♯ is called B♭ and not A♯.
 On these keyboards they are the same key.
 
+## Beats
+
+In a ratio of `p` to `q`, overtone `p` of the lower note and overtone `q` of the
+upper one coincide. Mistuned, they are `|p f1 - q f2|` Hz apart, and their sum
+swells that many times a second. From middle C in equal temperament the fifth
+beats 0.9 times a second and the major third 10.4 times. The picture shows only
+the first such pair. The sound has ten overtones per note, each `1/n` as loud as
+the note itself, so a major third has a second pair beating twice as fast, and a
+fifth a third pair as well, three times as fast.
+
 ## Files
 
 - `src/tuning.js`: the tunings, their pitches and their errors
 - `src/wheel.js`: the dial and the circle of fifths
+- `src/beats.js`: which overtones meet, and how fast they beat
+- `src/scope.js`: the pictures of the overtones and the beat
 - `src/readout.js`: the sentences and the table
 - `src/sound.js`: sustained tones with ten overtones
 - `src/main.js`: the page

@@ -1,6 +1,7 @@
 // The page's sentences and table cells.
 
 import { NAMES, COMMA, chordErrors, stacked } from './tuning.js';
+import { INTERVALS } from './beats.js';
 
 export const TUNING_NOTES = {
   equal: 'Every fifth gives up a twelfth of the comma. All twelve keys come out alike, and none is pure: each fifth is '
@@ -51,4 +52,21 @@ export function chordRows(narrow) {
     const { fifth, major, minor } = chordErrors(narrow, k);
     return [name, size(fifth), size(major), size(minor)];
   });
+}
+
+const TIMES = { 2: 'twice', 3: 'three times', 4: 'four times', 5: 'five times', 6: 'six times' };
+
+export function meetText(interval, { meet }, [lower, upper]) {
+  const { up, low, name } = INTERVALS[interval];
+  const said = TIMES[up][0].toUpperCase() + TIMES[up].slice(1);
+  return `In a ${name}, ${up} to ${low}, the two notes have overtones that should fall together. ${said} the `
+    + `frequency of ${lower} is ${meet[0].toFixed(1)} Hz, and ${TIMES[low]} the frequency of ${upper} is `
+    + `${meet[1].toFixed(1)} Hz.`;
+}
+
+export function rateText(rate) {
+  if (rate < 0.005) return 'They coincide, so the sound holds steady.';
+  if (rate < 0.75) return `They are ${rate.toFixed(2)} Hz apart: one slow swell every ${(1 / rate).toFixed(1)} seconds.`;
+  if (rate < 15) return `They are ${rate.toFixed(1)} Hz apart, so together they throb ${rate.toFixed(1)} times a second.`;
+  return `They are ${rate.toFixed(1)} Hz apart, too fast to count. The throbbing blurs into a rough buzz.`;
 }

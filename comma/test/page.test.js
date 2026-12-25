@@ -12,16 +12,25 @@ function element(attrs = {}) {
   const el = {
     textContent: '',
     children: [],
+    ...attrs,
     attributes: {},
     setAttribute: (name, value) => { el.attributes[name] = value; },
-    ...attrs,
     addEventListener: (type, fn) => (listeners[type] ||= []).push(fn),
     dispatch: (type, event = {}) => (listeners[type] || []).forEach((fn) => fn({ type, target: el, ...event })),
     click: () => el.dispatch('click'),
     append: (...kids) => el.children.push(...kids),
     replaceChildren: (...kids) => { el.children = kids; },
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 240, height: 240 }),
-    getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }),
+    drawn: '',
+    parentElement: { scrollWidth: 720, clientWidth: 320, scrollLeft: 0 },
+    // Keeps the points of the last picture.
+    getContext: () => new Proxy({}, {
+      get: (_, key) => (...args) => {
+        if (key === 'fillRect' && args[0] === 0) el.drawn = '';
+        if (key === 'lineTo') el.drawn += args.map((v) => v.toFixed(2));
+      },
+      set: () => true,
+    }),
   };
   return el;
 }
@@ -32,20 +41,31 @@ for (const m of html.matchAll(/<(input|select|canvas|button|output|p|tbody)\b([^
   byId[m[3]] = element({ value: get('value') });
 }
 byId.part.value = 'chord';
+byId.interval.value = 'major';
+byId.octave.value = '0';
 
 const played = [];
+const moved = [];
+let frames = [];
 let released = 0;
+let stops = [];
+let audio;
+let still = false;
+globalThis.matchMedia = () => ({ get matches() { return still; } });
 const gains = [];
 let timers = [];
 globalThis.document = { getElementById: (id) => byId[id], createElement: () => element() };
 globalThis.setTimeout = (fn, _, ...args) => timers.push(() => fn(...args));
 globalThis.clearTimeout = () => { timers = []; };
+globalThis.requestAnimationFrame = (fn) => frames.push(fn);
+globalThis.cancelAnimationFrame = () => { frames = []; };
 globalThis.AudioContext = class {
+  constructor() { audio = this; }
   currentTime = 0;
   resume() {}
   createPeriodicWave() {}
   param() {
-    return { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {}, setTargetAtTime: (v) => { if (v === 0) released++; } };
+    return { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {}, setTargetAtTime: (v) => { if (v === 0) released++; else moved.push(v); } };
   }
   createGain() {
     const node = { gain: this.param(), connect: (to) => to };
@@ -53,7 +73,7 @@ globalThis.AudioContext = class {
     return node;
   }
   createOscillator() {
-    const osc = { frequency: this.param(), setPeriodicWave() {}, connect: (to) => to, stop() {}, start: () => played.push(osc.frequency.value) };
+    const osc = { frequency: this.param(), setPeriodicWave() {}, connect: (to) => to, stop: (t) => stops.push(t), start: () => played.push(osc.frequency.value) };
     return osc;
   }
 };
@@ -118,6 +138,49 @@ test('the stack climbs a fifth at a time and ends on both Cs; the slider breaks 
   assert.match(text('stack-sentence'), /^5 fifths land on B/);
 });
 
+test('the beats section follows the chord and the tuning', () => {
+  set('tuning', 'equal');
+  set('root', 0);
+  assert.equal(text('off-value'), '13.7 cents wide');
+  assert.match(text('meet-sentence'), /Five times the frequency of C is 1308\.1 Hz, and four times the frequency of E is 1318\.5 Hz/);
+  assert.match(text('rate-sentence'), /throb 10\.4 times a second/);
+  set('octave', 1);
+  assert.match(text('rate-sentence'), /20\.8 Hz apart, too fast/);
+  set('octave', 0);
+  set('tuning', 'meantone');
+  assert.equal(text('off-value'), 'pure');
+  set('interval', 'fifth');
+  assert.equal(text('off-value'), '5.4 cents narrow');
+  byId['to-pure'].click();
+  assert.match(text('rate-sentence'), /holds steady/);
+  byId['to-tuning'].click();
+  assert.equal(text('off-value'), '5.4 cents narrow');
+});
+
+test('held notes follow the slider, and any other sound lets them go', () => {
+  byId['to-pure'].click();
+  byId.stop.click();
+  stops = [];
+  assert.ok(close(heard(() => byId.hold.click()), [1, 3 / 2]));
+  assert.equal(text('hold'), 'Let go');
+  assert.equal(stops.length, 0);
+  assert.equal(frames.length, 1);
+  moved.length = 0;
+  set('off', 12);
+  assert.ok(Math.abs(moved[1] / moved[0] - 1.5 * 2 ** (12 / 1200)) < 1e-9);
+  byId.pure.click();
+  assert.equal(text('hold'), 'Hold the notes');
+  assert.equal(frames.length, 0);
+  byId.stop.click();
+  byId.hold.click();
+  stops = [];
+  released = 0;
+  byId.hold.click();
+  assert.equal(text('hold'), 'Hold the notes');
+  assert.equal(stops.length, 2);
+  assert.equal(released, 2);
+});
+
 test('the button for both Cs plays them and fills the dial', () => {
   set('stack', 5);
   assert.ok(close(heard(() => byId.both.click()), [1, 3 ** 12 / 2 ** 19]));
@@ -151,4 +214,43 @@ test('the menus change the chord, the part played and the note about the tuning'
   byId.part.value = 'third';
   assert.ok(close(heard(() => byId.pure.click()), [1, 5 / 4]));
   assert.ok(close(heard(() => byId.tuned.click()), [1, 81 / 64]));
+});
+
+test('the pictures follow the slider, and the beat moves with the sound that has been heard', () => {
+  set('interval', 'major');
+  const [combs, beat] = [byId.combs.drawn, byId.beat.drawn];
+  assert.ok(combs.length > 100 && beat.length > 100);
+  set('off', 30);
+  assert.notEqual(byId.combs.drawn, combs);
+  assert.notEqual(byId.beat.drawn, beat);
+  audio.currentTime = 10;
+  audio.outputLatency = 0.05;
+  byId.hold.click();
+  const frame = (time) => {
+    audio.currentTime = time;
+    frames.splice(0).forEach((fn) => fn());
+    return byId.beat.drawn;
+  };
+  // Nothing has left the speakers yet at 10.08.
+  const waiting = frame(10.08);
+  assert.equal(frame(10.085), waiting);
+  const moving = frame(10.11);
+  assert.notEqual(moving, waiting);
+  assert.notEqual(frame(10.13), moving);
+  assert.equal(frames.length, 1);
+  byId.hold.click();
+});
+
+test('choosing an interval brings its shaded pair to the middle of a narrow screen', () => {
+  set('interval', 'minor');
+  const pan = byId.combs.parentElement;
+  assert.ok(Math.abs(pan.scrollLeft + 160 - 720 * (30 + 840 * 6 / 10.4) / 900) < 1e-6);
+});
+
+test('with reduced motion the notes are held and the picture stays put', () => {
+  still = true;
+  assert.equal(heard(() => byId.hold.click()).length, 2);
+  assert.equal(frames.length, 0);
+  byId.hold.click();
+  still = false;
 });

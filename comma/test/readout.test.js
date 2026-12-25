@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TUNING_NOTES, stackText, chordText, chordRows, size } from '../src/readout.js';
+import { TUNING_NOTES, stackText, chordText, chordRows, size, rateText } from '../src/readout.js';
 import { TUNINGS, NAMES, chordErrors } from '../src/tuning.js';
 
 const major = (key, name) => chordErrors(TUNINGS[key].narrow, NAMES.indexOf(name)).major.toFixed(1);
@@ -60,4 +60,11 @@ test('the table has a row for every chord', () => {
   assert.equal(rows.length, 12);
   assert.deepEqual(rows[0], ['C', '2.0 cents narrow', '13.7 cents wide', '15.6 cents narrow']);
   assert.equal(size(0.01), 'pure');
+});
+
+test('the rate of beating is told in the terms that suit it', () => {
+  assert.match(rateText(0), /holds steady/);
+  assert.match(rateText(0.25), /one slow swell every 4\.0 seconds/);
+  assert.match(rateText(6.93), /throb 6\.9 times a second/);
+  assert.match(rateText(30), /too fast to count/);
 });
