@@ -89,6 +89,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   outline-offset: 2px;
 }
 
+.caption { margin-top: 8px; color: var(--muted); font-size: 0.93rem; }
 .now { font-size: 1.12rem; }
 #tuning-note { min-height: 9.4em; }
 summary { cursor: pointer; }

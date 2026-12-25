@@ -65,6 +65,6 @@ test('the table has a row for every chord', () => {
 test('the rate of beating is told in the terms that suit it', () => {
   assert.match(rateText(0), /holds steady/);
   assert.match(rateText(0.25), /one slow swell every 4\.0 seconds/);
-  assert.match(rateText(6.93), /throbs 6\.9 times a second/);
+  assert.match(rateText(6.93), /throb 6\.9 times a second/);
   assert.match(rateText(30), /too fast to count/);
 });

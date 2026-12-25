@@ -70,8 +70,8 @@ upper one coincide. Mistuned, they are `|p f1 - q f2|` Hz apart, and their sum
 swells that many times a second. From middle C in equal temperament the fifth
 beats 0.9 times a second and the major third 10.4 times. The picture shows only
 the first such pair. The sound has ten overtones per note, each `1/n` as loud as
-the note itself, so in a fifth or a major third the next pair is heard too, beating
-twice as fast.
+the note itself, so a major third has a second pair beating twice as fast, and a
+fifth a third pair as well, three times as fast.
 
 ## Files
 
