@@ -2,6 +2,7 @@
 
 import { NAMES, COMMA, chordErrors, stacked } from './tuning.js';
 import { INTERVALS } from './beats.js';
+import { LAST, harshness } from './keys.js';
 
 export const TUNING_NOTES = {
   equal: 'Every fifth gives up a twelfth of the comma. All twelve keys come out alike, and none is pure: each fifth is '
@@ -69,4 +70,25 @@ export function rateText(rate) {
   if (rate < 0.75) return `They are ${rate.toFixed(2)} Hz apart: one slow swell every ${(1 / rate).toFixed(1)} seconds.`;
   if (rate < 15) return `They are ${rate.toFixed(1)} Hz apart, so the sound throbs ${rate.toFixed(1)} times a second.`;
   return `They are ${rate.toFixed(1)} Hz apart, too fast to count. The throbbing blurs into a rough buzz.`;
+}
+
+export function keyText(narrow, k) {
+  const chords = `${NAMES[k]}, ${NAMES[(k + 11) % 12]} and ${NAMES[(k + 1) % 12]} major`;
+  const off = harshness(narrow, k);
+  return off < 0.05
+    ? `In ${NAMES[k]} the chords are ${chords}, and all three have pure major thirds.`
+    : `In ${NAMES[k]} the chords are ${chords}. Their major thirds are ${off.toFixed(1)} cents from pure on average.`;
+}
+
+export function ownNote(narrow) {
+  const wide = narrow.map((_, k) => Math.abs(chordErrors(narrow, k).major));
+  const [best, worst] = [Math.min(...wide), Math.max(...wide)];
+  const say = (w) => `${NAMES[wide.indexOf(w)]}, ${size(chordErrors(narrow, wide.indexOf(w)).major)}`;
+  return `Your own. The major third nearest to pure is on ${say(best)}, and the furthest is on ${say(worst)}.`;
+}
+
+export function lastText(narrow) {
+  const off = -narrow[LAST];
+  const end = Math.abs(off) > 12 ? ' That is a wolf.' : '';
+  return `The last fifth, from ${NAMES[LAST]} to ${NAMES[LAST + 1]}, comes out ${size(off)}.${end}`;
 }

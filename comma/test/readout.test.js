@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TUNING_NOTES, stackText, chordText, chordRows, size, rateText } from '../src/readout.js';
+import { TUNING_NOTES, stackText, chordText, chordRows, size, rateText, keyText, ownNote, lastText } from '../src/readout.js';
 import { TUNINGS, NAMES, chordErrors } from '../src/tuning.js';
 
 const major = (key, name) => chordErrors(TUNINGS[key].narrow, NAMES.indexOf(name)).major.toFixed(1);
@@ -67,4 +67,12 @@ test('the rate of beating is told in the terms that suit it', () => {
   assert.match(rateText(0.25), /one slow swell every 4\.0 seconds/);
   assert.match(rateText(6.93), /throbs 6\.9 times a second/);
   assert.match(rateText(30), /too fast to count/);
+});
+
+test('a key and a tuning of one\'s own are described by their numbers', () => {
+  assert.equal(keyText(TUNINGS.meantone.narrow, 0), 'In C the chords are C, F and G major, and all three have pure major thirds.');
+  assert.match(keyText(TUNINGS.meantone.narrow, 5), /^In B the chords are B, E and F♯ major\. .* 27\.4 cents/);
+  assert.match(ownNote(TUNINGS.werckmeister.narrow), /nearest to pure is on C, 3\.9 cents wide, and the furthest is on F♯, 21\.5 cents wide/);
+  assert.match(lastText(TUNINGS.meantone.narrow), /from G♯ to E♭, comes out 35\.7 cents wide\. That is a wolf\./);
+  assert.doesNotMatch(lastText(TUNINGS.equal.narrow), /wolf/);
 });
