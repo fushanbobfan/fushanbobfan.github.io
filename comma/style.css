@@ -70,7 +70,7 @@ canvas {
 .controls .field { margin: 0; }
 .field.grow { flex: 1 1 220px; }
 .field label { font-size: 0.95rem; color: var(--muted); }
-.field output { color: var(--ink); }
+.field output, .field label span { color: var(--ink); }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 input[type="range"] { width: 100%; accent-color: var(--accent); }
 
@@ -89,6 +89,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   outline-offset: 2px;
 }
 
+#keys { cursor: pointer; }
+.sliders { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px 28px; }
+.sliders .field { margin: 0; }
 .caption { margin-top: 8px; color: var(--muted); font-size: 0.93rem; }
 .now { font-size: 1.12rem; }
 #tuning-note { min-height: 9.4em; }

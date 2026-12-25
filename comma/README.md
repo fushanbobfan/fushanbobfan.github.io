@@ -34,6 +34,10 @@ Run the tests with `npm test` (Node 20 or later).
 - **Why it throbs**: the overtones of two notes side by side, the pair that
   should fall together, and its loudness over two seconds. Hold the notes and
   slide them to pure.
+- **The same three chords in every key**: how far from pure the major
+  thirds of each key's home chord and its two neighbours are, and a four-chord cadence to hear in any key.
+- **Share it out yourself**: set eleven fifths by hand and see what is left for
+  the twelfth. The page's address holds the tuning.
 
 ## The arithmetic
 
@@ -47,6 +51,10 @@ A cent is 1/1200 of an octave: a ratio `r` is `1200 log2(r)` cents. A pure fifth
 A tuning is stored as twelve numbers, how far each fifth falls short of pure, and
 they always add up to the Pythagorean comma. The major third on a note is wide by
 21.506 less what the four fifths above that note give up between them.
+
+Every fifth is part of four major thirds, so the twelve thirds together are
+12 × 21.506 − 4 × 23.460 cents wide. That is 13.7 each on average, whatever the
+tuning.
 
 | Tuning | Fifths that give way |
 |---|---|
@@ -79,6 +87,9 @@ fifth a third pair as well, three times as fast.
 - `src/wheel.js`: the dial and the circle of fifths
 - `src/beats.js`: which overtones meet, and how fast they beat
 - `src/scope.js`: the pictures of the overtones and the beat
+- `src/keys.js`: a cadence in any key, and setting one fifth at the last one's cost
+- `src/chart.js`: the columns for the twelve keys
+- `src/link.js`: a tuning in the page's address
 - `src/readout.js`: the sentences and the table
 - `src/sound.js`: sustained tones with ten overtones
 - `src/main.js`: the page
