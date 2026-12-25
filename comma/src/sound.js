@@ -38,19 +38,21 @@ function start(tones, seconds) {
   const ctx = ready();
   silence();
   const from = ctx.currentTime + 0.04;
+  // Three notes at full level stay just clear of clipping.
+  const level = Math.min(1, 3 / tones.length);
   for (const hertz of tones) {
     const osc = ctx.createOscillator();
     osc.setPeriodicWave(wave);
     osc.frequency.value = hertz;
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0, from);
-    gain.gain.linearRampToValueAtTime(1, from + 0.04);
+    gain.gain.linearRampToValueAtTime(level, from + 0.04);
     // Fades a note out early without touching the envelope above, which would click.
     const release = ctx.createGain();
     osc.connect(gain).connect(release).connect(out);
     osc.start(from);
     if (seconds) {
-      gain.gain.setValueAtTime(1, from + seconds - 0.3);
+      gain.gain.setValueAtTime(level, from + seconds - 0.3);
       gain.gain.linearRampToValueAtTime(0, from + seconds);
       osc.stop(from + seconds + 0.05);
     }
