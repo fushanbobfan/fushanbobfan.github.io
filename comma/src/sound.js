@@ -2,9 +2,7 @@
 // between overtones.
 
 import { frequency } from './tuning.js';
-
-export const OVERTONES = 10;
-export const loudness = (n) => 1 / n;
+import { OVERTONES, loudness } from './beats.js';
 
 let audio = null;
 let wave = null;
