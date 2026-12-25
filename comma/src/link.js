@@ -7,12 +7,12 @@ export const LIMITS = { min: -6, max: 12 };
 
 export function toHash(key, narrow) {
   if (key !== 'own') return `#${key}`;
-  return `#own=${narrow.filter((_, k) => k !== LAST).map((n) => String(Number(n.toFixed(2)))).join(',')}`;
+  return `#own=${narrow.filter((_, k) => k !== LAST).map((n) => String(Number(n.toFixed(4)))).join(',')}`;
 }
 
 // { key, narrow } or null for anything that is not a tuning.
 export function fromHash(hash) {
-  const [key, list] = hash.replace(/^#/, '').split('=');
+  const [key, list] = hash.replace(/^#/, '').replace(/%2C/gi, ',').split('=');
   if (Object.hasOwn(TUNINGS, key)) return { key, narrow: TUNINGS[key].narrow };
   if (key !== 'own' || !list) return null;
   const gives = list.split(',').map((s) => (s.trim() ? Number(s) : NaN));

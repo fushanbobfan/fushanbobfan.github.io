@@ -33,6 +33,17 @@ test('every chord of the cadence is a major chord of the tuning', () => {
   }
 });
 
+test('no voice of a cadence strays from its place on the keyboard', () => {
+  for (const { narrow } of Object.values(TUNINGS)) {
+    for (let k = 0; k < 12; k++) {
+      cadence(narrow, k).forEach((chord, i) => chord.forEach((c, j) => {
+        const evenly = cadence(TUNINGS.equal.narrow, k)[i][j];
+        assert.ok(Math.abs(c - evenly) < 45, `${NAMES[k]} ${i} ${j}: ${c} beside ${evenly}`);
+      }));
+    }
+  }
+});
+
 test('meantone is sweet in C and harsh in F sharp, and equal temperament the same everywhere', () => {
   near(harshness(TUNINGS.meantone.narrow, 0), 0);
   near(harshness(TUNINGS.meantone.narrow, 6), 41.059, 0.001);
@@ -68,7 +79,7 @@ test('tunings survive a trip through the address', () => {
   const own = withFifth(TUNINGS.equal.narrow, 0, -3.5);
   const back = fromHash(toHash('own', own));
   assert.equal(back.key, 'own');
-  back.narrow.forEach((n, k) => near(n, own[k], 0.06));
+  back.narrow.forEach((n, k) => near(n, own[k], 0.001));
   near(sum(back.narrow), COMMA);
 });
 
@@ -78,4 +89,5 @@ test('addresses that are not tunings are turned away', () => {
     assert.equal(fromHash(bad), null, bad);
   }
   assert.ok(fromHash(`#own=${eleven(12)}`));
+  assert.deepEqual(fromHash(`#own=${eleven(1).replaceAll(',', '%2C')}`), fromHash(`#own=${eleven(1)}`));
 });
