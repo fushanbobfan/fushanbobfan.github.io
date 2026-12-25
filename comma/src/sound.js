@@ -8,6 +8,7 @@ let audio = null;
 let wave = null;
 let out = null;
 let ringing = [];
+let began = 0;
 
 function ready() {
   if (!audio) {
@@ -38,6 +39,7 @@ function start(tones, seconds) {
   const ctx = ready();
   silence();
   const from = ctx.currentTime + 0.04;
+  began = from;
   for (const hertz of tones) {
     const osc = ctx.createOscillator();
     osc.setPeriodicWave(wave);
@@ -68,3 +70,6 @@ export const hold = (tones) => start(tones, 0);
 export function retune(tones) {
   ringing.forEach(({ osc }, i) => osc.frequency.setTargetAtTime(tones[i], audio.currentTime, 0.01));
 }
+
+// Seconds of the present sound that have left the speakers.
+export const heard = () => Math.max(0, audio.currentTime - began - (audio.outputLatency || 0));
