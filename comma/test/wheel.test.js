@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { drawDial, drawWheel, pickWheel, tint, signed, dialAngle, SIZE, WHEEL } from '../src/wheel.js';
-import { TUNINGS } from '../src/tuning.js';
+import { TUNINGS, NAMES, chordErrors } from '../src/tuning.js';
 
 // Records the text written, with where it lands.
 function recorder() {
@@ -33,6 +33,35 @@ test('the wheel writes each fifth and each third once', () => {
   assert.equal(said.filter((s) => s === '+35.7').length, 1);
   assert.equal(said.filter((s) => s === 'pure').length, 8);
   assert.equal(said.filter((s) => s === '+41.1').length, 4);
+});
+
+test('each number on the wheel sits on what it measures', () => {
+  const { ctx, words } = recorder();
+  const { narrow } = TUNINGS.werckmeister;
+  drawWheel(ctx, narrow, 0);
+  const numbers = words.filter((w) => /pure|^[+−]/.test(w.s));
+  assert.equal(numbers.length, 24);
+  for (const { s, x, y } of numbers) {
+    const { part, k } = pickWheel(x, y);
+    const errors = chordErrors(narrow, k);
+    assert.equal(s, signed(part === 'fifth' ? errors.fifth : errors.major), `${part} ${k}`);
+  }
+  for (const [k, name] of NAMES.entries()) {
+    const { x, y } = words.find((w) => w.s === name);
+    assert.deepEqual(pickWheel(x, y), { part: 'chord', k });
+  }
+});
+
+test('the gap is shaded once the stack is full, and the chosen chord is ringed', () => {
+  const calls = (draw) => {
+    const made = [];
+    draw(new Proxy({}, { get: (_, key) => () => made.push(key), set: () => true }));
+    return made.filter((key) => key === 'closePath' || key === 'stroke').length;
+  };
+  const dial = (count) => calls((ctx) => drawDial(ctx, count));
+  assert.equal(dial(12), dial(11) + 1);
+  const wheel = (chosen) => calls((ctx) => drawWheel(ctx, TUNINGS.equal.narrow, chosen));
+  assert.equal(wheel(4), wheel(null) + 1);
 });
 
 test('pointing at the wheel finds chords and fifths', () => {

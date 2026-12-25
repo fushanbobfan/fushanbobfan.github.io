@@ -26,10 +26,8 @@ function ready() {
 export function silence() {
   if (!audio) return;
   const now = audio.currentTime;
-  for (const { osc, gain } of ringing) {
-    if (gain.gain.cancelAndHoldAtTime) gain.gain.cancelAndHoldAtTime(now);
-    else gain.gain.cancelScheduledValues(now);
-    gain.gain.setTargetAtTime(0, now, 0.03);
+  for (const { osc, release } of ringing) {
+    release.gain.setTargetAtTime(0, now, 0.03);
     osc.stop(now + 0.25);
   }
   ringing = [];
@@ -47,14 +45,16 @@ function start(tones, seconds) {
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0, from);
     gain.gain.linearRampToValueAtTime(1, from + 0.04);
-    osc.connect(gain).connect(out);
+    // Fades a note out early without touching the envelope above, which would click.
+    const release = ctx.createGain();
+    osc.connect(gain).connect(release).connect(out);
     osc.start(from);
     if (seconds) {
       gain.gain.setValueAtTime(1, from + seconds - 0.3);
       gain.gain.linearRampToValueAtTime(0, from + seconds);
       osc.stop(from + seconds + 0.05);
     }
-    ringing.push({ osc, gain });
+    ringing.push({ osc, release });
   }
 }
 

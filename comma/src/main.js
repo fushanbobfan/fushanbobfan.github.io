@@ -106,6 +106,7 @@ function showTuning() {
 }
 
 function stopClimb() {
+  $('stack-sentence').setAttribute('aria-live', 'polite');
   clearTimeout(climbing);
 }
 
@@ -134,13 +135,17 @@ function toggleHold() {
 // The first C beside the C that twelve fifths arrive at.
 function playBoth() {
   clearStage();
+  $('stack').value = '12';
+  showStack();
   sound([0, stacked(12)], 4);
 }
 
 function climb(count) {
-  $('stack').value = String(count);
-  showStack();
   if (count < 12) {
+    // Twelve announcements in seven seconds would pile up in a screen reader.
+    $('stack-sentence').setAttribute('aria-live', 'off');
+    $('stack').value = String(count);
+    showStack();
     sound([stacked(count)], NOTE);
     climbing = setTimeout(climb, NOTE * 1000, count + 1);
   } else {

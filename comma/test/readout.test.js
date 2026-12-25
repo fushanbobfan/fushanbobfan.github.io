@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TUNING_NOTES, stackText, chordText, chordRows, size } from '../src/readout.js';
+import { TUNING_NOTES, stackText, chordText, chordRows, size, rateText } from '../src/readout.js';
 import { TUNINGS, NAMES, chordErrors } from '../src/tuning.js';
 
 const major = (key, name) => chordErrors(TUNINGS[key].narrow, NAMES.indexOf(name)).major.toFixed(1);
@@ -19,6 +19,21 @@ test('the numbers in the notes are the numbers of the tunings', () => {
   const steps = ['G', 'D', 'A', 'E', 'B'].map((n) => Number(major('vallotti', n)));
   steps.slice(1).forEach((e, i) => assert.ok(e > steps[i]));
   assert.equal(major('kirnberger', 'C'), '0.0');
+});
+
+// Every number of cents in the prose is one the tuning has, or the comma's.
+test('the notes quote no other numbers', () => {
+  for (const [key, note] of Object.entries(TUNING_NOTES)) {
+    const { narrow } = TUNINGS[key];
+    const real = new Set(NAMES.flatMap((_, k) => Object.values(chordErrors(narrow, k)).map((e) => Math.abs(e).toFixed(1))));
+    const quoted = note.match(/\d+\.\d/g) || [];
+    for (const n of quoted) assert.ok(real.has(n), `${key}: ${n}`);
+    if (!['equal', 'kirnberger'].includes(key)) assert.ok(quoted.length, key);
+  }
+  assert.match(TUNING_NOTES.equal, /2 cents narrow.*nearly 14 cents wide/);
+  assert.match(TUNING_NOTES.meantone, /each give up 5\.4 cents.*twelfth is 35\.7 cents too wide/);
+  assert.match(TUNING_NOTES.werckmeister, /3\.9 cents wide on C and F, and 21\.5 on F♯, C♯ and G♯/);
+  assert.match(TUNING_NOTES.vallotti, /5\.9 cents wide on F, C and G .* 21\.5 on B, F♯ and C♯/);
 });
 
 test('the stack is told step by step', () => {
@@ -45,4 +60,11 @@ test('the table has a row for every chord', () => {
   assert.equal(rows.length, 12);
   assert.deepEqual(rows[0], ['C', '2.0 cents narrow', '13.7 cents wide', '15.6 cents narrow']);
   assert.equal(size(0.01), 'pure');
+});
+
+test('the rate of beating is told in the terms that suit it', () => {
+  assert.match(rateText(0), /holds steady/);
+  assert.match(rateText(0.25), /one slow swell every 4\.0 seconds/);
+  assert.match(rateText(6.93), /throbs 6\.9 times a second/);
+  assert.match(rateText(30), /too fast to count/);
 });

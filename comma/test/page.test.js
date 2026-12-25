@@ -38,6 +38,8 @@ byId.octave.value = '0';
 const played = [];
 const moved = [];
 let frames = [];
+let released = 0;
+const gains = [];
 let timers = [];
 globalThis.document = { getElementById: (id) => byId[id], createElement: () => element() };
 globalThis.setTimeout = (fn, _, ...args) => timers.push(() => fn(...args));
@@ -49,9 +51,13 @@ globalThis.AudioContext = class {
   resume() {}
   createPeriodicWave() {}
   param() {
-    return { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {}, setTargetAtTime: (v) => moved.push(v) };
+    return { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {}, setTargetAtTime: (v) => { if (v === 0) released++; else moved.push(v); } };
   }
-  createGain() { return { gain: this.param(), connect: (to) => to }; }
+  createGain() {
+    const node = { gain: this.param(), connect: (to) => to };
+    gains.push(node.gain);
+    return node;
+  }
   createOscillator() {
     const osc = { frequency: this.param(), setPeriodicWave() {}, connect: (to) => to, stop() {}, start: () => played.push(osc.frequency.value) };
     return osc;
@@ -105,10 +111,13 @@ test('clicking the wheel picks and plays what is there', () => {
 test('the stack climbs a fifth at a time and ends on both Cs; the slider breaks it off', () => {
   byId.climb.click();
   assert.equal(text('stack-value'), '0');
-  for (let i = 1; i <= 11; i++) timers.splice(0).forEach((fn) => fn());
+  assert.equal(byId['stack-sentence'].attributes['aria-live'], 'off');
+  for (let i = 1; i <= 11; i++) assert.equal(heard(() => timers.splice(0).forEach((fn) => fn())).length, 1);
   assert.equal(text('stack-value'), '11');
   const both = heard(() => timers.splice(0).forEach((fn) => fn()));
   assert.ok(close(both, [1, 3 ** 12 / 2 ** 19]));
+  assert.equal(text('stack-value'), '12');
+  assert.equal(byId['stack-sentence'].attributes['aria-live'], 'polite');
   byId.climb.click();
   set('stack', 5);
   assert.equal(timers.length, 0);
@@ -148,4 +157,39 @@ test('held notes follow the slider, and any other sound lets them go', () => {
   byId.hold.click();
   byId.hold.click();
   assert.equal(byId.hold.attributes['aria-pressed'], 'false');
+});
+
+test('the button for both Cs plays them and fills the dial', () => {
+  set('stack', 5);
+  assert.ok(close(heard(() => byId.both.click()), [1, 3 ** 12 / 2 ** 19]));
+  assert.equal(text('stack-value'), '12');
+});
+
+test('a new sound and Stop each fade out what was ringing', () => {
+  byId.part.value = 'chord';
+  byId.stop.click();
+  released = 0;
+  byId.pure.click();
+  assert.equal(released, 0);
+  byId.tuned.click();
+  assert.equal(released, 3);
+  byId.stop.click();
+  assert.equal(released, 6);
+  byId.stop.click();
+  assert.equal(released, 6);
+});
+
+test('three full notes together stay below clipping', () => {
+  const notes = Array.from({ length: 10 }, (_, i) => 1 / (i + 1)).reduce((a, b) => a + b);
+  assert.ok(3 * notes * gains[0].value < 1 && gains[0].value > 0.02);
+});
+
+test('the menus change the chord, the part played and the note about the tuning', () => {
+  set('tuning', 'pythagorean');
+  assert.match(text('tuning-note'), /wolf/);
+  set('root', 1);
+  assert.match(text('chord-sentence'), /^G major/);
+  byId.part.value = 'third';
+  assert.ok(close(heard(() => byId.pure.click()), [1, 5 / 4]));
+  assert.ok(close(heard(() => byId.tuned.click()), [1, 81 / 64]));
 });
