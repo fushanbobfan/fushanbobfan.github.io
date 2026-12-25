@@ -21,6 +21,21 @@ test('the numbers in the notes are the numbers of the tunings', () => {
   assert.equal(major('kirnberger', 'C'), '0.0');
 });
 
+// Every number of cents in the prose is one the tuning has, or the comma's.
+test('the notes quote no other numbers', () => {
+  for (const [key, note] of Object.entries(TUNING_NOTES)) {
+    const { narrow } = TUNINGS[key];
+    const real = new Set(NAMES.flatMap((_, k) => Object.values(chordErrors(narrow, k)).map((e) => Math.abs(e).toFixed(1))));
+    const quoted = note.match(/\d+\.\d/g) || [];
+    for (const n of quoted) assert.ok(real.has(n), `${key}: ${n}`);
+    if (!['equal', 'kirnberger'].includes(key)) assert.ok(quoted.length, key);
+  }
+  assert.match(TUNING_NOTES.equal, /2 cents narrow.*nearly 14 cents wide/);
+  assert.match(TUNING_NOTES.meantone, /each give up 5\.4 cents.*twelfth is 35\.7 cents too wide/);
+  assert.match(TUNING_NOTES.werckmeister, /3\.9 cents wide on C and F, and 21\.5 on F♯, C♯ and G♯/);
+  assert.match(TUNING_NOTES.vallotti, /5\.9 cents wide on F, C and G .* 21\.5 on B, F♯ and C♯/);
+});
+
 test('the stack is told step by step', () => {
   assert.match(stackText(0), /^Start on C/);
   assert.match(stackText(1), /^One fifth lands on G, 2\.0 cents above/);
