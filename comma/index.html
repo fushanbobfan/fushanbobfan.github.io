@@ -130,6 +130,31 @@
       <p>Hold the notes and move the slider: near pure, the throb slows down and stops. The same number of cents beats
         twice as fast an octave higher, so one tuning is calm in the bass and busy in the treble.</p>
     </section>
+
+    <section class="keys" aria-label="The same chords in every key">
+      <h2>The same three chords in every key</h2>
+      <p>Many songs lean on three chords: the one they end on and its two neighbours on the circle. Each column is a
+        key, as high as the major thirds of those three chords are out of tune, in cents. Click one to hear the chords
+        there. In equal temperament every key sounds the same, only higher or lower. In the older tunings each key has
+        a colour of its own.</p>
+      <div class="pan"><canvas id="keys" width="900" height="250" role="img"
+        aria-label="Twelve columns, one for each key from G sharp through C to C sharp. The taller the column, the further its chords are from pure."></canvas></div>
+      <p id="key-sentence" class="now" aria-live="polite"></p>
+      <div class="row">
+        <button type="button" id="play-key">Play the chosen key</button>
+        <button type="button" id="play-far">Play the key across the circle</button>
+      </div>
+
+      <h2>Share it out yourself</h2>
+      <p>Tuners go round the circle one fifth at a time, and the last fifth is whatever is left. Set how much each of
+        the first eleven gives up, starting from the tuning chosen above, and see what becomes of the twelfth. The
+        address of this page follows your tuning, so you can keep it or send it to someone.</p>
+      <div class="sliders" id="gives"></div>
+      <p id="last-sentence" class="now"></p>
+      <p>There is no winning. However the comma is shared, the twelve major thirds are 13.7 cents wide on average: each
+        fifth is part of four of them, and the fifths together always give up the same. Sweeten one key and another
+        pays for it. Equal temperament makes everyone pay the same.</p>
+    </section>
   </main>
 
   <footer>

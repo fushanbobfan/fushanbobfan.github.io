@@ -1,12 +1,16 @@
 import { TUNINGS, NAMES, chord, pureChord, stacked } from './tuning.js';
 import { drawDial, drawWheel, pickWheel, SIZE } from './wheel.js';
-import { TUNING_NOTES, stackText, chordText, chordRows, size, meetText, rateText } from './readout.js';
+import { TUNING_NOTES, stackText, chordText, chordRows, size, meetText, rateText, keyText, ownNote, lastText } from './readout.js';
 import { pair, inTuning } from './beats.js';
 import { drawCombs, drawBeat } from './scope.js';
+import { ORDER, LAST, cadence, withFifth } from './keys.js';
+import { drawKeys, pickKey, WIDE } from './chart.js';
+import { toHash, fromHash, LIMITS } from './link.js';
 import { sound, silence, hold, retune } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 const NOTE = 0.55;
+const CHORD = 1.1;
 
 // Draw at the screen's own resolution while keeping the drawing's coordinates.
 const ratio = Math.min(3, Math.max(1, globalThis.devicePixelRatio || 1));
@@ -21,6 +25,7 @@ const dial = surface($('dial'));
 const wheel = surface($('wheel'));
 const combs = surface($('combs'));
 const beat = surface($('beat'));
+const keys = surface($('keys'));
 
 let climbing = 0;
 let held = false;
@@ -29,7 +34,9 @@ let phase = 0;
 let last = null;
 let loop = 0;
 const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const narrow = () => TUNINGS[$('tuning').value].narrow;
+// The tuning on the page; the menu's `own` is whatever the sliders have made of the last one.
+let current = TUNINGS.equal.narrow;
+const narrow = () => current;
 const root = () => Number($('root').value);
 
 function option(value, label) {
@@ -87,11 +94,18 @@ function frame(now) {
 function showChord() {
   drawWheel(wheel, narrow(), root());
   $('chord-sentence').textContent = chordText(narrow(), root());
+  $('key-sentence').textContent = keyText(narrow(), root());
+  drawKeys(keys, narrow(), root());
   asTuned();
 }
 
 function showTuning() {
-  $('tuning-note').textContent = TUNING_NOTES[$('tuning').value];
+  $('tuning-note').textContent = TUNING_NOTES[$('tuning').value] ?? ownNote(narrow());
+  $('last-sentence').textContent = lastText(narrow());
+  for (const { k, input, output } of gives) {
+    input.value = narrow()[k].toFixed(1);
+    output.textContent = size(-narrow()[k]);
+  }
   $('chords').replaceChildren(...chordRows(narrow()).map((cells) => {
     const row = document.createElement('tr');
     row.append(...cells.map((cell, i) => {
@@ -104,6 +118,39 @@ function showTuning() {
   }));
   showChord();
 }
+
+function pickTuning(key) {
+  if (key !== 'own') current = TUNINGS[key].narrow;
+  showTuning();
+  history.replaceState(null, '', toHash(key, narrow()));
+}
+
+function openAddress() {
+  const found = fromHash(location.hash);
+  if (!found) return;
+  $('tuning').value = found.key;
+  current = found.narrow;
+}
+
+// A slider for each fifth but the last.
+const gives = ORDER.filter((k) => k !== LAST).map((k) => {
+  const field = document.createElement('div');
+  const label = document.createElement('label');
+  const input = document.createElement('input');
+  const output = document.createElement('output');
+  field.className = 'field';
+  Object.assign(input, { type: 'range', id: `give-${k}`, step: '0.1', min: String(LIMITS.min), max: String(LIMITS.max) });
+  label.htmlFor = input.id;
+  label.append(`${NAMES[k]} to ${NAMES[(k + 1) % 12]}: `, output);
+  field.append(label, input);
+  $('gives').append(field);
+  input.addEventListener('input', () => {
+    current = withFifth(narrow(), k, Number(input.value));
+    $('tuning').value = 'own';
+    pickTuning('own');
+  });
+  return { k, input, output };
+});
 
 function stopClimb() {
   $('stack-sentence').setAttribute('aria-live', 'polite');
@@ -153,6 +200,19 @@ function climb(count) {
   }
 }
 
+function playKey(k) {
+  clearStage();
+  $('root').value = String(k);
+  showChord();
+  const chords = cadence(narrow(), k);
+  const next = (i) => {
+    const last = i === chords.length - 1;
+    sound(chords[i], last ? 2.4 : CHORD + 0.1);
+    if (!last) climbing = setTimeout(next, CHORD * 1000, i + 1);
+  };
+  next(0);
+}
+
 function play(pure) {
   clearStage();
   const [low, third, fifth] = (pure ? pureChord : chord)(narrow(), root());
@@ -160,6 +220,7 @@ function play(pure) {
 }
 
 for (const [key, { name }] of Object.entries(TUNINGS)) $('tuning').append(option(key, name));
+$('tuning').append(option('own', 'Your own'));
 NAMES.forEach((name, k) => $('root').append(option(k, name)));
 $('tuning').value = 'equal';
 $('root').value = '0';
@@ -173,7 +234,7 @@ $('climb').addEventListener('click', () => {
   climb(0);
 });
 $('both').addEventListener('click', playBoth);
-$('tuning').addEventListener('input', showTuning);
+$('tuning').addEventListener('input', () => pickTuning($('tuning').value));
 $('root').addEventListener('input', showChord);
 $('tuned').addEventListener('click', () => play(false));
 $('pure').addEventListener('click', () => play(true));
@@ -200,5 +261,18 @@ $('to-pure').addEventListener('click', () => {
   showNotes();
 });
 
+$('play-key').addEventListener('click', () => playKey(root()));
+$('play-far').addEventListener('click', () => playKey((root() + 6) % 12));
+$('keys').addEventListener('click', (event) => {
+  const box = $('keys').getBoundingClientRect();
+  const k = pickKey(((event.clientX - box.left) * WIDE) / box.width);
+  if (k !== null) playKey(k);
+});
+addEventListener('hashchange', () => {
+  openAddress();
+  showTuning();
+});
+
+openAddress();
 showStack();
 showTuning();
