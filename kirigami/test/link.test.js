@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { toHash, fromHash, settle, ARMS } from '../src/link.js';
 import { replay } from '../src/paper.js';
+import { open, count } from '../src/sheet.js';
 import { DESIGNS, SHAPES, SPOTS, snip } from '../src/snips.js';
 
 test('hand-made cuts come back from the address exactly', () => {
@@ -26,4 +27,23 @@ test('anything else in the address is turned away', () => {
     '#arms=6&cuts=1.2.3', '#arms=6&cuts=1.2.x!.4', '#arms=6&cuts=zzzz.1.2.3', `#arms=6&cuts=${Array(201).fill('1.1.2.2').join('_')}`]) {
     assert.equal(fromHash(hash), null, hash);
   }
+});
+
+test('keeping to tenths does not change a design, and one more snip travels too', () => {
+  for (const arms of ARMS) {
+    for (const [key, design] of Object.entries(DESIGNS)) {
+      const raw = design.cuts.map((make) => make(arms));
+      const cuts = raw.map(settle);
+      assert.deepEqual(count(open(replay(arms, cuts).piece, arms)), count(open(replay(arms, raw).piece, arms)), `${key}, ${arms} arms`);
+      cuts.push(settle(snip({ spot: 'B', shape: 'heart', at: 0.61, size: 70 }, arms)));
+      assert.deepEqual(fromHash(toHash({ arms, paper: 'red', design: null, cuts }))?.cuts, cuts);
+    }
+  }
+});
+
+test('a scribble that would hold up the page is turned away quickly', () => {
+  const zigzag = Array.from({ length: 400 }, (_, i) => ({ x: 300 + ((i * 7) % 400), y: i % 2 ? 160 : -20 + (i % 13) }));
+  const began = performance.now();
+  assert.equal(fromHash(toHash({ arms: 6, paper: 'red', design: null, cuts: [settle(zigzag)] })), null);
+  assert.ok(performance.now() - began < 1000);
 });
