@@ -7,6 +7,7 @@ Gallery: https://fushanbobfan.github.io/
 
 | Project | What it shows | Folder |
 |---|---|---|
+| [kirigami](https://fushanbobfan.github.io/kirigami/) | Why one snip makes six holes: fold a round sheet into a wedge, cut it with your mouse, and open it into a paper snowflake, or into pieces. | [`kirigami/`](kirigami/) |
 | [comma](https://fushanbobfan.github.io/comma/) | Why no piano is ever in tune: stack twelve pure fifths, miss the octave, and hear where six tunings hide the difference. | [`comma/`](comma/) |
 | [headway](https://fushanbobfan.github.io/headway/) | Why buses come in pairs: run a loop of evenly spaced buses and watch a small delay feed itself until they arrive together. | [`headway/`](headway/) |
 | [wingnut](https://fushanbobfan.github.io/wingnut/) | Why a tossed tennis racket turns over: spin a racket, a phone, a book or a wing nut about each of its three axes and watch the spin about the middle one flip the body over and back. | [`wingnut/`](wingnut/) |
