@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PACKET, PAPERS, toPacket, fromPacket, drawPacket, drawSheet } from '../src/draw.js';
+import { PACKET, PAPERS, toPacket, fromPacket, drawPacket, drawSheet, drawFan } from '../src/draw.js';
 import { R, wedgeAngle } from '../src/sheet.js';
 import { DESIGNS } from '../src/snips.js';
 import { fresh, replay, snipAlong } from '../src/paper.js';
@@ -30,7 +30,8 @@ test('both pictures are drawn in every paper without a stray number', () => {
   const paper = replay(6, DESIGNS.lace.cuts.map((c) => c(6)));
   for (const look of Object.values(PAPERS)) {
     drawPacket(ctx, paper, look, { showScraps: true, line: [{ x: 1, y: 1 }, { x: 2, y: 2 }], planned: [{ x: 0, y: 0 }, { x: 5, y: 5 }] });
-    drawSheet(ctx, paper, look, { showScraps: true });
+    drawSheet(ctx, paper, look, { showScraps: true, line: [{ x: 1, y: 1 }, { x: 2, y: 2 }], spot: { x: 300, y: 40 } });
+    for (const share of [0, 0.4, 0.99]) drawFan(ctx, paper, look, share, { x: 300, y: 40 });
   }
 });
 

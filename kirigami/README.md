@@ -24,7 +24,9 @@ Run the tests with `npm test` (Node 20 or later).
 - **The folded packet**: drag a line across the paper to cut it. Whatever the line
   frees falls off, and the largest bit stays. A line that stops inside the paper
   leaves a slit that a later cut can meet.
-- **Opened out**: the same sheet unfolded, with every cut repeated.
+- **Opened out**: the same sheet unfolded, with every cut repeated. Watch the packet
+  open, or hold it part of the way. Rest the pointer on the packet to mark every
+  place that point lands.
 - **Snips to try**: hearts, fir trees, petals and notches to place on either fold,
   the rim or the tip, from the keyboard if you like.
 - Five finished designs, one of which falls apart, for sheets of 4, 5, 6 or 8 arms.
@@ -53,10 +55,19 @@ picture of `2n` wedges.
 The tests make 480 random cuts and check that no paper is lost and that the number
 of outlines found by opening each piece is the number the rule gives.
 
+## How it unfolds
+
+The page opens the packet like a fan. Crease `k` is a ray at angle `k s` round the
+centre, alternately above and below the table, and `s` grows from 0 to the wedge
+angle `a`. The creases rise by `f`, where `cos² f = (1 + cos a) / (1 + cos s)`, which
+keeps every pair of neighbours exactly `a` apart, so each layer moves as a stiff
+sheet. The view swings from the side to straight above meanwhile.
+
 ## Files
 
 - `src/cut.js`: cutting a piece of paper along a line
 - `src/sheet.js`: the folded wedge, its folds and the opened sheet
+- `src/fan.js`: the packet part of the way open
 - `src/paper.js`: the packet in hand, snip by snip
 - `src/snips.js`: ready-made snips and designs
 - `src/draw.js`: the two pictures

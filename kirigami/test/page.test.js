@@ -31,8 +31,11 @@ for (const m of html.matchAll(/<\w+\b([^>]*)\bid="([\w-]+)"([^>]*)>/g)) {
 byId.arms.value = '6';
 byId.scraps.checked = true;
 globalThis.document = { getElementById: (id) => byId[id], createElement: () => element() };
-globalThis.requestAnimationFrame = () => 1;
-globalThis.cancelAnimationFrame = () => {};
+let frame = null;
+globalThis.requestAnimationFrame = (fn) => { frame = fn; return 1; };
+globalThis.cancelAnimationFrame = () => { frame = null; };
+let still = false;
+globalThis.matchMedia = () => ({ matches: still });
 globalThis.addEventListener = () => {};
 globalThis.location = { hash: '' };
 globalThis.history = { replaceState: (_, __, hash) => { location.hash = hash; } };
@@ -144,4 +147,34 @@ test('the middle of the paper is no place to start', () => {
   drag([500, 130], [600, 130]);
   assert.match(scrap(), /cannot start in the middle/);
   assert.equal(sheet(), BLANK);
+});
+
+test('the packet unfolds from shut to flat, and a new cut lays it flat at once', () => {
+  click('unfold');
+  const seen = [];
+  for (let time = 5000; frame; time += 400) {
+    const step = frame;
+    frame = null;
+    step(time);
+    seen.push(Number(byId.open.value));
+  }
+  assert.equal(seen[0], 0);
+  assert.equal(seen.at(-1), 100);
+  assert.deepEqual(seen, [...seen].sort((a, b) => a - b));
+  click('unfold');
+  frame(0);
+  click('fresh');
+  drag(...notch);
+  assert.equal(frame, null);
+  assert.equal(byId.open.value, '100');
+});
+
+test('with reduced motion the button shuts and opens the packet without moving it', () => {
+  still = true;
+  click('unfold');
+  assert.equal(frame, null);
+  assert.equal(byId.open.value, '0');
+  click('unfold');
+  assert.equal(byId.open.value, '100');
+  still = false;
 });
