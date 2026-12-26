@@ -54,7 +54,16 @@
         <h2>Opened out</h2>
         <canvas id="sheet" width="600" height="600" role="img"
           aria-label="The sheet opened flat, with every cut repeated round the centre."></canvas>
+        <div class="opener">
+          <button type="button" id="unfold">Unfold the packet</button>
+          <div class="field">
+            <label for="open">How far open</label>
+            <input id="open" type="range" min="0" max="100" step="any" value="100">
+          </div>
+        </div>
         <p id="sheet-sentence" class="now" aria-live="polite"></p>
+        <p>Rest the pointer on the packet and every place that point comes from is marked here. Slide it towards a fold
+          and the dots close up in pairs; slide it to the tip and they all meet.</p>
       </div>
     </section>
 
@@ -92,6 +101,8 @@
         all the way round the centre: it is a single disc or ring.</p>
       <p>The paper left in your hand obeys the same rule. While some paper remains on both folds, the sheet stays in one
         piece however much you cut. Cut one fold away from tip to rim and it falls apart, once for each arm.</p>
+      <p>Here the packet opens like a fan, all its creases at once, and the first layer comes round to meet the last. A
+        real sheet is folded in half first and has no such seam, but its layers end up in the same places.</p>
     </section>
   </main>
 

@@ -1,7 +1,7 @@
-import { wedgeAngle } from './sheet.js';
+import { wedgeAngle, R } from './sheet.js';
 import { fresh, snipAlong, canStart } from './paper.js';
 import { SHAPES, SPOTS, DESIGNS, snip, simplify } from './snips.js';
-import { PACKET, PAPERS, drawPacket, drawSheet, fromPacket } from './draw.js';
+import { PACKET, PAPERS, drawPacket, drawSheet, drawFan, fromPacket } from './draw.js';
 import { scrapText, sheetText } from './readout.js';
 
 const $ = (id) => document.getElementById(id);
@@ -23,14 +23,22 @@ let past = [];
 let design = null;
 let line = null;
 let planning = false;
+// Where the pointer rests on the packet, and how the opening is getting on.
+let spot = null;
+let opening = 0;
+const OPENING = 3200;
 const now = () => past.at(-1);
 const arms = () => Number($('arms').value);
 
 function draw() {
   const look = PAPERS[$('paper').value];
   const showScraps = $('scraps').checked;
-  drawPacket(packet, now(), look, { showScraps, line, planned: planning ? planned() : null });
-  drawSheet(sheet, now(), look, { showScraps });
+  const plan = planning ? planned() : null;
+  const share = Number($('open').value) / 100;
+  drawPacket(packet, now(), look, { showScraps, line, planned: plan });
+  if (share < 1) drawFan(sheet, now(), look, share);
+  else drawSheet(sheet, now(), look, { showScraps, line: line ?? plan, spot: line ? null : spot });
+  $('open').setAttribute('aria-valuetext', share < 1 ? `${$('open').value}% open` : 'open flat');
 }
 
 function show() {
@@ -38,6 +46,35 @@ function show() {
   $('scrap-sentence').textContent = scrapText(now());
   $('sheet-sentence').textContent = sheetText(now());
   $('undo').disabled = past.length < 2;
+}
+
+function stopOpening() {
+  cancelAnimationFrame(opening);
+  opening = 0;
+}
+
+function lieFlat() {
+  stopOpening();
+  $('open').value = '100';
+}
+
+function unfold() {
+  stopOpening();
+  if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    lieFlat();
+    draw();
+    return;
+  }
+  let began = null;
+  const frame = (time) => {
+    began ??= time;
+    const t = Math.min(1, (time - began) / OPENING);
+    // Slow at both ends.
+    $('open').value = String(100 * t * t * (3 - 2 * t));
+    draw();
+    opening = t < 1 ? requestAnimationFrame(frame) : 0;
+  };
+  opening = requestAnimationFrame(frame);
 }
 
 function start(cuts) {
@@ -48,6 +85,7 @@ function start(cuts) {
 }
 
 function make(path) {
+  lieFlat();
   past.push(snipAlong(now(), path));
   design = null;
   $('design').value = '';
@@ -90,11 +128,24 @@ $('packet').addEventListener('pointerdown', (event) => {
   }
   $('packet').setPointerCapture(event.pointerId);
   planning = false;
+  spot = null;
+  lieFlat();
   line = [at];
 });
 $('packet').addEventListener('pointermove', (event) => {
-  if (!line) return;
-  line.push(pointer(event));
+  const at = pointer(event);
+  if (line) {
+    line.push(at);
+  } else {
+    const turn = Math.atan2(at.y, at.x);
+    const onWedge = Math.hypot(at.x, at.y) <= R && turn >= 0 && turn <= wedgeAngle(arms());
+    if (!onWedge && !spot) return;
+    spot = onWedge ? at : null;
+  }
+  draw();
+});
+$('packet').addEventListener('pointerleave', () => {
+  spot = null;
   draw();
 });
 $('packet').addEventListener('pointerup', () => {
@@ -146,10 +197,16 @@ $('fresh').addEventListener('click', () => {
   $('design').value = '';
   start([]);
 });
+$('open').addEventListener('input', () => {
+  stopOpening();
+  draw();
+});
+$('unfold').addEventListener('click', unfold);
 for (const id of ['paper', 'scraps']) $(id).addEventListener('input', draw);
 for (const id of ['spot', 'shape', 'at', 'size']) {
   $(id).addEventListener('input', () => {
     planning = true;
+    lieFlat();
     $('at-value').textContent = `${$('at').value}%`;
     $('size-value').textContent = `${$('size').value}%`;
     draw();

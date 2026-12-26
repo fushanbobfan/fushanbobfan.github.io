@@ -91,6 +91,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 
 .tick { display: flex; gap: 8px; align-items: center; padding: 5px 0; }
 .tick input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.opener { display: flex; gap: 20px; align-items: flex-end; margin-bottom: 4px; }
+.opener .field { flex: 1; margin: 0; }
 .controls + .pair { margin-top: 4px; }
 button:disabled { opacity: 0.5; cursor: default; }
 .now { font-size: 1.12rem; min-height: 4.7em; }
