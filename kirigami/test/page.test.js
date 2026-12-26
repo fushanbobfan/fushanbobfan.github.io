@@ -36,7 +36,8 @@ globalThis.requestAnimationFrame = (fn) => { frame = fn; return 1; };
 globalThis.cancelAnimationFrame = () => { frame = null; };
 let still = false;
 globalThis.matchMedia = () => ({ matches: still });
-globalThis.addEventListener = () => {};
+const onWindow = {};
+globalThis.addEventListener = (type, fn) => { onWindow[type] = fn; };
 globalThis.location = { hash: '' };
 globalThis.history = { replaceState: (_, __, hash) => { location.hash = hash; } };
 
@@ -177,4 +178,29 @@ test('with reduced motion the button shuts and opens the packet without moving i
   click('unfold');
   assert.equal(byId.open.value, '100');
   still = false;
+});
+
+test('an edited design, undone or cut further, comes back from its address', () => {
+  for (const edit of [() => click('undo'), () => { set('spot', 'B'); click('snip'); }]) {
+    set('design', 'hearts');
+    edit();
+    const [address, pattern, words] = [location.hash, byId.pattern.innerHTML, sheet()];
+    assert.match(address, /&cuts=/);
+    click('fresh');
+    assert.notEqual(byId.pattern.innerHTML, pattern);
+    location.hash = address;
+    onWindow.hashchange();
+    assert.equal(byId.pattern.innerHTML, pattern);
+    assert.equal(sheet(), words);
+  }
+});
+
+test('a copied link is no longer called copied once the sheet changes', async () => {
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: { writeText: async () => {} } } });
+  byId.share.dispatch('click');
+  await new Promise((done) => setImmediate(done));
+  assert.equal(byId.taken.textContent, 'Link copied.');
+  set('paper', 'gold');
+  assert.equal(byId.taken.textContent, '');
+  assert.match(location.hash, /paper=gold/);
 });

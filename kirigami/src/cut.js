@@ -113,11 +113,21 @@ export function cut(piece, path) {
   for (const [p, q] of piece.slits) edges.push({ p, q });
   for (let i = 1; i < path.length; i++) edges.push({ p: path[i - 1], q: path[i] });
 
-  const points = [];
+  // Points nearer than NEAR are one and the same; a grid keeps the search short.
+  const cells = new Map();
   const point = (x, y) => {
-    let found = points.find((v) => Math.hypot(v.x - x, v.y - y) < NEAR);
-    if (!found) points.push(found = { x, y });
-    return found;
+    const [column, row] = [Math.floor(x / NEAR), Math.floor(y / NEAR)];
+    for (const i of [0, -1, 1]) {
+      for (const j of [0, -1, 1]) {
+        const found = cells.get(`${column + i},${row + j}`)?.find((v) => Math.hypot(v.x - x, v.y - y) < NEAR);
+        if (found) return found;
+      }
+    }
+    const made = { x, y };
+    const key = `${column},${row}`;
+    if (!cells.has(key)) cells.set(key, []);
+    cells.get(key).push(made);
+    return made;
   };
   let halves = [];
   const seen = new Map();
@@ -148,7 +158,11 @@ export function cut(piece, path) {
     rings = trace(halves);
     const loose = new Set(halves.filter((h) => h.twin && h.ring === h.twin.ring));
     if (!loose.size) break;
-    for (const h of loose) if (halves.indexOf(h) < halves.indexOf(h.twin)) slits.push([h.from, h.to]);
+    const listed = new Set();
+    for (const h of loose) {
+      if (!listed.has(h.twin)) slits.push([h.from, h.to]);
+      listed.add(h);
+    }
     halves = halves.filter((h) => !loose.has(h));
   }
 

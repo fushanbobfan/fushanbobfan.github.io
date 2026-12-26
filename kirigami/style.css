@@ -98,7 +98,25 @@ button:disabled { opacity: 0.5; cursor: default; }
 .now { font-size: 1.12rem; min-height: 4.7em; }
 #packet { aspect-ratio: 480 / 600; }
 
+#pattern svg { display: block; width: 100%; height: auto; }
+.sheet-pattern { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px 36px; align-items: start; }
+#pattern { padding: 10px; background: #fff; border: 1px solid var(--rule); border-radius: 10px; }
+#steps { margin: 0 0 16px; padding-left: 1.3em; max-width: 62ch; }
+#steps li { margin-bottom: 6px; }
+
 @media (max-width: 760px) {
-  .pair { grid-template-columns: 1fr; }
+  .pair, .sheet-pattern { grid-template-columns: 1fr; }
   .now { min-height: 0; }
+}
+
+/* On paper: the pattern at its true size, with the steps under it. */
+@page { margin: 10mm; }
+@media print {
+  :root { --paper: #fff; --ink: #000; }
+  header, footer, main > :not(.home), .home h2, .home .row, #taken { display: none; }
+  main { max-width: none; padding: 0; }
+  .sheet-pattern { display: block; }
+  #pattern { padding: 0; border: 0; }
+  #pattern svg { width: 183.6mm; height: 183.6mm; margin: 0 auto 6mm; }
+  #steps { max-width: none; font-size: 11pt; }
 }

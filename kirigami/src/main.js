@@ -2,6 +2,8 @@ import { wedgeAngle, R } from './sheet.js';
 import { fresh, snipAlong, canStart } from './paper.js';
 import { SHAPES, SPOTS, DESIGNS, snip, simplify, refold } from './snips.js';
 import { PACKET, PAPERS, drawPacket, drawSheet, drawFan, fromPacket } from './draw.js';
+import { toHash, fromHash, settle } from './link.js';
+import { sheetSvg, patternSvg, steps } from './pattern.js';
 import { scrapText, sheetText } from './readout.js';
 
 const $ = (id) => document.getElementById(id);
@@ -51,6 +53,18 @@ function show() {
   $('scrap-sentence').textContent = scrapText(now());
   $('sheet-sentence').textContent = sheetText(now());
   $('undo').disabled = past.length < 2 && !replaced;
+  $('pattern').innerHTML = patternSvg(now());
+  $('steps').replaceChildren(...steps(arms()).map((text) => {
+    const item = document.createElement('li');
+    item.textContent = text;
+    return item;
+  }));
+  $('taken').textContent = '';
+  keepAddress();
+}
+
+function keepAddress() {
+  history.replaceState(null, '', toHash({ arms: arms(), paper: $('paper').value, design, cuts: now().cuts }));
 }
 
 function stopOpening() {
@@ -94,7 +108,7 @@ function start(cuts) {
 
 function make(path) {
   lieFlat();
-  const next = snipAlong(now(), path);
+  const next = snipAlong(now(), settle(path));
   if (!next.scraps.length && !next.slit) {
     $('scrap-sentence').textContent = scrapText(next);
     draw();
@@ -109,7 +123,7 @@ function make(path) {
 
 function openDesign(key) {
   design = key;
-  start(DESIGNS[key].cuts.map((cut) => cut(arms())));
+  start(DESIGNS[key].cuts.map((cut) => settle(cut(arms()))));
 }
 
 function putAside(worthKeeping) {
@@ -202,7 +216,7 @@ $('arms').addEventListener('input', () => {
     return;
   }
   // Keep hand-made cuts at the same share of the way between the folds.
-  start(now().cuts.map((path) => refold(path, before, folded)));
+  start(now().cuts.map((path) => settle(refold(path, before, folded))));
 });
 $('design').addEventListener('input', () => {
   if (!$('design').value) return;
@@ -234,7 +248,30 @@ $('open').addEventListener('input', () => {
   draw();
 });
 $('unfold').addEventListener('click', unfold);
-for (const id of ['paper', 'scraps']) $(id).addEventListener('input', draw);
+$('scraps').addEventListener('input', draw);
+$('paper').addEventListener('input', () => {
+  draw();
+  $('taken').textContent = '';
+  keepAddress();
+});
+
+$('save').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([sheetSvg(now(), PAPERS[$('paper').value])], { type: 'image/svg+xml' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'snowflake.svg';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+$('print').addEventListener('click', () => globalThis.print());
+$('share').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(location.href);
+    $('taken').textContent = 'Link copied.';
+  } catch {
+    $('taken').textContent = 'The browser would not copy it. The address of this page is the link.';
+  }
+});
 for (const id of ['spot', 'shape', 'at', 'size']) {
   $(id).addEventListener('input', () => {
     planning = true;
@@ -252,5 +289,19 @@ $('snip').addEventListener('click', () => {
 
 $('at-value').textContent = `${$('at').value}%`;
 $('size-value').textContent = `${$('size').value}%`;
-$('design').value = 'star';
-openDesign('star');
+
+// Put the sheet in the page's address on the table, or a snow star if there is none.
+function openAddress() {
+  const found = fromHash(location.hash) ?? { arms: 6, paper: 'red', design: 'star', cuts: [] };
+  $('arms').value = String(found.arms);
+  folded = found.arms;
+  $('paper').value = found.paper;
+  $('design').value = found.design ?? '';
+  design = found.design;
+  replaced = null;
+  lieFlat();
+  if (design) openDesign(design);
+  else start(found.cuts);
+}
+addEventListener('hashchange', openAddress);
+openAddress();

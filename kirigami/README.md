@@ -30,6 +30,8 @@ Run the tests with `npm test` (Node 20 or later).
 - **Snips to try**: hearts, fir trees, petals and notches to place on either fold,
   the rim or the tip, from the keyboard if you like.
 - Five finished designs, one of which falls apart, for sheets of 4, 5, 6 or 8 arms.
+- **Make it out of paper**: a pattern to print at full size, with its folds and the
+  parts to cut away, the finished sheet as an SVG, and a link that holds your cuts.
 
 ## The rule
 
@@ -71,6 +73,8 @@ sheet. The view swings from the side to straight above meanwhile.
 - `src/paper.js`: the packet in hand, snip by snip
 - `src/snips.js`: ready-made snips and designs
 - `src/draw.js`: the two pictures
+- `src/pattern.js`: the pattern to print, the folding steps and the SVG
+- `src/link.js`: a sheet in the page's address
 - `src/readout.js`: the sentences
 - `src/main.js`: the page
 
