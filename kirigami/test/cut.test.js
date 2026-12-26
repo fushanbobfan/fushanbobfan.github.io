@@ -74,3 +74,10 @@ test('nearest points stop at the ends of a segment', () => {
   assert.equal(nearestOn(p, q, 14, 3).distance, 5);
   assert.equal(nearestOn(p, p, 3, 4).distance, 5);
 });
+
+test('of two outlines round a hole, the inner one owns it', () => {
+  const box = (lo, hi) => [[lo, lo], [hi, lo], [hi, hi], [lo, hi], [lo, lo]];
+  const pieces = cut(square(), line(...box(2, 8), ...box(4, 6)));
+  const areas = pieces.map(pieceArea).sort((a, b) => b - a);
+  [64, 32, 4].forEach((want, i) => near(areas[i], want));
+});
