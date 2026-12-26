@@ -43,7 +43,11 @@ export function snip({ spot, shape, at, size }, arms) {
   const { line } = SHAPES[shape];
   const over = 6;
   if (spot === 'tip') {
-    const across = line.map(([along, depth]) => polar(at * R + depth * size, (angle * (along + 1)) / 2));
+    // Fit the whole outline between the folds, or it would cross one of them twice.
+    const ends = Math.max(-line[0][0], line.at(-1)[0]);
+    const widest = Math.max(...line.map(([along]) => Math.abs(along)));
+    const reach = widest > ends ? widest * 1.1 : ends;
+    const across = line.map(([along, depth]) => polar(at * R + depth * size, (angle * (along / reach + 1)) / 2));
     return [polar(at * R, -0.2), ...across, polar(at * R, angle + 0.2)];
   }
   // Start and finish a little way off the paper.
@@ -127,6 +131,20 @@ export const DESIGNS = {
     ],
   },
 };
+
+// The same cut on a packet folded for another number of arms. Angles are measured
+// from the middle of the wedge, so that what lies between the folds stays between
+// them and what lies outside stays on its own side.
+export function refold(path, from, to) {
+  const [old, half] = [wedgeAngle(from) / 2, wedgeAngle(to) / 2];
+  return path.map(({ x, y }) => {
+    let turn = Math.atan2(y, x) - old;
+    if (turn < -Math.PI) turn += 2 * Math.PI;
+    const wide = Math.abs(turn);
+    const now = wide <= old ? (wide * half) / old : half + ((wide - old) * (Math.PI - half)) / (Math.PI - old);
+    return polar(Math.hypot(x, y), half + Math.sign(turn) * now);
+  });
+}
 
 // The shape of a hand-drawn line in fewer points, on whole numbers.
 export function simplify(path, slack = 1.5) {

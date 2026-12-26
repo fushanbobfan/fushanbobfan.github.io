@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { crease, fan } from '../src/fan.js';
+import { crease, fan, seen } from '../src/fan.js';
 import { wedgeAngle, layers, place } from '../src/sheet.js';
 import { toPacket, PACKET } from '../src/draw.js';
 
@@ -44,6 +44,15 @@ test('shut, every layer looks like the packet in the hand', () => {
       near(PACKET.tip.y - PACKET.scale * (p.x * u.y + p.y * v.y), hand.y, 'y');
       assert.ok(slant < 1e-6);
     }
+  }
+});
+
+test('depth grows towards the viewer', () => {
+  // Right, up and nearer make a right-handed set of axes at every moment.
+  for (const share of [0, 0.3, 0.7, 1]) {
+    const [x, y, z] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }].map((axis) => seen(axis, share));
+    near(x.x * z.depth - x.depth * z.x, 1, 'handedness');
+    near(y.y, 1, 'up');
   }
 });
 

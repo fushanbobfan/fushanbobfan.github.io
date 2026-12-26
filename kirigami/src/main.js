@@ -1,6 +1,6 @@
 import { wedgeAngle, R } from './sheet.js';
 import { fresh, snipAlong, canStart } from './paper.js';
-import { SHAPES, SPOTS, DESIGNS, snip, simplify } from './snips.js';
+import { SHAPES, SPOTS, DESIGNS, snip, simplify, refold } from './snips.js';
 import { PACKET, PAPERS, drawPacket, drawSheet, drawFan, fromPacket } from './draw.js';
 import { toHash, fromHash, settle } from './link.js';
 import { sheetSvg, patternSvg, steps } from './pattern.js';
@@ -24,6 +24,11 @@ const sheet = surface($('sheet'));
 let past = [];
 let design = null;
 let line = null;
+let finger = null;
+// Hand-made cuts that a design or a new sheet has just taken the place of.
+let replaced = null;
+// Shorter than this, in thousandths of the radius, a drag was meant as a click.
+const SLIP = 12;
 let planning = false;
 // Where the pointer rests on the packet, and how the opening is getting on.
 let spot = null;
@@ -38,16 +43,16 @@ function draw() {
   const plan = planning ? planned() : null;
   const share = Number($('open').value) / 100;
   drawPacket(packet, now(), look, { showScraps, line, planned: plan });
-  if (share < 1) drawFan(sheet, now(), look, share);
+  if (share < 1) drawFan(sheet, now(), look, share, line ? null : spot);
   else drawSheet(sheet, now(), look, { showScraps, line: line ?? plan, spot: line ? null : spot });
-  $('open').setAttribute('aria-valuetext', share < 1 ? `${$('open').value}% open` : 'open flat');
+  $('open').setAttribute('aria-valuetext', share < 1 ? `${Math.round(share * 100)}% open` : 'open flat');
 }
 
 function show() {
   draw();
   $('scrap-sentence').textContent = scrapText(now());
   $('sheet-sentence').textContent = sheetText(now());
-  $('undo').disabled = past.length < 2;
+  $('undo').disabled = past.length < 2 && !replaced;
   $('pattern').innerHTML = patternSvg(now());
   $('steps').replaceChildren(...steps(arms()).map((text) => {
     const item = document.createElement('li');
@@ -75,7 +80,8 @@ function lieFlat() {
 function unfold() {
   stopOpening();
   if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-    lieFlat();
+    // No movement: the button shuts the packet and opens it again.
+    $('open').value = $('open').value === '100' ? '0' : '100';
     draw();
     return;
   }
@@ -95,12 +101,21 @@ function start(cuts) {
   past = [fresh(arms())];
   for (const path of cuts) past.push(snipAlong(now(), path));
   planning = false;
+  line = null;
+  spot = null;
   show();
 }
 
 function make(path) {
   lieFlat();
-  past.push(snipAlong(now(), settle(path)));
+  const next = snipAlong(now(), settle(path));
+  if (!next.scraps.length && !next.slit) {
+    $('scrap-sentence').textContent = scrapText(next);
+    draw();
+    return;
+  }
+  past.push(next);
+  replaced = null;
   design = null;
   $('design').value = '';
   show();
@@ -108,7 +123,11 @@ function make(path) {
 
 function openDesign(key) {
   design = key;
-  start(DESIGNS[key].cuts.map((cut) => cut(arms())));
+  start(DESIGNS[key].cuts.map((cut) => settle(cut(arms()))));
+}
+
+function putAside(worthKeeping) {
+  if (worthKeeping && past.length > 1) replaced = { past, arms: arms() };
 }
 
 const planned = () => snip({
@@ -144,11 +163,13 @@ $('packet').addEventListener('pointerdown', (event) => {
   planning = false;
   spot = null;
   lieFlat();
+  finger = event.pointerId;
   line = [at];
 });
 $('packet').addEventListener('pointermove', (event) => {
   const at = pointer(event);
   if (line) {
+    if (event.pointerId !== finger) return;
     line.push(at);
   } else {
     const turn = Math.atan2(at.y, at.x);
@@ -159,17 +180,21 @@ $('packet').addEventListener('pointermove', (event) => {
   draw();
 });
 $('packet').addEventListener('pointerleave', () => {
+  if (!spot) return;
   spot = null;
   draw();
 });
-$('packet').addEventListener('pointerup', () => {
-  if (!line) return;
+$('packet').addEventListener('pointerup', (event) => {
+  if (!line || event.pointerId !== finger) return;
   const path = simplify(line);
+  const [first] = line;
+  const reach = Math.max(...line.map((p) => Math.hypot(p.x - first.x, p.y - first.y)));
   line = null;
-  if (path.length > 1) make(path);
+  if (path.length > 1 && reach > SLIP) make(path);
   else draw();
 });
-$('packet').addEventListener('pointercancel', () => {
+$('packet').addEventListener('pointercancel', (event) => {
+  if (event.pointerId !== finger) return;
   line = null;
   draw();
 });
@@ -184,29 +209,36 @@ $('shape').value = 'heart';
 
 let folded = arms();
 $('arms').addEventListener('input', () => {
-  const squeeze = wedgeAngle(arms()) / wedgeAngle(folded);
+  const before = folded;
   folded = arms();
   if (design) {
     openDesign(design);
     return;
   }
   // Keep hand-made cuts at the same share of the way between the folds.
-  start(now().cuts.map((path) => settle(path.map(({ x, y }) => {
-    const [r, turn] = [Math.hypot(x, y), Math.atan2(y, x) * squeeze];
-    return { x: r * Math.cos(turn), y: r * Math.sin(turn) };
-  }))));
+  start(now().cuts.map((path) => settle(refold(path, before, folded))));
 });
 $('design').addEventListener('input', () => {
-  if ($('design').value) openDesign($('design').value);
+  if (!$('design').value) return;
+  putAside(!design);
+  openDesign($('design').value);
 });
 $('undo').addEventListener('click', () => {
-  if (past.length < 2) return;
-  past.pop();
+  line = null;
+  if (replaced) {
+    ({ past } = replaced);
+    folded = replaced.arms;
+    $('arms').value = String(folded);
+    replaced = null;
+  } else if (past.length > 1) {
+    past.pop();
+  }
   design = null;
   $('design').value = '';
   show();
 });
 $('fresh').addEventListener('click', () => {
+  putAside(true);
   design = null;
   $('design').value = '';
   start([]);
@@ -219,11 +251,12 @@ $('unfold').addEventListener('click', unfold);
 $('scraps').addEventListener('input', draw);
 $('paper').addEventListener('input', () => {
   draw();
+  $('taken').textContent = '';
   keepAddress();
 });
 
 $('save').addEventListener('click', () => {
-  const url = URL.createObjectURL(new Blob([sheetSvg(now(), PAPERS[$('paper').value].paper)], { type: 'image/svg+xml' }));
+  const url = URL.createObjectURL(new Blob([sheetSvg(now(), PAPERS[$('paper').value])], { type: 'image/svg+xml' }));
   const link = document.createElement('a');
   link.href = url;
   link.download = 'snowflake.svg';
@@ -265,6 +298,7 @@ function openAddress() {
   $('paper').value = found.paper;
   $('design').value = found.design ?? '';
   design = found.design;
+  replaced = null;
   lieFlat();
   if (design) openDesign(design);
   else start(found.cuts);

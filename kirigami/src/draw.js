@@ -156,21 +156,22 @@ function drawEchoes(ctx, arms, look, line, spot) {
         stroke(ctx, line.map(at));
       }
     }
-    if (spot) {
-      const { x, y } = at(spot);
-      ctx.beginPath();
-      ctx.arc(x, y, 5, 0, 2 * Math.PI);
-      ctx.fillStyle = look.ink;
-      ctx.fill();
-      ctx.strokeStyle = look.table;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
+    if (spot) drawDot(ctx, at(spot), look);
   }
 }
 
+function drawDot(ctx, { x, y }, look) {
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  ctx.fillStyle = look.ink;
+  ctx.fill();
+  ctx.strokeStyle = look.table;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
 // The packet part of the way open. Each layer is the same outline, laid in its plane.
-export function drawFan(ctx, { arms, piece }, look, share) {
+export function drawFan(ctx, { arms, piece }, look, share, spot) {
   const { size, scale } = SHEET;
   ctx.fillStyle = look.table;
   ctx.fillRect(0, 0, size, size);
@@ -192,5 +193,6 @@ export function drawFan(ctx, { arms, piece }, look, share) {
     ctx.strokeStyle = look.table;
     ctx.lineWidth = 1;
     for (const slit of piece.slits) stroke(ctx, slit.map(at));
+    if (spot) drawDot(ctx, at(spot), look);
   }
 }
