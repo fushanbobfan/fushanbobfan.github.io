@@ -1,0 +1,102 @@
+:root {
+  color-scheme: light dark;
+  --paper: #eeeae0;
+  --panel: #f9f7f1;
+  --ink: #26231f;
+  --muted: #665f55;
+  --rule: #d5cfc2;
+  --accent: #a02c22;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #161412;
+    --panel: #1f1c19;
+    --ink: #ebe6dc;
+    --muted: #aca496;
+    --rule: #3c372f;
+    --accent: #ee8d74;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.55 Georgia, "Iowan Old Style", "Times New Roman", serif;
+}
+
+button, input, select { font: inherit; color: inherit; }
+a { color: var(--accent); }
+
+header, main, footer {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+header { padding-top: 28px; }
+h1 { margin: 0 0 6px; font-size: 2.1rem; letter-spacing: 0.01em; }
+h2 { font-size: 1.25rem; margin: 26px 0 10px; }
+.lede, main p { max-width: 72ch; }
+.lede { margin: 0 0 18px; }
+footer { color: var(--muted); font-size: 0.93rem; padding: 18px 16px 28px; }
+
+.pair { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 0 36px; }
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 14px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+#packet { cursor: crosshair; touch-action: none; }
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+  align-items: flex-end;
+  padding: 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.controls .field { margin: 0; }
+.field.grow { flex: 1 1 220px; }
+.field label { font-size: 0.95rem; color: var(--muted); }
+.field output, .field label span { color: var(--ink); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+button, select {
+  max-width: 100%;
+  border: 1px solid var(--rule);
+  background: var(--panel);
+  border-radius: 6px;
+  padding: 5px 10px;
+}
+.controls button, .controls select { background: var(--paper); }
+button { cursor: pointer; }
+button:hover, select:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tick { display: flex; gap: 8px; align-items: center; padding: 5px 0; }
+.tick input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.controls + .pair { margin-top: 4px; }
+button:disabled { opacity: 0.5; cursor: default; }
+.now { font-size: 1.12rem; min-height: 4.7em; }
+#packet { aspect-ratio: 480 / 600; }
+
+@media (max-width: 760px) {
+  .pair { grid-template-columns: 1fr; }
+  .now { min-height: 0; }
+}
