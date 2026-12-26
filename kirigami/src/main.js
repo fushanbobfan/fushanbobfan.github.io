@@ -41,7 +41,7 @@ function draw() {
   const plan = planning ? planned() : null;
   const share = Number($('open').value) / 100;
   drawPacket(packet, now(), look, { showScraps, line, planned: plan });
-  if (share < 1) drawFan(sheet, now(), look, share);
+  if (share < 1) drawFan(sheet, now(), look, share, line ? null : spot);
   else drawSheet(sheet, now(), look, { showScraps, line: line ?? plan, spot: line ? null : spot });
   $('open').setAttribute('aria-valuetext', share < 1 ? `${Math.round(share * 100)}% open` : 'open flat');
 }
@@ -66,7 +66,8 @@ function lieFlat() {
 function unfold() {
   stopOpening();
   if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-    lieFlat();
+    // No movement: the button shuts the packet and opens it again.
+    $('open').value = $('open').value === '100' ? '0' : '100';
     draw();
     return;
   }
@@ -87,6 +88,7 @@ function start(cuts) {
   for (const path of cuts) past.push(snipAlong(now(), path));
   planning = false;
   line = null;
+  spot = null;
   show();
 }
 

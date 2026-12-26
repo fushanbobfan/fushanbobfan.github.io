@@ -169,11 +169,12 @@ test('the packet unfolds from shut to flat, and a new cut lays it flat at once',
   assert.equal(byId.open.value, '100');
 });
 
-test('with reduced motion the sheet is simply open', () => {
+test('with reduced motion the button shuts and opens the packet without moving it', () => {
   still = true;
-  set('open', '20');
   click('unfold');
   assert.equal(frame, null);
+  assert.equal(byId.open.value, '0');
+  click('unfold');
   assert.equal(byId.open.value, '100');
   still = false;
 });
