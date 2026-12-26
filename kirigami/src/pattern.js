@@ -16,10 +16,10 @@ const svg = (label, body) => {
     + `viewBox="${-EDGE} ${-EDGE} ${2 * EDGE} ${2 * EDGE}" role="img" aria-label="${label}">${body}</svg>`;
 };
 
-export function sheetSvg({ piece, arms }, color) {
+export function sheetSvg({ piece, arms }, { paper, table }) {
   const slits = Array.from({ length: layers(arms) }, (_, k) => piece.slits.map((slit) => slit.map((p) => place(p, k, arms)))).flat();
-  return svg('Paper snowflake', `<path fill="${color}" fill-rule="evenodd" d="${outline(open(piece, arms))}"/>${
-    slits.length ? `<path fill="none" stroke="#fff" stroke-width="3" d="${segments(slits)}"/>` : ''}`);
+  return svg('Paper snowflake', `<path fill="${paper}" fill-rule="evenodd" d="${outline(open(piece, arms))}"/>${
+    slits.length ? `<path fill="none" stroke="${table}" stroke-width="3" d="${segments(slits)}"/>` : ''}`);
 }
 
 // The whole round sheet with its creases, and on one layer of it what to cut away.
@@ -44,8 +44,8 @@ export function patternSvg({ piece, arms }) {
 const HALVE = 'Fold it in half again, pattern outside.';
 export const STEPS = {
   4: [HALVE, HALVE],
-  5: ['Pleat the half circle into five equal slices, back and forth along the fine lines, starting by turning the patterned slice behind.'],
-  6: ['Fold the half circle into thirds: the third with the pattern goes behind and the far third comes over the front.', HALVE],
+  5: ['Hold it with the pattern facing you and pleat it along the fine lines, back and forth, into five equal slices. Turn the patterned slice behind first.'],
+  6: ['Hold it with the pattern facing you and fold it into thirds: the third with the pattern goes behind and the far third comes over the front.', HALVE],
   8: [HALVE, HALVE, HALVE],
 };
 
@@ -53,6 +53,6 @@ export const steps = (arms) => [
   `Print the pattern and cut out the circle, ${ACROSS / 10} cm across.`,
   'Fold it in half along the heavy dashed line, with the pattern outside.',
   ...STEPS[arms],
-  'The patterned slice is now on top. Cut along the solid lines through every layer, taking the grey parts away.',
+  'Turn the packet so that you see the pattern. Cut along the solid lines through every layer, taking the grey parts away.',
   'Open it out and press it flat.',
 ];
