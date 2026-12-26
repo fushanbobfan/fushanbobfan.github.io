@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>kirigami · why one snip makes six holes</title>
+  <meta name="description" content="Fold a round sheet into a wedge, snip it with the mouse and watch it open into a paper snowflake. See why one cut turns up once, six times or twelve, and why some sheets fall apart.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>kirigami</h1>
+    <p class="lede">Fold a round sheet of paper into a narrow wedge, snip bits off it, and open it out. One snip can turn
+      up twelve times, or six, or only once. How often depends on nothing but the folds it touches.</p>
+  </header>
+
+  <main>
+    <div class="controls">
+      <div class="field">
+        <label for="design">Start from</label>
+        <select id="design"><option value="">Your own cuts</option></select>
+      </div>
+      <div class="field">
+        <label for="arms">Fold it for</label>
+        <select id="arms">
+          <option value="4">4 arms, 8 layers</option>
+          <option value="5">5 arms, 10 layers</option>
+          <option value="6" selected>6 arms, 12 layers</option>
+          <option value="8">8 arms, 16 layers</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="paper">Paper</label>
+        <select id="paper"></select>
+      </div>
+      <div class="row">
+        <button type="button" id="undo">Undo a snip</button>
+        <button type="button" id="fresh">New sheet</button>
+      </div>
+      <label class="tick"><input type="checkbox" id="scraps" checked> Show what the last snip took</label>
+    </div>
+
+    <section class="pair" aria-label="The packet and the sheet">
+      <div class="half">
+        <h2>The folded packet</h2>
+        <canvas id="packet" width="480" height="600" role="img"
+          aria-label="The folded wedge standing on its tip, with a fold down each side and the open rim at the top. Drag across it to cut."></canvas>
+        <p>Drag a line across the paper to cut it. Come in from an edge and go out again, and whatever you cut round
+          falls off. The largest bit stays in your hand.</p>
+        <p id="scrap-sentence" class="now" aria-live="polite"></p>
+      </div>
+      <div class="half">
+        <h2>Opened out</h2>
+        <canvas id="sheet" width="600" height="600" role="img"
+          aria-label="The sheet opened flat, with every cut repeated round the centre."></canvas>
+        <p id="sheet-sentence" class="now" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section aria-label="Ready-made snips">
+      <h2>Snips to try</h2>
+      <p>Half a heart on a fold opens into a whole one. Move the same half heart to the rim, away from the folds, and it
+        stays half a heart, once for every layer.</p>
+      <div class="controls">
+        <div class="field">
+          <label for="shape">Cut</label>
+          <select id="shape"></select>
+        </div>
+        <div class="field">
+          <label for="spot">On the</label>
+          <select id="spot"></select>
+        </div>
+        <div class="field grow">
+          <label for="at">How far along: <output id="at-value" for="at"></output></label>
+          <input id="at" type="range" min="4" max="96" step="1" value="60">
+        </div>
+        <div class="field grow">
+          <label for="size">Size: <output id="size-value" for="size"></output></label>
+          <input id="size" type="range" min="2" max="25" step="1" value="12">
+        </div>
+        <div class="row"><button type="button" id="snip">Snip</button></div>
+      </div>
+    </section>
+
+    <section aria-label="Why it works">
+      <h2>Count the folds</h2>
+      <p>Each layer of the packet is one slice of the sheet, and its neighbours are its mirror images. Two layers are
+        joined only along a fold. A scrap that touches no fold therefore comes off as many times as there are layers. A
+        scrap on one fold takes both layers that meet there, so it falls out half as often and opens into a shape with a
+        mirror line down the middle. A scrap that reaches both folds is joined to the next layer on each side, and so on
+        all the way round the centre: it is a single disc or ring.</p>
+      <p>The paper left in your hand obeys the same rule. While some paper remains on both folds, the sheet stays in one
+        piece however much you cut. Cut one fold away from tip to rim and it falls apart, once for each arm.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Real paper has thickness, so in a real packet the outer layers wrap round the inner ones and each layer is cut a
+      little differently. Snow crystals have six arms for another reason, the way water molecules stack in ice.
+      <a href="https://github.com/fushanbobfan/fushanbobfan.github.io/tree/main/kirigami">Source</a>.</p>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
