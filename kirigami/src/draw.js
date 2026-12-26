@@ -1,6 +1,7 @@
 // The packet in the hand and the sheet on the table.
 
-import { R, wedge, wedgeAngle, place, open } from './sheet.js';
+import { R, wedge, wedgeAngle, layers, place, open } from './sheet.js';
+import { fan } from './fan.js';
 
 export const PACKET = { width: 480, height: 600, scale: 0.52, tip: { x: 240, y: 572 } };
 export const SHEET = { size: 600, scale: 0.282 };
@@ -108,7 +109,7 @@ export function drawPacket(ctx, { arms, piece, scraps }, look, { showScraps, lin
   }
 }
 
-export function drawSheet(ctx, { arms, piece, scraps }, look, { showScraps }) {
+export function drawSheet(ctx, { arms, piece, scraps }, look, { showScraps, line, spot }) {
   const { size } = SHEET;
   ctx.fillStyle = look.table;
   ctx.fillRect(0, 0, size, size);
@@ -140,4 +141,56 @@ export function drawSheet(ctx, { arms, piece, scraps }, look, { showScraps }) {
     for (const slit of piece.slits) stroke(ctx, slit.map((p) => toSheet(place(p, k, arms))));
   }
   ctx.restore();
+  drawEchoes(ctx, arms, look, line, spot);
+}
+
+// Where a line or a point on the packet comes out on the sheet, layer by layer.
+function drawEchoes(ctx, arms, look, line, spot) {
+  for (let k = 0; k < layers(arms); k++) {
+    const at = (p) => toSheet(place(p, k, arms));
+    if (line?.length > 1) {
+      ctx.lineJoin = 'round';
+      for (const [color, width] of [[look.table, 3.5], [look.ink, 1.5]]) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        stroke(ctx, line.map(at));
+      }
+    }
+    if (spot) {
+      const { x, y } = at(spot);
+      ctx.beginPath();
+      ctx.arc(x, y, 5, 0, 2 * Math.PI);
+      ctx.fillStyle = look.ink;
+      ctx.fill();
+      ctx.strokeStyle = look.table;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+}
+
+// The packet part of the way open. Each layer is the same outline, laid in its plane.
+export function drawFan(ctx, { arms, piece }, look, share) {
+  const { size, scale } = SHEET;
+  ctx.fillStyle = look.table;
+  ctx.fillRect(0, 0, size, size);
+  for (const { k, u, v, slant } of fan(arms, share)) {
+    const at = (p) => ({ x: size / 2 + scale * (p.x * u.x + p.y * v.x), y: size / 2 - scale * (p.x * u.y + p.y * v.y) });
+    shape(ctx, piece.loops.map((loop) => loop.map(at)));
+    ctx.fillStyle = look.paper;
+    ctx.fill('evenodd');
+    // Close the hairline between neighbours on a fold.
+    ctx.strokeStyle = look.paper;
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+    if (k % 2) {
+      ctx.fillStyle = look.shade;
+      ctx.fill('evenodd');
+    }
+    ctx.fillStyle = `rgba(0, 0, 0, ${(0.35 * slant).toFixed(3)})`;
+    ctx.fill('evenodd');
+    ctx.strokeStyle = look.table;
+    ctx.lineWidth = 1;
+    for (const slit of piece.slits) stroke(ctx, slit.map(at));
+  }
 }
