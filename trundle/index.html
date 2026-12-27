@@ -38,6 +38,10 @@
       <p id="ride" class="now" aria-live="polite"></p>
       <p id="pace"></p>
       <p id="note"></p>
+      <div class="row share">
+        <button type="button" id="share">Copy a link to this wheel</button>
+        <span id="taken" role="status"></span>
+      </div>
     </section>
 
     <section aria-label="The wheels">
@@ -96,6 +100,38 @@
           <p id="own-pass" class="now" aria-live="polite"></p>
         </div>
       </div>
+    </section>
+
+    <section aria-label="Bend the road into a ring">
+      <h2>Bend the road into a ring</h2>
+      <p>Join the ends of the road and it becomes a second wheel. Now both axles can stay where they are while the wheel
+        on the cart, on the left here, drives the other one round. They touch on the line between the axles, at every
+        moment, and still nothing slips. The second wheel turns fast when a long part of the first pushes a short part of
+        it, and slowly the other way about.</p>
+      <div class="mesh">
+        <canvas id="mesh" width="600" height="420" role="img"
+          aria-label="The wheel from the cart on the left and its partner on the right, touching as they turn."></canvas>
+        <canvas id="speeds" width="420" height="300" role="img"
+          aria-label="A chart of how fast the right wheel goes during one steady turn of the left one."></canvas>
+      </div>
+      <div class="controls alone">
+        <button type="button" id="mill">Turn</button>
+        <div class="field">
+          <label for="laps">The right wheel goes round once for</label>
+          <select id="laps">
+            <option value="1">1 turn of the left</option>
+            <option value="2">2 turns of the left</option>
+            <option value="3">3 turns of the left</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="turn">Turn it by hand</label>
+          <input id="turn" type="range" min="0" max="100" step="any" value="0">
+        </div>
+      </div>
+      <p id="pair" class="now" aria-live="polite"></p>
+      <p>Two equal ellipses, each turning about a focus, make such a pair. Cut teeth into rims like these and you have
+        noncircular gears, which turn a steady motor into a motion that hurries and lingers.</p>
     </section>
 
     <section aria-label="Why it works">

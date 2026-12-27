@@ -30,6 +30,9 @@ Run the tests with `npm test` (Node 20 or later).
 - **Start from the road**: waves, zigzags, humps or hollows, one to six or eight in a turn,
   and the wheel whose axle stays level over them.
 - **Draw your own wheel** by dragging its rim, or spoke by spoke from the keyboard.
+- **Bend the road into a ring**: the partner that turns with your wheel on fixed axles,
+  once for every one, two or three turns, with a chart of its speed.
+- **A link** that holds the wheel, the ground and the partner.
 - **Stripes** of equal length on rim and road, which meet as the wheel rolls.
 
 ## The road for a wheel
@@ -59,14 +62,24 @@ checks the front and back of the wheel against the road through a whole turn. A
 triangle's corner cuts into the hump beside its dip, by about a tenth of the distance
 from the axle to a side.
 
+## The partner on a second axle
+
+Two wheels on fixed axles a distance `D` apart touch on the line between them, so their
+radii there add up to `D`. While the first turns by `dt`, the second turns by
+`r / (D - r) dt`. The page finds the `D` for which one turn of the first is exactly one
+turn, a half or a third of the second. At one turn each, an ellipse about its focus
+has the same ellipse for a partner, and `D` is its longer axis.
+
 ## Files
 
 - `src/wheel.js`: the wheels, as 1440 distances from axle to rim
 - `src/road.js`: the level road, and the ride on flat ground
 - `src/shapes.js`: the wheel for a given row of bumps
+- `src/gears.js`: the partner on a second axle
 - `src/own.js`: a wheel drawn by hand, as 24 spokes
 - `src/clearance.js`: where a wheel would cut into its road
 - `src/draw.js`: the cart and the pictures on the buttons
+- `src/link.js`: the page's address
 - `src/readout.js`: the sentences
 - `src/main.js`: the page
 
