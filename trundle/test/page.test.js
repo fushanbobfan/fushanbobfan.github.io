@@ -29,12 +29,20 @@ for (const m of html.matchAll(/<\w+\b([^>]*)\bid="([\w-]+)"([^>]*)>/g)) {
   byId[m[2]] = element({ value: (rest.match(/\bvalue="([^"]*)"/) || [])[1], checked: /\bchecked\b/.test(rest) });
 }
 byId.bumps.value = '4';
+byId.laps.value = '1';
 globalThis.document = { getElementById: (id) => byId[id], createElement: () => element() };
 let frame = null;
 globalThis.requestAnimationFrame = (fn) => { frame = fn; return 1; };
 globalThis.cancelAnimationFrame = () => { frame = null; };
 let still = false;
 globalThis.matchMedia = (query) => ({ matches: still && query.includes('reduced-motion'), addEventListener() {} });
+
+const onWindow = {};
+globalThis.addEventListener = (type, fn) => { onWindow[type] = fn; };
+globalThis.location = { hash: '', href: 'page' };
+globalThis.history = { replaceState: (_, __, hash) => { location.hash = hash; } };
+let copied = 0;
+Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: { writeText: async () => { copied += 1; } } } });
 
 await import('../src/main.js');
 const click = (id) => byId[id].dispatch('click');
@@ -151,6 +159,56 @@ test('the bench can start from the wheel on the cart', () => {
   assert.match(byId['own-pass'].textContent, /without getting caught/);
 });
 
+const share = async () => {
+  click('share');
+  await new Promise((done) => setImmediate(done));
+  return location.hash;
+};
+
+test('the partner follows the wheel, the choice of turns and the hand', () => {
+  pick('focus');
+  assert.match(byId.pair.textContent, /every turn of the left one, now at 0\.33 times its speed, now at 3\.00 times\. It is the same shape/);
+  set('laps', '2');
+  assert.match(byId.pair.textContent, /every two turns/);
+  assert.doesNotMatch(byId.pair.textContent, /same shape/);
+  set('laps', '1');
+  pick('triangle');
+  assert.match(byId.pair.textContent, /would jam/);
+  set('turn', '100');
+  assert.equal(byId.turn.value, '100');
+  frame = null;
+  click('mill');
+  assert.equal(byId.roll.textContent, 'Stop');
+  frame(500000);
+  frame(500100);
+  assert.ok(Number(byId.turn.value) > 0 && Number(byId.turn.value) < 5);
+  click('mill');
+  assert.equal(byId.mill.textContent, 'Turn');
+});
+
+test('every way of making a wheel comes back from its address', async () => {
+  const ways = [() => pick('clover'), () => { pick('oval'); ground('flat'); }, () => set('steep', '33'), () => set('length', '1.33'),
+    () => { pick('square'); set('laps', '3'); }];
+  for (const way of ways) {
+    ground('fitted');
+    set('laps', '1');
+    way();
+    const address = await share();
+    assert.equal(byId.taken.textContent, 'Link copied.');
+    const words = ['ride', 'pace', 'note', 'pair'].map((id) => byId[id].textContent);
+    pick('hexagon');
+    ground('fitted');
+    set('laps', '2');
+    assert.equal(byId.taken.textContent, '');
+    location.hash = address;
+    onWindow.hashchange();
+    assert.deepEqual(['ride', 'pace', 'note', 'pair'].map((id) => byId[id].textContent), words, address);
+    assert.equal(await share(), address);
+  }
+  assert.ok(copied > 5);
+});
+
+// Last, because it leaves a second copy of the page listening.
 test('with reduced motion the cart waits to be sent off', async () => {
   still = true;
   frame = null;

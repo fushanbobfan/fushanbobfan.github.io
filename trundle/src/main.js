@@ -3,8 +3,10 @@ import { flatFor, roadFor } from './road.js';
 import { TOUCH, deepestCut } from './clearance.js';
 import { ROADS, wheelFor } from './shapes.js';
 import { SPOKES, drag, rimThrough, settle, spokesOf } from './own.js';
-import { BENCH, COLOURS, SCENE, drawBench, drawScene, onBench, thumbnail } from './draw.js';
-import { OWN_NOTE, noteText, paceText, passText, rideText, roadText } from './readout.js';
+import { isTwin, jams, partnerFor } from './gears.js';
+import { BENCH, CHART, COLOURS, MESH, SCENE, drawBench, drawMesh, drawScene, drawSpeeds, onBench, thumbnail } from './draw.js';
+import { fromHash, toHash } from './link.js';
+import { OWN_NOTE, noteText, paceText, pairText, passText, rideText, roadText } from './readout.js';
 
 const $ = (id) => document.getElementById(id);
 const darkness = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
@@ -21,6 +23,8 @@ const surface = (element, width, height) => {
 };
 const canvas = $('scene');
 const scene = surface(canvas, SCENE.width, SCENE.height);
+const mesh = surface($('mesh'), MESH.width, MESH.height);
+const speeds = surface($('speeds'), CHART.width, CHART.height);
 const bench = surface($('bench'), BENCH.size, BENCH.size);
 
 let wheel;
@@ -35,6 +39,13 @@ let held = null;
 // The hand-drawn wheel, and the last place the pointer drew on it.
 let spokes;
 let pen = null;
+// The partner of the wheel on the cart, and how far the wheel has turned beside it.
+let pair;
+let stuck;
+let angle = 0;
+// What the wheel was made from, for the address.
+let made;
+let writing = 0;
 
 const flat = () => $('flat').checked;
 // The flat ride takes a moment to work out, so only when it is wanted.
@@ -47,6 +58,32 @@ function draw() {
   drawScene(scene, { wheel, road: ground, flat: flat(), distance, collides: cut }, colours());
   const part = distance / ground.length;
   $('place').value = String((part - Math.floor(part)) * 100);
+}
+
+function drawPair() {
+  drawMesh(mesh, pair, angle, stuck, colours());
+  drawSpeeds(speeds, pair, angle, colours());
+  const part = angle / TURN;
+  $('turn').value = String((part - Math.floor(part)) * 100);
+}
+
+function findPartner() {
+  pair = partnerFor(wheel, Number($('laps').value));
+  stuck = jams(pair);
+  $('pair').textContent = pairText(pair, { stuck, twin: isTwin(pair) });
+  drawPair();
+}
+
+function writeAddress() {
+  clearTimeout(writing);
+  history.replaceState(null, '', toHash({ made, flat: flat(), laps: Number($('laps').value) }));
+}
+
+// Browsers refuse to rewrite the address many times a second, so wait for a pause.
+function keepAddress() {
+  $('taken').textContent = '';
+  clearTimeout(writing);
+  writing = setTimeout(writeAddress, 300);
 }
 
 function tell() {
@@ -68,23 +105,27 @@ function fit(next, note, key = '') {
   $('note').textContent = note;
   tell();
   draw();
+  findPartner();
+  keepAddress();
 }
 
 function choose(key) {
+  made = { wheel: key };
   distance = 0;
   fit(wheelOf(key), noteText(key), key);
 }
 
 function layRoad() {
-  const [shape, bumps] = [$('shape').value, Number($('bumps').value)];
-  $('steep-value').textContent = `${$('steep').value}% of its length`;
-  const made = wheelFor(shape, bumps, Number($('steep').value) / 100);
-  $('road-picture').innerHTML = thumbnail(made, roadFor(made), STRIP);
+  const [shape, bumps, steep] = [$('shape').value, Number($('bumps').value), Number($('steep').value)];
+  $('steep-value').textContent = `${steep}% of its length`;
+  const fitting = wheelFor(shape, bumps, steep / 100);
+  $('road-picture').innerHTML = thumbnail(fitting, roadFor(fitting), STRIP);
   $('road-note').textContent = roadText(shape, bumps);
-  return made;
+  return fitting;
 }
 
 function driveRoad() {
+  made = { shape: $('shape').value, bumps: Number($('bumps').value), steep: Number($('steep').value) };
   distance = 0;
   fit(layRoad(), $('road-note').textContent);
 }
@@ -101,14 +142,18 @@ function drawOwn() {
 }
 
 function fitOwn() {
+  made = { spokes };
   fit(drawOwn(), OWN_NOTE);
   $('own-pass').textContent = passText(cut);
 }
 
 function roll(time) {
-  if (last !== null && held === null) distance += (Math.min(100, time - last) / 1000) * Number($('speed').value);
+  const moved = last === null ? 0 : (Math.min(100, time - last) / 1000) * Number($('speed').value);
+  if (held === null) distance += moved;
+  angle += moved;
   last = time;
   draw();
+  drawPair();
   frame = requestAnimationFrame(roll);
 }
 
@@ -117,6 +162,7 @@ function setRolling(on) {
   last = null;
   frame = on ? requestAnimationFrame(roll) : 0;
   $('roll').textContent = on ? 'Stop' : 'Roll';
+  $('mill').textContent = on ? 'Stop' : 'Turn';
 }
 
 for (const [value, { name }] of Object.entries(WHEELS)) {
@@ -134,9 +180,21 @@ for (const id of ['fitted', 'flat']) {
     distance = 0;
     tell();
     draw();
+    keepAddress();
   });
 }
-$('roll').addEventListener('click', () => setRolling(!frame));
+for (const id of ['roll', 'mill']) $(id).addEventListener('click', () => setRolling(!frame));
+$('laps').addEventListener('input', () => {
+  findPartner();
+  keepAddress();
+});
+$('turn').addEventListener('input', () => {
+  setRolling(false);
+  const { value } = $('turn');
+  angle = (Number(value) / 100) * TURN;
+  drawPair();
+  $('turn').value = value;
+});
 $('place').addEventListener('input', () => {
   setRolling(false);
   const { value } = $('place');
@@ -165,6 +223,7 @@ for (const type of ['pointerup', 'pointercancel']) {
 }
 darkness?.addEventListener('change', () => {
   draw();
+  drawPair();
   drawOwn();
 });
 
@@ -218,5 +277,33 @@ $('fit').addEventListener('click', fitOwn);
 spokes = Array.from({ length: SPOKES }, (_, k) => settle(1 - 0.28 * Math.cos((k * TURN) / SPOKES) + 0.18 * Math.sin((2 * k * TURN) / SPOKES)));
 drawOwn();
 
-choose('square');
+$('share').addEventListener('click', async () => {
+  writeAddress();
+  try {
+    await navigator.clipboard.writeText(location.href);
+    $('taken').textContent = 'Link copied.';
+  } catch {
+    $('taken').textContent = 'The browser would not copy it. The address of this page is the link.';
+  }
+});
+
+// Put what the page's address names on the cart, or a square if it names nothing.
+function openAddress() {
+  const found = fromHash(location.hash) ?? { made: { wheel: 'square' }, flat: false, laps: 1 };
+  $('flat').checked = found.flat;
+  $('fitted').checked = !found.flat;
+  $('laps').value = String(found.laps);
+  if (found.made.wheel) {
+    choose(found.made.wheel);
+  } else if (found.made.shape) {
+    for (const id of ['shape', 'bumps', 'steep']) $(id).value = String(found.made[id]);
+    driveRoad();
+  } else {
+    spokes = found.made.spokes;
+    distance = 0;
+    fitOwn();
+  }
+}
+addEventListener('hashchange', openAddress);
+openAddress();
 setRolling(!stillness?.matches);

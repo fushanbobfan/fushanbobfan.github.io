@@ -76,6 +76,10 @@ canvas {
 .workshop { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 8px 32px; align-items: start; }
 .workshop p { margin-top: 0; }
 .workshop .field { margin-bottom: 16px; }
+.mesh { display: grid; grid-template-columns: minmax(0, 10fr) minmax(0, 7fr); gap: 16px; align-items: center; margin-bottom: 16px; }
+.mesh canvas { border-radius: 10px; }
+#mill { min-width: 5em; }
+.share { margin-top: 12px; align-items: center; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; }
 fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
 legend { padding: 0; font-size: 0.93rem; color: var(--muted); }
@@ -113,7 +117,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 #pace, #note { margin: 6px 0 0; }
 
 @media (max-width: 760px) {
-  .workshop { grid-template-columns: 1fr; }
+  .workshop, .mesh { grid-template-columns: 1fr; }
   #bench { max-width: 360px; margin: 0 auto; }
 }
 
