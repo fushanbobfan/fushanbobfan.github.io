@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { N, STEP, WHEELS, wheelOf } from '../src/wheel.js';
 import { flatFor, roadFor } from '../src/road.js';
-import { COLOURS, SCENE, drawScene, lowest, stretch, thumbnail } from '../src/draw.js';
+import { BENCH, COLOURS, SCENE, drawBench, drawScene, lowest, onBench, stretch, thumbnail } from '../src/draw.js';
 
 // Records what is drawn, and where, ignoring the turned frame of the glass.
 function recorder() {
@@ -73,4 +73,18 @@ test('the pictures on the buttons are drawn from real numbers', () => {
     const svg = thumbnail(wheelOf(key), roadFor(wheelOf(key)));
     assert.doesNotMatch(svg, /NaN|undefined|Infinity/);
   }
+});
+
+test('a spoke is drawn where the pointer has to go to find it', () => {
+  const spokes = Array.from({ length: 24 }, (_, k) => 0.5 + k / 24);
+  const { ctx, arcs } = recorder();
+  drawBench(ctx, wheelOf('round'), spokes, 5, COLOURS.dark);
+  const ends = arcs.slice(1).map(({ args: [x, y] }) => onBench(x, y));
+  assert.equal(ends.length, 24);
+  ends.forEach(({ angle, radius }, k) => {
+    assert.ok(Math.abs(radius - spokes[k]) < 1e-9);
+    assert.ok(Math.abs(Math.sin(angle) - Math.sin((k * Math.PI) / 12)) < 1e-9);
+    assert.ok(Math.abs(Math.cos(angle) - Math.cos((k * Math.PI) / 12)) < 1e-9);
+  });
+  assert.equal(arcs[0].args[2], BENCH.scale);
 });

@@ -253,9 +253,49 @@ export function drawScene(ctx, { wheel, road, flat, distance, collides }, colour
   drawGlass(ctx, top.x + 3.5 * Math.sin(tilt), top.y - 3.5 * Math.cos(tilt), tilt, colours);
 }
 
-// A wheel standing on its own road, for a button.
-export function thumbnail(wheel, road) {
-  const [wide, tall, scale, axle] = [120, 84, 22, 38];
+// The wheel being drawn, square on, with the ends of its spokes to pull.
+export const BENCH = { size: 360, scale: 100 };
+
+export function drawBench(ctx, wheel, spokes, chosen, colours) {
+  const { size, scale } = BENCH;
+  const middle = size / 2;
+  ctx.fillStyle = colours.sky;
+  ctx.fillRect(0, 0, size, size);
+  ctx.beginPath();
+  ctx.arc(middle, middle, scale, 0, TURN);
+  ctx.setLineDash([5, 6]);
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = colours.line;
+  ctx.stroke();
+  ctx.setLineDash([]);
+  traceWheel(ctx, wheel, 0, middle, middle, scale);
+  ctx.fillStyle = colours.wheel;
+  ctx.fill();
+  spokes.forEach((length, k) => {
+    const angle = (k * TURN) / spokes.length;
+    const [x, y] = [middle + length * scale * Math.sin(angle), middle + length * scale * Math.cos(angle)];
+    ctx.beginPath();
+    ctx.moveTo(middle, middle);
+    ctx.lineTo(x, y);
+    ctx.lineWidth = k === chosen ? 4 : 1;
+    ctx.strokeStyle = k === chosen ? colours.foot : colours.hub;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, k === chosen ? 7 : 4, 0, TURN);
+    ctx.fillStyle = k === chosen ? colours.foot : colours.hub;
+    ctx.fill();
+  });
+}
+
+// Where a place on the bench lies, seen from the axle.
+export function onBench(x, y) {
+  const [across, down] = [(x - BENCH.size / 2) / BENCH.scale, (y - BENCH.size / 2) / BENCH.scale];
+  return { angle: Math.atan2(across, down), radius: Math.hypot(across, down) };
+}
+
+// A small picture of a wheel standing on its own road.
+export function thumbnail(wheel, road, wide = 120) {
+  const [tall, scale, axle] = [84, 22, 38];
   const reach = wide / 2 / scale;
   const at = (x, y) => `${(wide / 2 + x * scale).toFixed(1)} ${(axle + y * scale).toFixed(1)}`;
   const shape = [];
