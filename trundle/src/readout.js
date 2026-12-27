@@ -23,7 +23,7 @@ export function rideText(wheel, { flat, cut }) {
     const [low, high] = [Math.min(...height), Math.max(...height)];
     const share = (high - low) / low;
     if (share < 0.005) return 'On flat ground the axle stays level.';
-    return `On flat ground the axle climbs ${percent(share)} above its lowest point and drops back, and the water in the glass swings with it.`;
+    return `On flat ground the axle climbs ${percent(share)} above its lowest point and drops back, and the glass rocks with it.`;
   }
   if (cut) {
     return 'The wheel cannot really pass: part of it has to be inside the road. A red ring marks each place where the two overlap.';
