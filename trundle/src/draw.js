@@ -18,6 +18,10 @@ export const COLOURS = {
   },
 };
 
+// A wheel with a far-off end is drawn smaller, so that it and the glass stay in the picture.
+const LONG = 1.45;
+export const scaleFor = (wheel, usual = SCENE.scale) => usual * Math.min(1, LONG / Math.max(...wheel));
+
 // Equal lengths of rim, painted in turn; the road is painted to match.
 const BANDS = 24;
 const banding = new WeakMap();
@@ -135,7 +139,8 @@ function drawGlass(ctx, x, y, tilt, colours) {
 
 // `road` is the ground the wheel is on. On flat ground its depth is the axle's height.
 export function drawScene(ctx, { wheel, road, flat, distance, collides }, colours) {
-  const { width, height, scale, axle, base, level } = SCENE;
+  const { width, height, axle, base, level } = SCENE;
+  const scale = scaleFor(wheel);
   const left = width / 2 - (base / 2) * scale;
   const sx = (x) => left + (x - distance) * scale;
   const line = stretch(road, distance - left / scale - 0.1, distance + (width - left) / scale + 0.1);
@@ -254,9 +259,50 @@ export function drawScene(ctx, { wheel, road, flat, distance, collides }, colour
   drawGlass(ctx, top.x + 3.5 * Math.sin(tilt), top.y - 3.5 * Math.cos(tilt), tilt, colours);
 }
 
-// A wheel standing on its own road, for a button.
-export function thumbnail(wheel, road) {
-  const [wide, tall, scale, axle] = [120, 84, 22, 38];
+// The wheel being drawn, square on, with the ends of its spokes to pull.
+export const BENCH = { size: 360, scale: 100 };
+
+export function drawBench(ctx, wheel, spokes, chosen, colours) {
+  const { size, scale } = BENCH;
+  const middle = size / 2;
+  ctx.fillStyle = colours.sky;
+  ctx.fillRect(0, 0, size, size);
+  ctx.beginPath();
+  ctx.arc(middle, middle, scale, 0, TURN);
+  ctx.setLineDash([5, 6]);
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = colours.line;
+  ctx.stroke();
+  ctx.setLineDash([]);
+  traceWheel(ctx, wheel, 0, middle, middle, scale);
+  ctx.fillStyle = colours.wheel;
+  ctx.fill();
+  spokes.forEach((length, k) => {
+    const angle = (k * TURN) / spokes.length;
+    const [x, y] = [middle + length * scale * Math.sin(angle), middle + length * scale * Math.cos(angle)];
+    ctx.beginPath();
+    ctx.moveTo(middle, middle);
+    ctx.lineTo(x, y);
+    ctx.lineWidth = k === chosen ? 4 : 1;
+    ctx.strokeStyle = k === chosen ? colours.foot : colours.hub;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, k === chosen ? 7 : 4, 0, TURN);
+    ctx.fillStyle = k === chosen ? colours.foot : colours.hub;
+    ctx.fill();
+  });
+}
+
+// Where a place on the bench lies, seen from the axle.
+export function onBench(x, y) {
+  const [across, down] = [(x - BENCH.size / 2) / BENCH.scale, (y - BENCH.size / 2) / BENCH.scale];
+  return { angle: Math.atan2(across, down), radius: Math.hypot(across, down) };
+}
+
+// A small picture of a wheel standing on its own road.
+export function thumbnail(wheel, road, wide = 120) {
+  const [tall, axle] = [84, 38];
+  const scale = scaleFor(wheel, 24);
   const reach = wide / 2 / scale;
   const at = (x, y) => `${(wide / 2 + x * scale).toFixed(1)} ${(axle + y * scale).toFixed(1)}`;
   const shape = [];

@@ -27,6 +27,9 @@ Run the tests with `npm test` (Node 20 or later).
   joins the axle to the point where the wheel touches the ground.
 - **Nine wheels**: regular polygons, ellipses, a round wheel with its axle off centre and
   a clover. The triangle cannot use its road, and red rings show where it is caught.
+- **Start from the road**: waves, zigzags, humps or hollows, one to six or eight in a turn,
+  and the wheel whose axle stays level over them.
+- **Draw your own wheel** by dragging its rim, or spoke by spoke from the keyboard.
 - **Stripes** of equal length on rim and road, which meet as the wheel rolls.
 
 ## The road for a wheel
@@ -43,6 +46,11 @@ For the flat side of a polygon, `r = a / cos t` gives `depth = a cosh(x / a)`, a
 For an ellipse about its focus, with half-axes `A` and `B` and eccentricity `e`, it gives
 `depth = A (1 - e cos(x / B))`.
 
+It also runs backwards. Over a road that lies `d(x)` below the axle the wheel turns by
+`dx / d(x)`. The wheel closes only if each bump takes a whole share of a turn, and the
+page raises or lowers the axle until it does. Straight slopes then give logarithmic
+spirals, and one sine wave a turn gives the ellipse back.
+
 The same sum describes flat ground, with `r(t)` replaced by the height of the axle above
 the lowest point of the rim.
 
@@ -55,6 +63,8 @@ from the axle to a side.
 
 - `src/wheel.js`: the wheels, as 1440 distances from axle to rim
 - `src/road.js`: the level road, and the ride on flat ground
+- `src/shapes.js`: the wheel for a given row of bumps
+- `src/own.js`: a wheel drawn by hand, as 24 spokes
 - `src/clearance.js`: where a wheel would cut into its road
 - `src/draw.js`: the cart and the pictures on the buttons
 - `src/readout.js`: the sentences

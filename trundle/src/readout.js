@@ -1,5 +1,4 @@
 // The sentences under the picture.
-import { heights } from './road.js';
 
 const NOTES = {
   round: 'A round wheel is the one whose road is flat.',
@@ -15,11 +14,28 @@ const NOTES = {
 
 export const noteText = (key) => NOTES[key] ?? '';
 
+const ROAD_NOTES = {
+  waves: (bumps) => (bumps === 1
+    ? 'One wave a turn: the wheel is an ellipse, and its axle sits at a focus.'
+    : `An even wave needs a wheel with ${bumps} soft lobes. Ask for one wave a turn and the wheel is an exact ellipse.`),
+  zigzag: () => 'Straight slopes need logarithmic spirals, the curve that meets every line from its centre at the same angle. The wheel is made of pieces of them, back to back.',
+  humps: () => 'Round humps with sharp dips call for a wheel with a point for every dip, much like a polygon with its sides bent. Once a hump is more than about a third as high as it is long, the dips are so narrow that they catch the points.',
+  hollows: () => 'Round hollows with sharp ridges call for a wheel with a notch for every ridge.',
+};
+
+export const roadText = (shape, bumps) => ROAD_NOTES[shape](bumps);
+
+export const OWN_NOTE = 'Your own wheel. The road follows from it, whatever you draw.';
+
+export const passText = (cut) => (cut
+  ? 'This one gets caught on its own road.'
+  : 'This one rolls along its road without getting caught.');
+
 const percent = (share) => `${Math.round(share * 100)}%`;
 
-export function rideText(wheel, { flat, cut }) {
+// `height` is the axle's height over flat ground as the wheel turns.
+export function rideText({ flat, cut, height }) {
   if (flat) {
-    const height = heights(wheel);
     const [low, high] = [Math.min(...height), Math.max(...height)];
     const share = (high - low) / low;
     if (share < 0.005) return 'On flat ground the axle stays level.';
