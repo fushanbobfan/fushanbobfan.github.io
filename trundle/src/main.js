@@ -90,8 +90,11 @@ for (const id of ['fitted', 'flat']) {
 $('roll').addEventListener('click', () => setRolling(!frame));
 $('place').addEventListener('input', () => {
   setRolling(false);
-  distance = (Number($('place').value) / 100) * road().length;
+  const { value } = $('place');
+  distance = (Number(value) / 100) * road().length;
   draw();
+  // The end of a turn looks like its start; leave the slider where it was put.
+  $('place').value = value;
 });
 
 // Pull the road along by hand.

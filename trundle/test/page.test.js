@@ -32,7 +32,8 @@ globalThis.document = { getElementById: (id) => byId[id], createElement: () => e
 let frame = null;
 globalThis.requestAnimationFrame = (fn) => { frame = fn; return 1; };
 globalThis.cancelAnimationFrame = () => { frame = null; };
-globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
+let still = false;
+globalThis.matchMedia = (query) => ({ matches: still && query.includes('reduced-motion'), addEventListener() {} });
 
 await import('../src/main.js');
 const click = (id) => byId[id].dispatch('click');
@@ -76,6 +77,9 @@ test('the triangle is stuck on its road and free on the flat', () => {
 });
 
 test('the slider puts the cart anywhere on a turn and stops it', () => {
+  byId.place.value = '100';
+  byId.place.dispatch('input');
+  assert.equal(place(), 100);
   byId.place.value = '40';
   byId.place.dispatch('input');
   assert.equal(frame, null);
@@ -94,4 +98,12 @@ test('a drag pulls the road along, one finger at a time', () => {
   touch('up', 480);
   touch('move', 300);
   assert.equal(place(), after);
+});
+
+test('with reduced motion the cart waits to be sent off', async () => {
+  still = true;
+  frame = null;
+  await import('../src/main.js?still');
+  assert.equal(frame, null);
+  assert.equal(byId.roll.textContent, 'Roll');
 });
