@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { N, STEP, WHEELS, wheelOf } from '../src/wheel.js';
 import { flatFor, roadFor } from '../src/road.js';
+import { ROADS, wheelFor } from '../src/shapes.js';
 import { BENCH, COLOURS, SCENE, drawBench, drawScene, lowest, onBench, stretch, thumbnail } from '../src/draw.js';
 
 // Records the circles, paths and moves of the origin, with the style in force at the time.
@@ -21,7 +22,7 @@ function recorder() {
   return { ctx, seen };
 }
 function show(key, flat, distance, collides = key === 'triangle') {
-  const wheel = wheelOf(key);
+  const wheel = typeof key === 'string' ? wheelOf(key) : key;
   const { ctx, seen } = recorder();
   drawScene(ctx, { wheel, road: flat ? flatFor(wheel) : roadFor(wheel), flat, distance, collides }, COLOURS.light);
   const of = (r) => seen.arcs.filter((arc) => arc.r === r);
@@ -82,10 +83,25 @@ test('on flat ground the feet stay on it, the cart rocks and the glass stays in 
   }
 });
 
+test('wheels with one far-off end stay in the picture, and so does their glass', () => {
+  for (const shape of Object.keys(ROADS)) {
+    const wheel = wheelFor(shape, 1, 0.4);
+    for (const flat of [false, true]) {
+      const { length } = flat ? flatFor(wheel) : roadFor(wheel);
+      for (let k = 0; k < 24; k += 1) {
+        const { glass, paths, feet } = show(wheel, flat, (k * length) / 24, false);
+        assert.ok(glass.y > 48, `${shape} ${flat} ${k}: ${glass.y}`);
+        for (const rim of paths.filter((p) => p.length === N / 2)) assert.ok(rim.every((p) => p.y > 0 && p.y < SCENE.height), shape);
+        assert.equal(feet.length, 2);
+      }
+    }
+  }
+});
+
 test('a ring marks a corner while it is caught in the road, and not otherwise', () => {
   const { x } = roadFor(wheelOf('triangle'));
   const [ring] = show('triangle', false, x[336]).rings;
-  assert.ok(Math.abs(ring.x - (SCENE.width - SCENE.base * SCENE.scale) / 2) < SCENE.scale);
+  assert.ok(Math.abs(ring.x - SCENE.width / 2 + (SCENE.base / 2) * SCENE.scale) < SCENE.scale);
   // With a corner at the bottom of its dip, the back wheel is clear of the road.
   assert.ok(show('triangle', false, x[240]).rings.every((r) => r.x > SCENE.width / 2));
   assert.equal(show('square', false, 0.3, true).rings.length, 0);

@@ -18,6 +18,10 @@ export const COLOURS = {
   },
 };
 
+// A wheel with a far-off end is drawn smaller, so that it and the glass stay in the picture.
+const LONG = 1.45;
+export const scaleFor = (wheel, usual = SCENE.scale) => usual * Math.min(1, LONG / Math.max(...wheel));
+
 // Equal lengths of rim, painted in turn; the road is painted to match.
 const BANDS = 24;
 const banding = new WeakMap();
@@ -135,7 +139,8 @@ function drawGlass(ctx, x, y, tilt, colours) {
 
 // `road` is the ground the wheel is on. On flat ground its depth is the axle's height.
 export function drawScene(ctx, { wheel, road, flat, distance, collides }, colours) {
-  const { width, height, scale, axle, base, level } = SCENE;
+  const { width, height, axle, base, level } = SCENE;
+  const scale = scaleFor(wheel);
   const left = width / 2 - (base / 2) * scale;
   const sx = (x) => left + (x - distance) * scale;
   const line = stretch(road, distance - left / scale - 0.1, distance + (width - left) / scale + 0.1);
@@ -296,7 +301,8 @@ export function onBench(x, y) {
 
 // A small picture of a wheel standing on its own road.
 export function thumbnail(wheel, road, wide = 120) {
-  const [tall, scale, axle] = [84, 22, 38];
+  const [tall, axle] = [84, 38];
+  const scale = scaleFor(wheel, 24);
   const reach = wide / 2 / scale;
   const at = (x, y) => `${(wide / 2 + x * scale).toFixed(1)} ${(axle + y * scale).toFixed(1)}`;
   const shape = [];
