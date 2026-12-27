@@ -168,6 +168,18 @@ test('the wheel turns one way and its partner the other', () => {
   assert.ok(Math.abs(Math.sin(after[1] - before[1]) - Math.sin(follow(pair, 1.1) - follow(pair, 1))) < 1e-9);
 });
 
+test('a ring marks the corner that is caught in the partner, and goes when it is free', () => {
+  const pair = partnerFor(wheelOf('triangle'), 1);
+  const rings = (angle) => {
+    const { ctx, seen } = recorder();
+    drawMesh(ctx, pair, angle, true, COLOURS.light);
+    return { found: seen.arcs.filter((a) => a.r === 17), own: seen.paths.filter((p) => p.length >= N)[1] };
+  };
+  const { found: [ring], own } = rings(208 * STEP);
+  assert.ok(Math.hypot(ring.x - own[N / 6].x, ring.y - own[N / 6].y) < 1e-6);
+  assert.equal(rings(0).found.length, 0);
+});
+
 test('the chart keeps its curve and dot inside the axes', () => {
   const { ctx, seen } = recorder();
   drawSpeeds(ctx, partnerFor(wheelOf('focus'), 1), 2, COLOURS.light);
