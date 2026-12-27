@@ -37,12 +37,64 @@
       </div>
       <p id="ride" class="now" aria-live="polite"></p>
       <p id="pace"></p>
+      <p id="note"></p>
     </section>
 
     <section aria-label="The wheels">
       <h2>Pick a wheel</h2>
       <div id="wheels"></div>
-      <p id="note" class="now" aria-live="polite"></p>
+    </section>
+
+    <section aria-label="Start from the road">
+      <h2>Start from the road</h2>
+      <p>It works the other way round too. Choose a row of bumps and there is a wheel that rides level over them, as long
+        as every bump uses up an exact share of a turn. That fixes how high above the road the axle must be.</p>
+      <div class="controls alone">
+        <div class="field">
+          <label for="shape">Bumps</label>
+          <select id="shape"></select>
+        </div>
+        <div class="field">
+          <label for="bumps">In one turn</label>
+          <select id="bumps">
+            <option>1</option><option>2</option><option>3</option><option selected value="4">4</option>
+            <option>5</option><option>6</option><option>8</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="steep">Height of a bump: <output id="steep-value" for="steep"></output></label>
+          <input id="steep" type="range" min="2" max="40" step="1" value="25">
+        </div>
+        <button type="button" id="lay">Put it on the cart</button>
+      </div>
+      <div id="road-picture" class="strip"></div>
+      <p id="road-note" class="now" aria-live="polite"></p>
+    </section>
+
+    <section aria-label="Draw a wheel">
+      <h2>Draw your own wheel</h2>
+      <div class="workshop">
+        <canvas id="bench" width="360" height="360" role="img"
+          aria-label="Your wheel with its 24 spokes. Drag its rim to a new shape."></canvas>
+        <div>
+          <p>Drag the rim in or out, or sweep round the axle to draw the whole wheel in one go. It goes on the cart as you
+            draw. Push it far enough and the wheel gets stuck on its own road, like the triangle.</p>
+          <div class="field">
+            <label for="spoke">Spoke: <output id="spoke-value" for="spoke"></output></label>
+            <input id="spoke" type="range" min="1" max="24" step="1" value="1">
+          </div>
+          <div class="field">
+            <label for="length">Its length: <output id="length-value" for="length"></output></label>
+            <input id="length" type="range" min="0.35" max="1.7" step="0.01" value="1">
+          </div>
+          <div class="row">
+            <button type="button" id="fit">Put it on the cart</button>
+            <button type="button" id="copy">Start from the wheel on the cart</button>
+          </div>
+          <div id="own-picture" class="strip"></div>
+          <p id="own-pass" class="now" aria-live="polite"></p>
+        </div>
+      </div>
     </section>
 
     <section aria-label="Why it works">

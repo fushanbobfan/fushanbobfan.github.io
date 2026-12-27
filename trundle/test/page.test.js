@@ -17,7 +17,7 @@ function element(attrs = {}) {
     dispatch: (type, event = {}) => (listeners[type] || []).forEach((fn) => fn({ type, ...event })),
     append: (...kids) => el.children.push(...kids),
     setPointerCapture() {},
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 400 }),
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: el.width, height: el.height }),
     getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }),
   };
   return el;
@@ -28,6 +28,7 @@ for (const m of html.matchAll(/<\w+\b([^>]*)\bid="([\w-]+)"([^>]*)>/g)) {
   const rest = `${m[1]} ${m[3]}`;
   byId[m[2]] = element({ value: (rest.match(/\bvalue="([^"]*)"/) || [])[1], checked: /\bchecked\b/.test(rest) });
 }
+byId.bumps.value = '4';
 globalThis.document = { getElementById: (id) => byId[id], createElement: () => element() };
 let frame = null;
 globalThis.requestAnimationFrame = (fn) => { frame = fn; return 1; };
@@ -94,4 +95,54 @@ test('a drag pulls the road along, one finger at a time', () => {
   touch('up', 480);
   touch('move', 300);
   assert.equal(place(), after);
+});
+
+const set = (id, value) => {
+  byId[id].value = value;
+  byId[id].dispatch('input');
+};
+const pressed = () => byId.wheels.children.filter((b) => b.attributes['aria-pressed'] === 'true').length;
+
+test('a road puts its wheel on the cart and lets go of the button', () => {
+  pick('square');
+  assert.equal(pressed(), 1);
+  set('shape', 'waves');
+  set('bumps', '1');
+  assert.equal(pressed(), 0);
+  assert.match(byId.note.textContent, /ellipse/);
+  assert.equal(byId.note.textContent, byId['road-note'].textContent);
+  const before = byId['road-picture'].innerHTML;
+  set('steep', '35');
+  assert.notEqual(byId['road-picture'].innerHTML, before);
+  assert.equal(byId['steep-value'].textContent, '35% of its length');
+});
+
+test('drawing on the bench changes the wheel, and spokes can be set one by one', () => {
+  const touch = (type, x, y, pointerId = 1) => byId.bench.dispatch(`pointer${type}`, { clientX: x, clientY: y, pointerId, button: 0 });
+  // Straight below the axle, at one and a half times the round wheel's radius.
+  touch('down', 180, 330);
+  assert.equal(byId.spoke.value, '1');
+  assert.equal(byId.length.value, '1.5');
+  touch('move', 330, 180, 2);
+  assert.equal(byId.spoke.value, '1');
+  touch('move', 330, 180);
+  assert.equal(byId.spoke.value, '7');
+  touch('up', 330, 180);
+  touch('move', 180, 30);
+  assert.equal(byId.spoke.value, '7');
+  set('spoke', '4');
+  assert.equal(byId.length.value, '1.5');
+  set('length', '0.5');
+  assert.match(byId.note.textContent, /Your own wheel/);
+  assert.match(byId['own-pass'].textContent, /caught/);
+});
+
+test('the bench can start from the wheel on the cart', () => {
+  pick('round');
+  click('copy');
+  for (const k of ['1', '9', '24']) {
+    set('spoke', k);
+    assert.equal(byId.length.value, '1');
+  }
+  assert.match(byId['own-pass'].textContent, /without getting caught/);
 });
