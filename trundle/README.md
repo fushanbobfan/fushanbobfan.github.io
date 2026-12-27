@@ -67,8 +67,8 @@ from the axle to a side.
 Two wheels on fixed axles a distance `D` apart touch on the line between them, so their
 radii there add up to `D`. While the first turns by `dt`, the second turns by
 `r / (D - r) dt`. The page finds the `D` for which one turn of the first is exactly one
-turn, a half or a third of the second. For an ellipse about its focus the partner is the
-same ellipse and `D` is its longer axis.
+turn, a half or a third of the second. At one turn each, an ellipse about its focus
+has the same ellipse for a partner, and `D` is its longer axis.
 
 ## Files
 
