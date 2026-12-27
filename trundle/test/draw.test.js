@@ -4,20 +4,33 @@ import { N, STEP, WHEELS, wheelOf } from '../src/wheel.js';
 import { flatFor, roadFor } from '../src/road.js';
 import { BENCH, COLOURS, SCENE, drawBench, drawScene, lowest, onBench, stretch, thumbnail } from '../src/draw.js';
 
-// Records what is drawn, and where, ignoring the turned frame of the glass.
+// Records the circles, paths and moves of the origin, with the style in force at the time.
 function recorder() {
-  const arcs = [];
+  const seen = { arcs: [], paths: [], origins: [] };
+  const calls = {
+    arc: (x, y, r) => seen.arcs.push({ x, y, r }),
+    beginPath: () => seen.paths.push([]),
+    moveTo: (x, y) => seen.paths.at(-1).push({ x, y }),
+    lineTo: (x, y) => seen.paths.at(-1).push({ x, y }),
+    translate: (x, y) => seen.origins.push({ x, y }),
+  };
   const ctx = new Proxy({}, {
-    get: (own, name) => own[name] ?? ((...args) => { if (name === 'arc') arcs.push({ args, own: { ...own } }); }),
+    get: (own, name) => own[name] ?? calls[name] ?? (() => {}),
     set: (own, name, value) => { own[name] = value; return true; },
   });
-  return { ctx, arcs };
+  return { ctx, seen };
 }
-const show = (key, flat, distance) => {
+function show(key, flat, distance, collides = key === 'triangle') {
   const wheel = wheelOf(key);
-  const { ctx, arcs } = recorder();
-  drawScene(ctx, { wheel, road: flat ? flatFor(wheel) : roadFor(wheel), flat, distance, collides: key === 'triangle' }, COLOURS.light);
-  return arcs.map(({ args: [x, y, r] }) => ({ x, y, r }));
+  const { ctx, seen } = recorder();
+  drawScene(ctx, { wheel, road: flat ? flatFor(wheel) : roadFor(wheel), flat, distance, collides }, COLOURS.light);
+  const of = (r) => seen.arcs.filter((arc) => arc.r === r);
+  return { ground: seen.paths[0], paths: seen.paths, glass: seen.origins[0], feet: of(6), axles: of(8), rings: of(17) };
+}
+const heightOf = (line, x) => {
+  const k = line.findIndex((p, i) => i > 0 && p.x >= x);
+  const [a, b] = [line[k - 1], line[k]];
+  return a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x);
 };
 
 test('a stretch of road runs from end to end and keeps the bottoms of its dips', () => {
@@ -30,34 +43,52 @@ test('a stretch of road runs from end to end and keeps the bottoms of its dips',
   assert.equal(Math.max(...line.map((p) => p.depth)), wheel[N / 8]);
 });
 
-test('on its own road the foot is straight below the axle and the axles never rise', () => {
+test('on its own road each foot is straight below its axle and on the road as drawn', () => {
   for (const key of Object.keys(WHEELS)) {
     for (const distance of [0, 0.4, 2.9, -7.7]) {
-      const arcs = show(key, false, distance);
-      const [feet, axles] = [arcs.filter((a) => a.r === 6), arcs.filter((a) => a.r === 8)];
+      const { ground, feet, axles } = show(key, false, distance);
       assert.equal(feet.length, 2);
       axles.forEach((axle, k) => {
         assert.equal(axle.y, SCENE.axle);
         assert.ok(Math.abs(feet[k].x - axle.x) < 1e-6, key);
+        assert.ok(Math.abs(feet[k].y - heightOf(ground, feet[k].x)) < 0.05, key);
       });
     }
   }
 });
 
-test('on flat ground the feet stay on the ground and the axles do not stay level', () => {
-  const seen = [];
-  for (let distance = 0; distance < 2; distance += 0.2) {
-    const arcs = show('square', true, distance);
-    for (const foot of arcs.filter((a) => a.r === 6)) assert.ok(Math.abs(foot.y - SCENE.axle - SCENE.scale) < 0.1);
-    seen.push(arcs.find((a) => a.r === 8).y);
-  }
-  assert.ok(Math.max(...seen) - Math.min(...seen) > 20);
+test('the wheels turn clockwise as the cart goes to the right', () => {
+  const spokes = (distance) => {
+    const { paths, axles } = show('square', false, distance);
+    return paths.filter((p) => p.length === 2 && p[0].x === axles[0].x && p[0].y === axles[0].y).slice(0, 4)
+      .map(([hub, end]) => Math.atan2(end.y - hub.y, end.x - hub.x));
+  };
+  const [before, after] = [spokes(1), spokes(1.1)];
+  assert.equal(before.length, 4);
+  // Canvas angles grow clockwise.
+  before.forEach((angle, k) => assert.ok(Math.sin(after[k] - angle) > 0.05));
 });
 
-test('a ring marks a corner caught in the road, and only then', () => {
-  const road = roadFor(wheelOf('triangle'));
-  assert.ok(show('triangle', false, road.x[336]).some((a) => a.r === 17));
-  assert.ok(show('square', false, 0.3).every((a) => a.r !== 17));
+test('on flat ground the feet stay on it, the cart rocks and the glass stays in the picture', () => {
+  for (const key of Object.keys(WHEELS)) {
+    let tilt = 0;
+    for (let distance = 0; distance < 6.4; distance += 0.1) {
+      const { feet, axles: [back, front], glass } = show(key, true, distance);
+      for (const foot of feet) assert.ok(Math.abs(foot.y - SCENE.level) < 0.1, key);
+      tilt = Math.max(tilt, Math.abs(Math.atan2(front.y - back.y, front.x - back.x)));
+      assert.ok(glass.y > 50, `${key} ${distance} ${glass.y}`);
+    }
+    assert.ok(key === 'round' ? tilt < 1e-4 : tilt > 0.02, `${key} ${tilt}`);
+  }
+});
+
+test('a ring marks a corner while it is caught in the road, and not otherwise', () => {
+  const { x } = roadFor(wheelOf('triangle'));
+  const [ring] = show('triangle', false, x[336]).rings;
+  assert.ok(Math.abs(ring.x - (SCENE.width - SCENE.base * SCENE.scale) / 2) < SCENE.scale);
+  // With a corner at the bottom of its dip, the back wheel is clear of the road.
+  assert.ok(show('triangle', false, x[240]).rings.every((r) => r.x > SCENE.width / 2));
+  assert.equal(show('square', false, 0.3, true).rings.length, 0);
 });
 
 test('a square lies on a corner just after it leaves its side', () => {
@@ -77,14 +108,14 @@ test('the pictures on the buttons are drawn from real numbers', () => {
 
 test('a spoke is drawn where the pointer has to go to find it', () => {
   const spokes = Array.from({ length: 24 }, (_, k) => 0.5 + k / 24);
-  const { ctx, arcs } = recorder();
+  const { ctx, seen: { arcs } } = recorder();
   drawBench(ctx, wheelOf('round'), spokes, 5, COLOURS.dark);
-  const ends = arcs.slice(1).map(({ args: [x, y] }) => onBench(x, y));
+  const ends = arcs.slice(1).map(({ x, y }) => onBench(x, y));
   assert.equal(ends.length, 24);
   ends.forEach(({ angle, radius }, k) => {
     assert.ok(Math.abs(radius - spokes[k]) < 1e-9);
     assert.ok(Math.abs(Math.sin(angle) - Math.sin((k * Math.PI) / 12)) < 1e-9);
     assert.ok(Math.abs(Math.cos(angle) - Math.cos((k * Math.PI) / 12)) < 1e-9);
   });
-  assert.equal(arcs[0].args[2], BENCH.scale);
+  assert.equal(arcs[0].r, BENCH.scale);
 });

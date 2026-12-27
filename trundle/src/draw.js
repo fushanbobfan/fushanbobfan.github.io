@@ -3,7 +3,9 @@ import { N, STEP, TURN, radiusAt, rimLengths, wrap } from './wheel.js';
 import { depthAt, turnAt } from './road.js';
 import { TOUCH, cutAt } from './clearance.js';
 
-export const SCENE = { width: 1000, height: 400, scale: 88, axle: 172, base: 4.2 };
+// The axles are not a whole number of sides apart for any wheel, or both ends of the cart
+// would rise and fall together on flat ground. Flat ground lies low enough for the glass to fit.
+export const SCENE = { width: 1000, height: 400, scale: 88, axle: 172, base: 4.45, level: 286 };
 
 export const COLOURS = {
   light: {
@@ -133,11 +135,10 @@ function drawGlass(ctx, x, y, tilt, colours) {
 
 // `road` is the ground the wheel is on. On flat ground its depth is the axle's height.
 export function drawScene(ctx, { wheel, road, flat, distance, collides }, colours) {
-  const { width, height, scale, axle, base } = SCENE;
+  const { width, height, scale, axle, base, level } = SCENE;
   const left = width / 2 - (base / 2) * scale;
   const sx = (x) => left + (x - distance) * scale;
   const line = stretch(road, distance - left / scale - 0.1, distance + (width - left) / scale + 0.1);
-  const level = axle + scale;
 
   ctx.fillStyle = colours.sky;
   ctx.fillRect(0, 0, width, height);
