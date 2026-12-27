@@ -138,7 +138,33 @@ test('drawing on the bench changes the wheel, and spokes can be set one by one',
   assert.equal(byId.length.value, '1.5');
   set('length', '0.5');
   assert.match(byId.note.textContent, /Your own wheel/);
-  assert.match(byId['own-pass'].textContent, /caught/);
+  assert.match(byId['own-pass'].textContent, /gets caught/);
+});
+
+test('changing a wheel on the bench keeps the cart at its place in the turn', () => {
+  click('fit');
+  // Some forty turns along.
+  byId.scene.dispatch('pointerdown', { clientX: 25000, pointerId: 1, button: 0 });
+  byId.scene.dispatch('pointermove', { clientX: 0, pointerId: 1 });
+  byId.scene.dispatch('pointerup', { clientX: 0, pointerId: 1 });
+  const before = place();
+  set('spoke', '4');
+  set('length', '0.9');
+  assert.ok(Math.abs(place() - before) < 1e-6);
+});
+
+test('a drawn wheel already on the bench is left alone', () => {
+  set('spoke', '1');
+  set('length', '1.7');
+  for (let k = 2; k <= 24; k += 1) {
+    set('spoke', String(k));
+    set('length', '0.35');
+  }
+  click('copy');
+  click('copy');
+  assert.equal(byId.length.value, '0.35');
+  set('spoke', '1');
+  assert.equal(byId.length.value, '1.7');
 });
 
 test('the bench can start from the wheel on the cart', () => {
