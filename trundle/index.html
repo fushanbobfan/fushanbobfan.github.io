@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>trundle · why a square wheel can roll smoothly</title>
+  <meta name="description" content="Give a wheel of any shape the road that fits it and its axle rides dead level. Roll squares over upside-down hanging chains, ellipses over sine waves, and see why a triangle gets stuck.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>trundle</h1>
+    <p class="lede">A square wheel gives a terrible ride, but only because the road is wrong. Every wheel here gets a road
+      of its own, and a glass of water to carry over it.</p>
+  </header>
+
+  <main>
+    <section aria-label="The cart">
+      <canvas id="scene" width="1000" height="400" role="img"
+        aria-label="A cart on two wheels of the chosen shape, carrying a glass of water along the chosen road. Drag sideways to roll it."></canvas>
+      <div class="controls">
+        <fieldset>
+          <legend>Road</legend>
+          <label><input type="radio" name="road" id="fitted" value="fitted" checked> Made for the wheel</label>
+          <label><input type="radio" name="road" id="flat" value="flat"> Flat</label>
+        </fieldset>
+        <button type="button" id="roll">Roll</button>
+        <div class="field">
+          <label for="speed">Speed</label>
+          <input id="speed" type="range" min="0.2" max="3" step="0.1" value="1">
+        </div>
+        <div class="field">
+          <label for="place">Roll it by hand, over one turn</label>
+          <input id="place" type="range" min="0" max="100" step="any" value="0">
+        </div>
+      </div>
+      <p id="ride" class="now" aria-live="polite"></p>
+      <p id="pace"></p>
+    </section>
+
+    <section aria-label="The wheels">
+      <h2>Pick a wheel</h2>
+      <div id="wheels"></div>
+      <p id="note" class="now" aria-live="polite"></p>
+    </section>
+
+    <section aria-label="Why it works">
+      <h2>The point that stands still</h2>
+      <p>When a wheel rolls without slipping, the bit of rim on the ground is at rest for an instant, and everything else
+        swings round it. The blue line joins that point to the axle, and the axle always sets off at right angles to it.
+        On flat ground a square leans on a corner that is off to one side, so its axle swings up and over. If the blue
+        line hangs straight down, the axle can only move level.</p>
+      <p>That settles the road. It has to lie below the axle by the distance to whichever bit of rim is pointing down,
+        and it has to stretch as far as the axle moves while that bit goes by. The stripes show the second part: a
+        stripe on the rim always lands on a stripe of the same length on the road, so nothing slips.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>All the wheels have rims of the same length, so each goes the same distance along its road in one turn, though
+      not the same distance as the crow flies.
+      <a href="https://github.com/fushanbobfan/fushanbobfan.github.io/tree/main/trundle">Source</a>.</p>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
