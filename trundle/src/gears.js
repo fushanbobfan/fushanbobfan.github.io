@@ -75,6 +75,11 @@ export function jams(pair) {
   return false;
 }
 
-// Whether the partner has the shape of the wheel itself, turned half round.
-export const isTwin = (pair) => pair.laps === 1
-  && pair.wheel.every((r, i) => Math.abs(r - partnerRadius(pair, i * STEP + TURN / 2)) < 0.005);
+// Whether the partner has the shape of the wheel itself. A wheel with one, two or more equal
+// bumps then faces its partner half a bump round.
+const HALVES = [1, 2, 3, 4, 5, 6, 8].map((bumps) => TURN / bumps / 2);
+export function isTwin(pair) {
+  if (pair.laps !== 1) return false;
+  const slack = 0.01 * (Math.max(...pair.wheel) - Math.min(...pair.wheel)) + 1e-4;
+  return HALVES.some((half) => pair.wheel.every((r, i) => Math.abs(r - partnerRadius(pair, i * STEP + half)) < slack));
+}
