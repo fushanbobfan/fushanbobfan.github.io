@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { N, STEP, WHEELS, wheelOf } from '../src/wheel.js';
 import { flatFor, roadFor } from '../src/road.js';
-import { BENCH, COLOURS, SCENE, drawBench, drawScene, lowest, onBench, stretch, thumbnail } from '../src/draw.js';
+import { follow, partnerFor } from '../src/gears.js';
+import { BENCH, CHART, COLOURS, MESH, SCENE, drawBench, drawMesh, drawScene, drawSpeeds, lowest, onBench, stretch, thumbnail } from '../src/draw.js';
 
 // Records the circles, paths and moves of the origin, with the style in force at the time.
 function recorder() {
@@ -118,4 +119,46 @@ test('a spoke is drawn where the pointer has to go to find it', () => {
     assert.ok(Math.abs(Math.cos(angle) - Math.cos((k * Math.PI) / 12)) < 1e-9);
   });
   assert.equal(arcs[0].r, BENCH.scale);
+});
+
+test('the two rims are drawn touching on the line between the axles, inside the picture', () => {
+  for (const [key, laps] of [['square', 1], ['focus', 1], ['clover', 2], ['offset', 3]]) {
+    const pair = partnerFor(wheelOf(key), laps);
+    for (const angle of [0, 1.3, 4.4]) {
+      const { ctx, seen } = recorder();
+      drawMesh(ctx, pair, angle, false, COLOURS.light);
+      const rims = seen.paths.filter((p) => p.length >= N);
+      assert.equal(rims.length, 2);
+      for (const p of rims.flat()) assert.ok(p.x > 0 && p.x < MESH.width && p.y > 0 && p.y < MESH.height, key);
+      const [left, right, meet] = seen.arcs;
+      const [other, own] = rims;
+      const reach = (rim, side) => Math.min(...rim.filter((p) => Math.abs(p.x - side.x) > 1).map((p) => Math.hypot(p.x - meet.x, p.y - meet.y)));
+      assert.ok(reach(own, left) < 1, `${key} ${angle}`);
+      assert.ok(reach(other, right) < 1, `${key} ${angle}`);
+    }
+  }
+});
+
+test('the wheel turns one way and its partner the other', () => {
+  const pair = partnerFor(wheelOf('square'), 2);
+  const first = (angle) => {
+    const { ctx, seen } = recorder();
+    drawMesh(ctx, pair, angle, false, COLOURS.light);
+    const [other, own] = seen.paths.filter((p) => p.length >= N);
+    return [own, other].map((rim, k) => Math.atan2(rim[100].y - seen.arcs[k].y, rim[100].x - seen.arcs[k].x));
+  };
+  const [before, after] = [first(1), first(1.1)];
+  assert.ok(Math.abs(Math.sin(after[0] - before[0]) + Math.sin(0.1)) < 1e-9);
+  assert.ok(Math.abs(Math.sin(after[1] - before[1]) - Math.sin(follow(pair, 1.1) - follow(pair, 1))) < 1e-9);
+});
+
+test('the chart keeps its curve and dot inside the axes', () => {
+  const { ctx, seen } = recorder();
+  drawSpeeds(ctx, partnerFor(wheelOf('focus'), 1), 2, COLOURS.light);
+  const curve = seen.paths.find((p) => p.length > 100);
+  for (const p of [...curve, seen.arcs[0]]) {
+    assert.ok(p.x >= CHART.left && p.x <= CHART.width - CHART.right);
+    assert.ok(p.y >= CHART.top && p.y <= CHART.height - CHART.bottom);
+  }
+  assert.ok(Math.abs(seen.arcs[0].y - heightOf(curve, seen.arcs[0].x)) < 0.5);
 });

@@ -28,6 +28,19 @@ export const roadText = (shape, bumps) => ROAD_NOTES[shape](bumps);
 
 export const OWN_NOTE = 'Your own wheel. The road follows from it, whatever you draw.';
 
+const TURNS = { 1: 'every turn', 2: 'every two turns', 3: 'every three turns' };
+
+export function pairText({ wheel, gap, laps }, { stuck, twin }) {
+  const speed = (r) => (r / (gap - r)).toFixed(2);
+  const [slow, fast] = [speed(Math.min(...wheel)), speed(Math.max(...wheel))];
+  const pace = slow === fast
+    ? `always at ${fast} times its speed`
+    : `now at ${slow} times its speed, now at ${fast} times`;
+  return `The right wheel goes round once for ${TURNS[laps]} of the left one, ${pace}.${
+    twin ? ' It is the same shape as the left one.' : ''}${
+    stuck ? ' Made of wood they would jam: a red ring marks where the two overlap.' : ''}`;
+}
+
 export const passText = (cut) => (cut
   ? 'This one gets caught on its own road.'
   : 'This one rolls along its road without getting caught.');
