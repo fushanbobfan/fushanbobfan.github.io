@@ -146,7 +146,33 @@ test('drawing on the bench changes the wheel, and spokes can be set one by one',
   assert.equal(byId.length.value, '1.5');
   set('length', '0.5');
   assert.match(byId.note.textContent, /Your own wheel/);
-  assert.match(byId['own-pass'].textContent, /caught/);
+  assert.match(byId['own-pass'].textContent, /gets caught/);
+});
+
+test('changing a wheel on the bench keeps the cart at its place in the turn', () => {
+  click('fit');
+  // Some forty turns along.
+  byId.scene.dispatch('pointerdown', { clientX: 25000, pointerId: 1, button: 0 });
+  byId.scene.dispatch('pointermove', { clientX: 0, pointerId: 1 });
+  byId.scene.dispatch('pointerup', { clientX: 0, pointerId: 1 });
+  const before = place();
+  set('spoke', '4');
+  set('length', '0.9');
+  assert.ok(Math.abs(place() - before) < 1e-6);
+});
+
+test('a drawn wheel already on the bench is left alone', () => {
+  set('spoke', '1');
+  set('length', '1.7');
+  for (let k = 2; k <= 24; k += 1) {
+    set('spoke', String(k));
+    set('length', '0.35');
+  }
+  click('copy');
+  click('copy');
+  assert.equal(byId.length.value, '0.35');
+  set('spoke', '1');
+  assert.equal(byId.length.value, '1.7');
 });
 
 test('the bench can start from the wheel on the cart', () => {
@@ -186,6 +212,18 @@ test('the partner follows the wheel, the choice of turns and the hand', () => {
   assert.equal(byId.mill.textContent, 'Turn');
 });
 
+test('the partner waits until a drag on the bench is over', () => {
+  const touch = (type, x, y) => byId.bench.dispatch(`pointer${type}`, { clientX: x, clientY: y, pointerId: 1, button: 0 });
+  pick('round');
+  click('copy');
+  const before = byId.pair.textContent;
+  touch('down', 180, 340);
+  touch('move', 230, 330);
+  assert.equal(byId.pair.textContent, before);
+  touch('up', 230, 330);
+  assert.notEqual(byId.pair.textContent, before);
+});
+
 test('every way of making a wheel comes back from its address', async () => {
   const ways = [() => pick('clover'), () => { pick('oval'); ground('flat'); }, () => set('steep', '33'), () => set('length', '1.33'),
     () => { pick('square'); set('laps', '3'); }];
@@ -208,7 +246,16 @@ test('every way of making a wheel comes back from its address', async () => {
   assert.ok(copied > 5);
 });
 
-// Last, because it leaves a second copy of the page listening.
+// Last, because these leave more copies of the page listening.
+test('a page can open on a drawn wheel', async () => {
+  // A query makes this a fresh copy of the page script.
+  location.hash = `#spokes=${Array.from({ length: 24 }, (_, k) => 80 + k).join('.')}`;
+  byId.spoke.value = '1';
+  await import('../src/main.js?drawn');
+  assert.match(byId.note.textContent, /Your own wheel/);
+  assert.equal(byId.length.value, '0.8');
+});
+
 test('with reduced motion the cart waits to be sent off', async () => {
   still = true;
   frame = null;

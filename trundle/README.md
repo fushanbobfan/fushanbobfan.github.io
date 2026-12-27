@@ -27,8 +27,8 @@ Run the tests with `npm test` (Node 20 or later).
   joins the axle to the point where the wheel touches the ground.
 - **Nine wheels**: regular polygons, ellipses, a round wheel with its axle off centre and
   a clover. The triangle cannot use its road, and red rings show where it is caught.
-- **Start from the road**: waves, zigzags, humps or hollows, one to eight in a turn, and
-  the wheel that rides level over them.
+- **Start from the road**: waves, zigzags, humps or hollows, one to six or eight in a turn,
+  and the wheel whose axle stays level over them.
 - **Draw your own wheel** by dragging its rim, or spoke by spoke from the keyboard.
 - **Bend the road into a ring**: the partner that turns with your wheel on fixed axles,
   once for every one, two or three turns, with a chart of its speed.

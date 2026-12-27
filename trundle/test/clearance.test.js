@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { N, TURN, WHEELS, sample, trim, wheelOf } from '../src/wheel.js';
 import { roadFor } from '../src/road.js';
+import { ROADS, wheelFor } from '../src/shapes.js';
 import { TOUCH, cutAt, deepestCut } from '../src/clearance.js';
 
 const cut = (wheel) => deepestCut(wheel, roadFor(wheel));
@@ -43,4 +44,13 @@ test('a triangle’s corner is caught going into its dip and coming out, but not
     assert.ok(Math.abs(corner + side * lean + angle - corner) < 1e-9);
   }
   assert.ok(at(corner).depth < TOUCH);
+});
+
+test('of the roads to choose from, only steep round humps catch their wheel', () => {
+  for (const shape of Object.keys(ROADS)) {
+    for (const bumps of [1, 4, 8]) {
+      assert.ok(cut(wheelFor(shape, bumps, 0.33)).depth < TOUCH, `${shape} ${bumps}`);
+      assert.equal(cut(wheelFor(shape, bumps, 0.4)).depth > TOUCH, shape === 'humps', `${shape} ${bumps}`);
+    }
+  }
 });

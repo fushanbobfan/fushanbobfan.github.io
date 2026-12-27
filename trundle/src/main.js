@@ -4,7 +4,7 @@ import { TOUCH, deepestCut } from './clearance.js';
 import { ROADS, wheelFor } from './shapes.js';
 import { SPOKES, drag, rimThrough, settle, spokesOf } from './own.js';
 import { isTwin, jams, partnerFor } from './gears.js';
-import { BENCH, CHART, COLOURS, MESH, SCENE, drawBench, drawMesh, drawScene, drawSpeeds, onBench, thumbnail } from './draw.js';
+import { BENCH, CHART, COLOURS, MESH, SCENE, drawBench, drawMesh, drawScene, drawSpeeds, onBench, scaleFor, thumbnail } from './draw.js';
 import { fromHash, toHash } from './link.js';
 import { OWN_NOTE, noteText, paceText, pairText, passText, rideText, roadText } from './readout.js';
 
@@ -87,32 +87,33 @@ function keepAddress() {
 }
 
 function tell() {
-  const state = { flat: flat(), cut };
-  $('ride').textContent = rideText(wheel, state);
+  const state = { flat: flat(), cut, height: road().depth };
+  $('ride').textContent = rideText(state);
   $('pace').textContent = paceText(wheel, state);
 }
 
 // How wide the small pictures of a road are, beside 120 for a button.
 const STRIP = 360;
 
-// Put a wheel on the cart. `key` is its button, if it has one.
-function fit(next, note, key = '') {
+// Put a wheel on the cart, `part` of a turn along. `key` is its button, if it has one.
+function fit(next, note, { key = '', part = 0 } = {}) {
   wheel = next;
   fitted = roadFor(wheel);
   level = null;
   cut = deepestCut(wheel, fitted).depth > TOUCH;
   for (const button of $('wheels').children) button.setAttribute('aria-pressed', String(button.value === key));
   $('note').textContent = note;
+  distance = part * road().length;
   tell();
   draw();
-  findPartner();
+  // While a rim is being dragged the partner waits for the pointer to let go.
+  if (!pen) findPartner();
   keepAddress();
 }
 
 function choose(key) {
   made = { wheel: key };
-  distance = 0;
-  fit(wheelOf(key), noteText(key), key);
+  fit(wheelOf(key), noteText(key), { key });
 }
 
 function layRoad() {
@@ -126,7 +127,6 @@ function layRoad() {
 
 function driveRoad() {
   made = { shape: $('shape').value, bumps: Number($('bumps').value), steep: Number($('steep').value) };
-  distance = 0;
   fit(layRoad(), $('road-note').textContent);
 }
 
@@ -143,7 +143,9 @@ function drawOwn() {
 
 function fitOwn() {
   made = { spokes };
-  fit(drawOwn(), OWN_NOTE);
+  // The cart stays where it is in its turn while the wheel changes under it.
+  const part = fitted ? distance / road().length : 0;
+  fit(drawOwn(), OWN_NOTE, { part: part - Math.floor(part) });
   $('own-pass').textContent = passText(cut);
 }
 
@@ -212,7 +214,7 @@ canvas.addEventListener('pointerdown', (event) => {
 });
 canvas.addEventListener('pointermove', (event) => {
   if (event.pointerId !== held?.id) return;
-  distance -= ((event.clientX - held.x) * SCENE.width) / canvas.getBoundingClientRect().width / SCENE.scale;
+  distance -= ((event.clientX - held.x) * SCENE.width) / canvas.getBoundingClientRect().width / scaleFor(wheel);
   held.x = event.clientX;
   draw();
 });
@@ -259,7 +261,9 @@ $('bench').addEventListener('pointermove', (event) => {
 });
 for (const type of ['pointerup', 'pointercancel']) {
   $('bench').addEventListener(type, (event) => {
-    if (event.pointerId === pen?.id) pen = null;
+    if (event.pointerId !== pen?.id) return;
+    pen = null;
+    findPartner();
   });
 }
 $('spoke').addEventListener('input', drawOwn);
@@ -268,7 +272,8 @@ $('length').addEventListener('input', () => {
   fitOwn();
 });
 $('copy').addEventListener('click', () => {
-  spokes = spokesOf(wheel);
+  // A drawn wheel is on the bench already.
+  if (!made.spokes) spokes = spokesOf(wheel);
   fitOwn();
 });
 $('fit').addEventListener('click', fitOwn);
