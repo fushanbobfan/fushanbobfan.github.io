@@ -32,3 +32,10 @@ test('a drag through the axle or off the picture stops at the limits', () => {
   assert.equal(drag(round, { angle: 1, radius: 0 }, { angle: 1, radius: 0 })[Math.round(1 / (TURN / SPOKES))], SHORTEST);
   assert.equal(drag(round, { angle: 1, radius: 9 }, { angle: 1, radius: 9 })[Math.round(1 / (TURN / SPOKES))], LONGEST);
 });
+
+test('a wheel too long for the bench keeps its proportions', () => {
+  const long = rimThrough(round.map((_, k) => (k === 0 ? LONGEST : 0.5))).map((r) => r * 1.15);
+  const spokes = spokesOf(long);
+  assert.equal(spokes[0], LONGEST);
+  assert.equal(spokes[12], 0.5);
+});

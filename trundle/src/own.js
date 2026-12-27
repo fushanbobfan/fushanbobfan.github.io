@@ -9,8 +9,12 @@ const EACH = TURN / SPOKES;
 const spoke = (k) => ((k % SPOKES) + SPOKES) % SPOKES;
 export const settle = (length) => Math.round(Math.min(LONGEST, Math.max(SHORTEST, length)) * 100) / 100;
 
-// The spokes of a wheel that is already there; corners between two spokes are lost.
-export const spokesOf = (wheel) => Array.from({ length: SPOKES }, (_, k) => settle(wheel[wrap((k * N) / SPOKES)]));
+// The spokes of a wheel that is already there, made smaller if its longest would not fit.
+// Corners between two spokes are lost.
+export function spokesOf(wheel) {
+  const scale = Math.min(1, LONGEST / Math.max(...wheel));
+  return Array.from({ length: SPOKES }, (_, k) => settle(wheel[wrap((k * N) / SPOKES)] * scale));
+}
 
 export function rimThrough(spokes) {
   return sample((angle) => {
