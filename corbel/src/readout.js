@@ -31,3 +31,22 @@ export const fallText = (k, bricks, all) => (all && bricks > 1
   : `The weight of ${top(k + 1)} was past the edge of ${under(k, bricks)}, so ${k ? 'they' : 'it'} tipped over.`);
 
 export const topText = (xs) => (xs[0] - 0.5 > 1e-9 ? 'No part of the top brick is above the table any more.' : '');
+
+// A pile with several bricks to a row, set against the best with one.
+export function pileText(count, reach, stands) {
+  if (!stands) return 'Nothing can hold this up. Let go and it falls.';
+  if (!count) return 'Put a brick on the table.';
+  const who = count === 1 ? 'One brick' : `${count} bricks`;
+  if (reach <= 0.005) return `${who}, and nothing past the edge yet.`;
+  const single = bestReach(count);
+  if (count === 1) return `One brick reaches ${lengths(reach)} past the edge.`;
+  const versus = `In single file they could ${reach > single + 0.0005 ? 'only ' : ''}reach ${single.toFixed(2)}.`;
+  return `${who} reach ${lengths(reach)} past the edge. ${versus}`;
+}
+
+// What the chosen brick has on its back.
+export function loadText(chosen, pushes) {
+  const load = pushes.filter(({ under }) => under === chosen).reduce((sum, { size }) => sum + size, 0);
+  const amount = load < 0.005 ? 'nothing' : `the weight of ${load.toFixed(2)} brick${load.toFixed(2) === '1.00' ? '' : 's'}`;
+  return `The yellow brick has ${amount} on its back.`;
+}
