@@ -81,14 +81,24 @@
       </div>
       <p id="pile" class="now" aria-live="polite"></p>
       <p id="load" aria-live="polite"></p>
+      <div class="row">
+        <button type="button" id="search">Search for a longer reach</button>
+        <button type="button" id="copy">Copy a link to this pile</button>
+        <span id="taken" role="status"></span>
+      </div>
+      <p id="tries"></p>
       <p>The dots show where bricks push on each other, bigger for a harder push. Bricks can push but never pull, so a
         pile stands only if some set of pushes gives every brick just enough to carry it without turning it. Often many
         sets would do, and the dots show the one with the smallest pushes. Friction is left out: real bricks rub, and may
         hang on a little longer.</p>
-      <p>That is what the triangle lacks, although its middle is well over the table. Each brick in its second row
+      <p>The triangle has no such set, although its middle is well over the table. Each brick in its second row
         carries a whole brick on its outer end and only half of one on its inner end, so both tip outwards. More weight
         on the middle of the top row would press the inner ends down. The diamond has it: 16 bricks that reach two brick
         lengths, for which a single file needs 31.</p>
+      <p>The search starts from your pile, moves a brick or two at random and slides the lot out as far as it stands. At
+        first it also takes changes for the worse, or it would soon be stuck; then it grows strict, and starts over. With
+        up to seven bricks it usually ends within a few thousandths of the best known, in some seconds. If it does not,
+        search again.</p>
     </section>
 
     <section aria-label="No limit">

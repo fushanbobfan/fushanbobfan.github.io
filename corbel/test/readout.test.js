@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fallText, loadText, pileText, reachText, seamText, topText } from '../src/readout.js';
+import { fallText, loadText, pileText, reachText, searchText, seamText, topText } from '../src/readout.js';
 import { bestLean, bestReach, middles } from '../src/stack.js';
 
 test('the reach is told against the best there is', () => {
@@ -38,4 +38,13 @@ test('the load on a brick adds up the pushes from above', () => {
   assert.match(loadText(0, 0, pushes), /in row 1, carries the weight of 1\.00 brick\./);
   assert.match(loadText(1, 1, pushes), /in row 2, carries the weight of 0\.50 bricks/);
   assert.match(loadText(2, 1, pushes), /carries nothing/);
+});
+
+test('the search is measured against the best known', () => {
+  const best = [{ x: 0, row: 0 }, { x: -0.5, row: 1 }, { x: 0.5, row: 1 }];
+  assert.match(searchText({ tries: 1234, best }), /^1,234 piles tried\. .* 1\.000\. That is the best known for 3 bricks/);
+  assert.match(searchText({ tries: 5, best: best.slice(0, 2) }), /reaches 0\.500\. The best known for 2 bricks is 0\.750/);
+  // Six bricks a hair short read the same to three places.
+  const six = Array.from({ length: 6 }, (_, row) => ({ x: 1.4366 - 0.5, row }));
+  assert.match(searchText({ tries: 5, best: six }), /1\.437\. That is the best known/);
 });

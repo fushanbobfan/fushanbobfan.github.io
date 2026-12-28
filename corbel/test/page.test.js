@@ -37,7 +37,12 @@ globalThis.cancelAnimationFrame = () => { frame = null; };
 let still = false;
 globalThis.matchMedia = (query) => ({ get matches() { return still && query.includes('reduced-motion'); }, addEventListener() {} });
 
-globalThis.addEventListener = () => {};
+const onWindow = {};
+globalThis.addEventListener = (type, fn) => { onWindow[type] = fn; };
+globalThis.location = { hash: '', href: 'page' };
+globalThis.history = { replaceState: (_, __, hash) => { location.hash = hash; } };
+let copied = 0;
+Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: { writeText: async () => { copied += 1; } } } });
 
 await import('../src/main.js');
 const set = (id, value) => {
@@ -194,6 +199,84 @@ test('a finger scrolls the page unless it is on a brick', () => {
   assert.equal(kept, 1);
   finger(2, 5);
   assert.equal(kept, 1);
+});
+
+test('the search ends on a pile that reaches further, and any other control stops it', () => {
+  from('two');
+  for (let i = 0; i < 4; i += 1) click('add');
+  click('search');
+  assert.equal(byId.search.textContent, 'Stop searching');
+  run(0, 40 * 16);
+  assert.match(byId.tries.textContent, /piles tried.*best known for 7 bricks/);
+  set('pick', 1);
+  assert.equal(byId.search.textContent, 'Search for a longer reach');
+  assert.equal(frame, null);
+  assert.ok(Number(byId.pile.textContent.match(/reach ([\d.]+)/)[1]) > 1);
+  assert.equal(byId['pick-value'].textContent, '7 of 7');
+  assert.equal(byId.pick.value, '7');
+});
+
+test('a pile that is down is stood up again before the search', () => {
+  from('two');
+  from('triangle');
+  assert.match(byId.pile.textContent, /came/);
+  click('search');
+  assert.equal(byId.search.textContent, 'Stop searching');
+  click('search');
+  assert.match(byId.pile.textContent, /^3 bricks reach/);
+});
+
+test('a link brings the pile back', async () => {
+  from('five');
+  click('copy');
+  await new Promise((done) => { setTimeout(done); });
+  assert.equal(copied, 1);
+  assert.equal(byId.taken.textContent, 'Link copied.');
+  const { hash } = location;
+  from('two');
+  location.hash = hash;
+  onWindow.hashchange();
+  assert.match(byId.pile.textContent, /^5 bricks reach 1\.30/);
+});
+
+test('a link to a pile that is down leads to the last one that stood, and none to an empty table', () => {
+  from('two');
+  set('pick', 1);
+  click('remove');
+  assert.match(byId.pile.textContent, /came/);
+  click('copy');
+  onWindow.hashchange();
+  assert.match(byId.pile.textContent, /^3 bricks reach 1\.00/);
+  const { hash } = location;
+  for (let i = 0; i < 3; i += 1) click('remove');
+  click('copy');
+  assert.equal(location.hash, hash);
+  assert.match(byId.taken.textContent, /no pile/);
+});
+
+test('a search that cannot start says so, and lets go of the brick in the hand', () => {
+  from('two');
+  yard('down', 0, 0);
+  yard('move', -2, 0);
+  click('search');
+  assert.match(byId.pile.textContent, /came/);
+  assert.match(byId.load.textContent, /only start from a pile that stands/);
+  yard('up', -2, 0);
+  click('rebuild');
+  click('remove');
+  click('rebuild');
+  assert.match(byId.pile.textContent, /^3 bricks/);
+});
+
+test('the count of a search goes when the pile changes', () => {
+  from('two');
+  click('add');
+  click('search');
+  run(0, 5 * 16);
+  if (byId.search.textContent === 'Stop searching') click('search');
+  assert.match(byId.tries.textContent, /piles tried/);
+  click('add');
+  assert.equal(byId.tries.textContent, '');
 });
 
 test('without motion the bricks are down at once', () => {

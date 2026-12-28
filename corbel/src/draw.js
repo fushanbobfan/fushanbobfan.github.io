@@ -141,6 +141,21 @@ export function pileAt(bricks, px, py) {
   return best;
 }
 
+// Where the ends of two bricks meet, their pushes make one dot. `mine` marks the chosen brick's.
+function gather(bricks, pushes, chosen) {
+  const dots = [];
+  for (const { at, over, size } of pushes) {
+    if (size < 0.005) continue;
+    const { row } = bricks[over];
+    const dot = dots.find((other) => other.row === row && Math.abs(other.at - at) < 0.01);
+    if (dot) {
+      dot.size += size;
+      dot.mine ||= over === chosen;
+    } else dots.push({ at, row, size, mine: over === chosen });
+  }
+  return dots;
+}
+
 // A pile with the pushes in it: the bigger the dot, the harder the push. `lifted` is where a
 // brick in the hand is, if there is one, and `lacks` marks the bricks nothing can hold.
 export function drawPile(ctx, { bricks, pushes, lacks, stands, chosen, lifted = null, print = 1 }, colours) {
@@ -160,11 +175,10 @@ export function drawPile(ctx, { bricks, pushes, lacks, stands, chosen, lifted = 
   const top = Math.max(0, ...bricks.map(({ row }) => row + 1)) * THICK;
   drawReach(ctx, YARD, furthest(bricks), top, colours, print);
   if (stands) {
-    for (const { at, over, size } of pushes) {
-      if (size < 0.005) continue;
+    for (const { at, row, size, mine } of gather(bricks, pushes, chosen)) {
       ctx.beginPath();
-      ctx.arc(YARD.px(at), YARD.py(bricks[over].row * THICK), 5.5 * Math.sqrt(size), 0, 2 * Math.PI);
-      ctx.fillStyle = over === chosen ? colours.safe : colours.tight;
+      ctx.arc(YARD.px(at), YARD.py(row * THICK), 5.5 * Math.sqrt(size), 0, 2 * Math.PI);
+      ctx.fillStyle = mine ? colours.safe : colours.tight;
       ctx.fill();
       ctx.strokeStyle = colours.air;
       ctx.lineWidth = 2;

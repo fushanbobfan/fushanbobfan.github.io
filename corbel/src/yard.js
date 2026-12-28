@@ -3,7 +3,9 @@ import { YARD, drawFall, drawPile, pileAt } from './draw.js';
 import { MOST, PILES, furthest, heights, land, rowNear, shift, spare } from './pile.js';
 import { THICK } from './fall.js';
 import { carry } from './balance.js';
-import { loadText, pileText } from './readout.js';
+import { loadText, pileText, searchText } from './readout.js';
+import { attempt, searchFrom, spent } from './search.js';
+import { fromHash, toHash } from './link.js';
 import { $, at, collapse, colours, print, surface, whenLooksChange } from './page.js';
 
 const canvas = $('yard');
@@ -13,9 +15,12 @@ let bricks = [];
 let chosen = 0;
 let weighed;
 // The last pile that stood, to go back to.
-let stood = [];
+let stood = PILES.two.bricks;
 let world = null;
 let held = null;
+// A search under way.
+let search = null;
+let frame = 0;
 
 function draw() {
   if (world) drawFall(scene, world.bodies, chosen, colours(), YARD, bricks.map(({ row }) => row));
@@ -39,6 +44,7 @@ function tell() {
 function weigh() {
   world?.stop();
   world = null;
+  $('tries').textContent = '';
   weighed = bricks.length ? carry(bricks) : { pushes: [], lacks: [], stands: true };
   if (!held) {
     if (weighed.stands) stood = bricks.map((brick) => ({ ...brick }));
@@ -48,11 +54,57 @@ function weigh() {
   draw();
 }
 
-function start(key) {
+function start(pile) {
   held = null;
-  bricks = PILES[key].bricks.map((brick) => ({ ...brick }));
+  bricks = pile.map((brick) => ({ ...brick }));
   chosen = bricks.length - 1;
   weigh();
+}
+
+// Leave the best pile found on the table.
+function endSearch() {
+  if (!search) return;
+  cancelAnimationFrame(frame);
+  const said = searchText(search);
+  bricks = search.best;
+  chosen = bricks.length - 1;
+  search = null;
+  $('search').textContent = 'Search for a longer reach';
+  weigh();
+  $('tries').textContent = said;
+}
+
+// How long to search between two pictures, in milliseconds.
+const SHIFT = 11;
+
+function lookOn() {
+  const until = performance.now() + SHIFT;
+  let better = false;
+  while (performance.now() < until && !spent(search)) better = attempt(search) || better;
+  $('tries').textContent = searchText(search);
+  if (better) {
+    bricks = search.best;
+    weighed = carry(bricks);
+    draw();
+  }
+  if (spent(search)) endSearch();
+  else frame = requestAnimationFrame(lookOn);
+}
+
+function beginSearch() {
+  held = null;
+  if (world) start(stood);
+  search = bricks.length > 1 ? searchFrom(bricks) : null;
+  if (!search) {
+    weigh();
+    $('load').textContent = bricks.length > 1 ? 'The search can only start from a pile that stands.' : 'The search needs two bricks or more.';
+    return;
+  }
+  chosen = -1;
+  $('search').textContent = 'Stop searching';
+  $('pile').textContent = 'Shuffling bricks, and keeping the pile that reaches furthest.';
+  $('load').textContent = '';
+  frame = requestAnimationFrame(lookOn);
 }
 
 const others = () => bricks.filter((_, i) => i !== chosen);
@@ -67,12 +119,21 @@ for (const [value, { name }] of Object.entries(PILES)) {
   button.type = 'button';
   button.value = value;
   button.textContent = name;
-  button.addEventListener('click', () => start(value));
+  button.addEventListener('click', () => {
+    endSearch();
+    start(PILES[value].bricks);
+  });
   $('piles').append(button);
 }
 
-// A control takes the brick out of the hand.
+$('search').addEventListener('click', () => (search ? endSearch() : beginSearch()));
+
+// A control stops a search and does no more, and it takes a brick out of the hand.
 const control = (id, type, act) => $(id).addEventListener(type, () => {
+  if (search) {
+    endSearch();
+    return;
+  }
   const taken = held;
   held = null;
   act();
@@ -127,6 +188,7 @@ canvas.addEventListener('touchstart', (event) => {
 }, { passive: false });
 canvas.addEventListener('pointerdown', (event) => {
   if (event.button || held || world) return;
+  endSearch();
   const [px, py] = at(canvas, event);
   const found = pileAt(bricks, px, py);
   if (found < 0) return;
@@ -154,4 +216,29 @@ for (const type of ['pointerup', 'pointercancel']) {
   });
 }
 whenLooksChange(draw);
-start('two');
+
+$('copy').addEventListener('click', async () => {
+  endSearch();
+  // A pile that is down is linked to as it last stood.
+  const pile = world ? stood : bricks;
+  if (!pile.length) {
+    $('taken').textContent = 'There is no pile to link to.';
+    return;
+  }
+  history.replaceState(null, '', toHash(pile));
+  try {
+    await navigator.clipboard.writeText(location.href);
+    $('taken').textContent = world ? 'Link copied, to the last pile that stood.' : 'Link copied.';
+  } catch {
+    $('taken').textContent = 'The browser would not copy it. The address of this page is the link.';
+  }
+});
+
+function openAddress() {
+  const pile = fromHash(location.hash);
+  if (pile) canvas.scrollIntoView?.();
+  endSearch();
+  start(pile ?? PILES.two.bricks);
+}
+addEventListener('hashchange', openAddress);
+openAddress();

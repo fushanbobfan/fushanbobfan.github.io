@@ -25,38 +25,49 @@ export function contacts(bricks) {
 // Of the many ways to share out the load, lean a hair towards the one with the smallest pushes.
 const EVEN = 1e-8;
 
-// Solve the square system `rows * x = right`, whose matrix is symmetric and positive.
-function solve(rows, right) {
-  const size = right.length;
-  const low = rows.map((row) => Float64Array.from(row));
-  const x = Float64Array.from(right);
-  for (let i = 0; i < size; i += 1) {
-    for (let j = 0; j <= i; j += 1) {
-      let sum = low[i][j];
-      for (let k = 0; k < j; k += 1) sum -= low[i][k] * low[j][k];
-      low[i][j] = i === j ? Math.sqrt(Math.max(sum, 1e-300)) : sum / low[j][j];
-    }
+// One more row for the triangle `low` with `low * lowᵀ = gram`, over the pushes in use.
+function extend(low, gram, used) {
+  const size = low.length;
+  const from = gram[used[size]];
+  const row = new Float64Array(size + 1);
+  for (let j = 0; j <= size; j += 1) {
+    const other = j < size ? low[j] : row;
+    let sum = from[used[j]];
+    for (let k = 0; k < j; k += 1) sum -= row[k] * other[k];
+    row[j] = j < size ? sum / other[j] : Math.sqrt(Math.max(sum, 1e-300));
   }
+  low.push(row);
+}
+
+function solve(low, right) {
+  const size = low.length;
+  const x = Float64Array.from(right);
   for (let i = 0; i < size; i += 1) {
     for (let k = 0; k < i; k += 1) x[i] -= low[i][k] * x[k];
     x[i] /= low[i][i];
   }
   for (let i = size - 1; i >= 0; i -= 1) {
-    for (let k = i + 1; k < size; k += 1) x[i] -= low[k][i] * x[k];
     x[i] /= low[i][i];
+    for (let k = 0; k < i; k += 1) x[k] -= low[i][k] * x[i];
   }
   return x;
 }
+
+const dot = (a, b) => {
+  let sum = 0;
+  for (let i = 0; i < a.length; i += 1) sum += a[i] * b[i];
+  return sum;
+};
 
 // The least squares answer with no negative parts, after Lawson and Hanson. `columns` holds the
 // matrix column by column.
 export function leastSquares(columns, right) {
   const count = columns.length;
-  const dot = (a, b) => a.reduce((sum, value, i) => sum + value * b[i], 0);
   const gram = columns.map((a, i) => columns.map((b, j) => dot(a, b) + (i === j ? EVEN : 0)));
   const aim = columns.map((a) => dot(a, right));
   let x = new Float64Array(count);
   const used = [];
+  let low = [];
   for (let round = 0; round < 10 * count + 10; round += 1) {
     // Bring in the push that would help most.
     let best = -1;
@@ -68,8 +79,9 @@ export function leastSquares(columns, right) {
     }
     if (best < 0) break;
     used.push(best);
+    extend(low, gram, used);
     for (;;) {
-      const next = solve(used.map((i) => used.map((j) => gram[i][j])), used.map((i) => aim[i]));
+      const next = solve(low, used.map((i) => aim[i]));
       // Walk towards the answer for these pushes, and drop any that would turn into a pull.
       let part = 1;
       used.forEach((i, k) => { if (next[k] <= 0) part = Math.min(part, x[i] / (x[i] - next[k])); });
@@ -83,6 +95,8 @@ export function leastSquares(columns, right) {
           used.splice(k, 1);
         }
       }
+      low = [];
+      while (low.length < used.length) extend(low, gram, used);
     }
   }
   return x;

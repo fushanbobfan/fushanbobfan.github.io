@@ -47,6 +47,11 @@ export function shift(others, { x, row }, way) {
   return null;
 }
 
+// Whether bricks lie clear of each other, each on the table's level or over another brick.
+// A pile read back from a link is off by a hair.
+export const sound = (bricks) => bricks.every((a, i) => bricks.every((b, k) => i === k || a.row !== b.row || Math.abs(a.x - b.x) > 1 - 1e-7)
+  && (a.row === 0 || bricks.some((b) => b.row === a.row - 1 && overlap(a.x, b.x))));
+
 // Where a new brick goes: as low as there is room, well back from the edge and where the pile
 // can bear it. Null if there is no such place.
 export function spare(bricks) {
