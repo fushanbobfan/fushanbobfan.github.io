@@ -1,4 +1,4 @@
-import { bestLean, bricksFor, middles, reachOf, seams, weakest } from './stack.js';
+import { allGive, bestLean, bricksFor, middles, reachOf, seams, weakest } from './stack.js';
 import { advance, release, settled } from './fall.js';
 import { COLOURS, SCENE, brickAt, drawFall, drawStack, heightOf, scaleFor } from './draw.js';
 import { fallText, reachText, seamText, topText } from './readout.js';
@@ -16,13 +16,16 @@ const scene = canvas.getContext('2d');
 scene.scale(ratio, ratio);
 
 let steps = [];
+// How far they lean together, in percent, or null once one was pushed by hand.
+let share = 100;
 // The last stack that stood, to go back to.
-let stood = [];
+let stood = null;
 let chosen = 0;
 // The falling bricks, and the seam that gave way.
 let world = null;
 let broken = -1;
 let frame = 0;
+let waiting = 0;
 let last = null;
 let held = null;
 
@@ -51,7 +54,11 @@ function letGo(xs) {
   world = release(xs.map((x, k) => ({ x, y: heightOf(k, xs.length) })));
   last = null;
   if (stillness?.matches) {
-    for (let t = 0; t < PATIENCE && !settled(world); t += 0.05) advance(world, 0.05);
+    // This takes a moment, so wait until the slider rests.
+    waiting = setTimeout(() => {
+      for (let t = 0; t < PATIENCE && !settled(world); t += 0.05) advance(world, 0.05);
+      draw();
+    }, 150);
   } else {
     frame = requestAnimationFrame(fall);
   }
@@ -59,14 +66,17 @@ function letGo(xs) {
 
 function tell() {
   const xs = middles(steps);
+  $('bricks').value = String(steps.length);
   $('bricks-value').textContent = String(steps.length);
   $('chosen').max = String(steps.length);
   $('chosen').value = String(chosen + 1);
   $('chosen-value').textContent = String(chosen + 1);
-  $('step').value = String(steps[chosen] * 100);
+  $('step').value = (steps[chosen] * 100).toFixed(1);
   $('step-value').textContent = steps[chosen].toFixed(3).replace('-', '−');
-  $('restore').disabled = !world;
-  $('reach').textContent = world ? fallText(broken, steps.length) : reachText(steps.length, reachOf(steps));
+  $('step').setAttribute('aria-valuetext', `${$('step-value').textContent} brick lengths`);
+  if (share !== null) $('share').value = String(share);
+  $('share-value').textContent = share === null ? 'by hand' : `${share}% of the limit`;
+  $('reach').textContent = world ? fallText(broken, steps.length, allGive(steps)) : reachText(steps.length, reachOf(steps));
   $('seam').textContent = world ? '' : seamText(chosen, steps.length, seams(steps)[chosen].spare);
   $('clear').textContent = world ? '' : topText(xs);
 }
@@ -74,26 +84,26 @@ function tell() {
 // Set up the stack as `steps` has it, and let it fall if it must.
 function build() {
   cancelAnimationFrame(frame);
+  clearTimeout(waiting);
   frame = 0;
   world = null;
   chosen = Math.min(chosen, steps.length - 1);
   broken = weakest(steps);
-  if (broken < 0) stood = [...steps];
+  if (broken < 0) stood = { steps: [...steps], share };
   else letGo(middles(steps));
   tell();
   draw();
 }
 
 function leanAll() {
-  const share = Number($('share').value);
-  $('share-value').textContent = `${share}% of the limit`;
+  share = Number($('share').value);
   steps = bestLean(Number($('bricks').value), share / 100);
   build();
 }
 
 function pushOne(length) {
   steps[chosen] = Math.max(-0.5, Math.min(0.75, length));
-  $('share-value').textContent = 'by hand';
+  share = null;
   build();
 }
 
@@ -106,7 +116,8 @@ $('chosen').addEventListener('input', () => {
 });
 $('step').addEventListener('input', () => pushOne(Number($('step').value) / 100));
 $('restore').addEventListener('click', () => {
-  steps = [...stood];
+  steps = [...stood.steps];
+  share = stood.share;
   build();
 });
 

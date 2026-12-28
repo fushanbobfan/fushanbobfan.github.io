@@ -34,13 +34,13 @@
         </div>
         <div class="field">
           <label for="step">Push it out by <output id="step-value" for="step"></output></label>
-          <input id="step" type="range" min="-50" max="75" step="any" value="0">
+          <input id="step" type="range" min="-50" max="75" step="0.1" value="0">
         </div>
-        <button type="button" id="restore" disabled>Put it back</button>
+        <button type="button" id="restore">Put it back</button>
       </div>
       <p id="reach" class="now" aria-live="polite"></p>
       <p id="seam" aria-live="polite"></p>
-      <p id="clear"></p>
+      <p id="clear" aria-live="polite"></p>
     </section>
 
     <section aria-label="Why it holds">

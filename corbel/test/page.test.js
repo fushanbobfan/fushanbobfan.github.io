@@ -50,7 +50,6 @@ test('the page opens on five bricks at their limit', () => {
   assert.match(byId.reach.textContent, /^5 bricks reach 1\.14 .*No stack of 5/);
   assert.match(byId.seam.textContent, /nothing to spare/);
   assert.match(byId.clear.textContent, /No part of the top brick/);
-  assert.equal(byId.restore.disabled, true);
   assert.equal(byId.costs.children.length, 6);
   assert.match(byId.costs.children[0].innerHTML, /1 brick length<.*>4</);
 });
@@ -58,13 +57,25 @@ test('the page opens on five bricks at their limit', () => {
 test('leaning past the limit brings it down, and it can be put back', () => {
   set('share', 90);
   set('share', 105);
-  assert.match(byId.reach.textContent, /tipped over/);
-  assert.equal(byId.restore.disabled, false);
+  assert.match(byId.reach.textContent, /came apart/);
   run(0, 20000);
   assert.equal(frame, null);
   byId.restore.dispatch('click');
   assert.match(byId.reach.textContent, /reach 1\.03/);
-  assert.equal(byId.restore.disabled, true);
+  assert.equal(byId.share.value, '90');
+  assert.equal(byId['share-value'].textContent, '90% of the limit');
+});
+
+test('putting it back brings back the number of bricks too', () => {
+  set('share', 105);
+  set('bricks', 12);
+  byId.restore.dispatch('click');
+  assert.equal(byId.bricks.value, '5');
+  assert.equal(byId['share-value'].textContent, '90% of the limit');
+  set('step', 75);
+  assert.equal(byId['share-value'].textContent, 'by hand');
+  byId.restore.dispatch('click');
+  assert.equal(byId['share-value'].textContent, '90% of the limit');
 });
 
 test('one brick is pushed by its slider', () => {
@@ -109,7 +120,7 @@ test('without motion the bricks are down at once', () => {
   still = true;
   frame = null;
   set('share', 105);
-  assert.match(byId.reach.textContent, /tipped over/);
+  assert.match(byId.reach.textContent, /came apart/);
   assert.equal(frame, null);
   still = false;
 });
