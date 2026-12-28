@@ -14,7 +14,7 @@ test('the reach is told against the best there is', () => {
 test('each seam says who balances on what', () => {
   assert.match(seamText(0, 3, 0.25), /^The top brick balances on the brick below, 25\.0%/);
   assert.match(seamText(2, 3, 0), /^The top 3 bricks balance exactly over the edge of the table/);
-  assert.match(fallText(1, 3), /^The top 2 bricks had more weight past the edge of the brick below/);
+  assert.match(fallText(1, 3), /^The weight of the top 2 bricks was past the edge of the brick below, so they tipped over/);
 });
 
 test('four bricks are the first to carry one clear of the table', () => {

@@ -26,6 +26,6 @@ export function seamText(k, bricks, spare) {
   return `${who} ${verb} on ${under(k, bricks)}, ${(spare * 100).toFixed(1)}% of a brick length from tipping.`;
 }
 
-export const fallText = (k, bricks) => `${capital(top(k + 1))} had more weight past the edge of ${under(k, bricks)} than on it, and tipped over.`;
+export const fallText = (k, bricks) => `The weight of ${top(k + 1)} was past the edge of ${under(k, bricks)}, so ${k ? 'they' : 'it'} tipped over.`;
 
 export const topText = (xs) => (xs[0] - 0.5 > 1e-9 ? 'No part of the top brick is above the table any more.' : '');
