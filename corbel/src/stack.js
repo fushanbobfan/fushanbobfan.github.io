@@ -45,3 +45,13 @@ export function weakest(steps) {
 export const bestLean = (bricks, share = 1) => Array.from({ length: bricks }, (_, k) => share / (2 * (k + 1)));
 
 export const bestReach = (bricks) => bestLean(bricks).reduce((sum, step) => sum + step, 0);
+
+const EULER = 0.5772156649015329;
+
+// How many bricks the best lean needs to reach past `reach` brick lengths.
+export function bricksFor(reach) {
+  if (reach > 5) return Math.round(Math.exp(2 * reach - EULER));
+  let bricks = 0;
+  for (let sum = 0; sum <= reach; sum += 1 / (2 * bricks)) bricks += 1;
+  return bricks;
+}

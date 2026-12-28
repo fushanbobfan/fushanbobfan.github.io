@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bestLean, bestReach, middles, reachOf, seams, weakest } from '../src/stack.js';
+import { bestLean, bestReach, bricksFor, middles, reachOf, seams, weakest } from '../src/stack.js';
 
 const near = (a, b, slack = 1e-9) => assert.ok(Math.abs(a - b) < slack, `${a} is not ${b}`);
 
@@ -60,4 +60,13 @@ test('a stack can also tip backwards, or miss the brick below', () => {
 test('the seam furthest over its edge is the one that gives way', () => {
   assert.equal(weakest([0.1, 0.1, 0.6]), 2);
   assert.equal(weakest([0.7, 0.1, 0]), 0);
+});
+
+test('each further brick length costs over seven times the bricks', () => {
+  assert.deepEqual([1, 2, 3, 4, 5].map(bricksFor), [4, 31, 227, 1674, 12367]);
+  // Added up one by one, from the smallest.
+  const bricks = bricksFor(7);
+  const reach = (count) => { let sum = 0; for (let k = count; k; k -= 1) sum += 1 / (2 * k); return sum; };
+  assert.ok(reach(bricks) > 7 && reach(bricks - 1) <= 7);
+  assert.equal(bricksFor(10), 272400600);
 });
