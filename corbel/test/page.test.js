@@ -155,7 +155,7 @@ test('bricks can be added, moved by the controls and taken away', () => {
   set('slide', -50);
   assert.match(byId.pile.textContent, /^4 bricks reach 1\.00/);
   set('pick', 2);
-  assert.match(byId.load.textContent, /weight of 1\.00 brick on/);
+  assert.match(byId.load.textContent, /in row 2, carries the weight of 1\.00 brick/);
   click('remove');
   assert.match(byId.pile.textContent, /came/);
   for (let i = 0; i < 5; i += 1) click('remove');
@@ -166,6 +166,34 @@ test('bricks can be added, moved by the controls and taken away', () => {
   assert.match(byId.pile.textContent, /^One brick, and nothing/);
   for (let i = 0; i < 30; i += 1) click('add');
   assert.match(byId.pile.textContent, /^16 bricks/);
+  assert.match(byId.load.textContent, /all there are/);
+});
+
+test('a control takes the brick out of the hand', () => {
+  from('two');
+  yard('down', 0.5, 1);
+  yard('move', 0.52, 1);
+  set('pick', 1);
+  yard('move', -2, 0);
+  assert.equal(byId['pick-value'].textContent, '1 of 3');
+  assert.equal(byId['slide-value'].textContent, '0.000');
+});
+
+test('a drag the browser cancels leaves the pile as it was', () => {
+  from('two');
+  yard('down', 0.5, 1);
+  yard('move', 0.8, 1);
+  yard('cancel', 0.8, 1);
+  assert.match(byId.pile.textContent, /reach 1\.00/);
+});
+
+test('a finger scrolls the page unless it is on a brick', () => {
+  let kept = 0;
+  const finger = (x, row) => byId.yard.dispatch('touchstart', { touches: [{ clientX: spot(x, row)[0], clientY: spot(x, row)[1] }], preventDefault: () => { kept += 1; } });
+  finger(0.5, 1);
+  assert.equal(kept, 1);
+  finger(2, 5);
+  assert.equal(kept, 1);
 });
 
 test('without motion the bricks are down at once', () => {

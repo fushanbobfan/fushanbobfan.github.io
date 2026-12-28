@@ -18,7 +18,7 @@ let world = null;
 let held = null;
 
 function draw() {
-  if (world) drawFall(scene, world.bodies, chosen, colours(), YARD);
+  if (world) drawFall(scene, world.bodies, chosen, colours(), YARD, bricks.map(({ row }) => row));
   else drawPile(scene, { bricks, ...weighed, chosen, lifted: held?.lifted, print: print(canvas) }, colours());
 }
 
@@ -32,7 +32,7 @@ function tell() {
     $('slide').setAttribute('aria-valuetext', `${$('slide-value').textContent} brick lengths`);
   }
   $('pile').textContent = world ? 'Down it came.' : pileText(bricks.length, furthest(bricks), weighed.stands);
-  $('load').textContent = world || !weighed.stands || !bricks.length ? '' : loadText(chosen, weighed.pushes);
+  $('load').textContent = world || !weighed.stands || !bricks.length ? '' : loadText(chosen, bricks[chosen].row, weighed.pushes);
 }
 
 // Weigh the pile. While a brick is in the hand the rest waits; otherwise it may fall.
@@ -71,44 +71,60 @@ for (const [value, { name }] of Object.entries(PILES)) {
   $('piles').append(button);
 }
 
-$('pick').addEventListener('input', () => {
+// A control takes the brick out of the hand.
+const control = (id, type, act) => $(id).addEventListener(type, () => {
+  const taken = held;
+  held = null;
+  act();
+  if (taken && !world) weigh();
+});
+control('pick', 'input', () => {
   chosen = Math.min(Number($('pick').value), bricks.length) - 1;
   if (chosen < 0) chosen = 0;
   tell();
   draw();
 });
-$('slide').addEventListener('input', () => {
+control('slide', 'input', () => {
   if (!bricks.length) return;
   move(Number($('slide').value) / 100, bricks[chosen].row);
   weigh();
 });
 for (const [id, way] of [['raise', 1], ['lower', -1]]) {
-  $(id).addEventListener('click', () => {
+  control(id, 'click', () => {
     if (!bricks.length) return;
     bricks[chosen] = shift(others(), bricks[chosen], way) ?? bricks[chosen];
     weigh();
   });
 }
-$('add').addEventListener('click', () => {
-  if (bricks.length >= MOST) return;
-  const spot = spare(bricks);
-  if (!spot) return;
+control('add', 'click', () => {
+  if (world) bricks = stood.map((brick) => ({ ...brick }));
+  const spot = bricks.length < MOST ? spare(bricks) : null;
+  if (!spot) {
+    weigh();
+    $('load').textContent = bricks.length < MOST ? 'There is no safe place left for another brick.' : `${MOST} bricks are all there are.`;
+    return;
+  }
   bricks.push(spot);
   chosen = bricks.length - 1;
   weigh();
 });
-$('remove').addEventListener('click', () => {
+control('remove', 'click', () => {
   if (!bricks.length) return;
   bricks.splice(chosen, 1);
   chosen = Math.max(0, Math.min(chosen, bricks.length - 1));
   weigh();
 });
-$('rebuild').addEventListener('click', () => {
+control('rebuild', 'click', () => {
   bricks = stood.map((brick) => ({ ...brick }));
   chosen = Math.max(0, Math.min(chosen, bricks.length - 1));
   weigh();
 });
 
+// A finger on a brick moves the brick, and anywhere else it scrolls the page.
+canvas.addEventListener('touchstart', (event) => {
+  const [px, py] = at(canvas, event.touches[0]);
+  if (!world && pileAt(bricks, px, py) >= 0) event.preventDefault();
+}, { passive: false });
 canvas.addEventListener('pointerdown', (event) => {
   if (event.button || held || world) return;
   const [px, py] = at(canvas, event);
@@ -117,7 +133,7 @@ canvas.addEventListener('pointerdown', (event) => {
   canvas.setPointerCapture(event.pointerId);
   chosen = found;
   const { x, row } = bricks[found];
-  held = { id: event.pointerId, dx: x - YARD.x(px), dy: (row + 0.5) * THICK - YARD.y(py), lifted: null };
+  held = { id: event.pointerId, from: bricks[found], dx: x - YARD.x(px), dy: (row + 0.5) * THICK - YARD.y(py), lifted: null };
   tell();
   draw();
 });
@@ -131,6 +147,8 @@ canvas.addEventListener('pointermove', (event) => {
 for (const type of ['pointerup', 'pointercancel']) {
   canvas.addEventListener(type, (event) => {
     if (event.pointerId !== held?.id) return;
+    // A drag the browser takes away was never finished.
+    if (type === 'pointercancel') bricks[chosen] = held.from;
     held = null;
     weigh();
   });
