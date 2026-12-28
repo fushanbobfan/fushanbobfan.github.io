@@ -7,6 +7,7 @@ Gallery: https://fushanbobfan.github.io/
 
 | Project | What it shows | Folder |
 |---|---|---|
+| [corbel](https://fushanbobfan.github.io/corbel/) | How far bricks can lean past the edge of a table without glue: push them out one by one, see where the weight acts at every seam, and watch the stack come down when it passes an edge. | [`corbel/`](corbel/) |
 | [trundle](https://fushanbobfan.github.io/trundle/) | Why a square wheel can roll smoothly: give a wheel of any shape the road that fits it, and watch its axle ride dead level with a glass of water. | [`trundle/`](trundle/) |
 | [kirigami](https://fushanbobfan.github.io/kirigami/) | Why one snip makes six holes: fold a round sheet into a wedge, cut it with your mouse, and open it into a paper snowflake, or into pieces. | [`kirigami/`](kirigami/) |
 | [comma](https://fushanbobfan.github.io/comma/) | Why no piano is ever in tune: stack twelve pure fifths, miss the octave, and hear where six tunings hide the difference. | [`comma/`](comma/) |
