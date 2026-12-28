@@ -1,0 +1,21 @@
+{
+  "name": "corbel",
+  "version": "0.1.0",
+  "description": "Why a stack of bricks can lean out past the edge of a table: balance, overhang and collapse.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "serve": "node scripts/serve.js"
+  },
+  "keywords": [
+    "overhang",
+    "block stacking",
+    "harmonic series",
+    "statics",
+    "visualization",
+    "education"
+  ],
+  "license": "MIT",
+  "author": "Jiayi Fan",
+  "private": false
+}

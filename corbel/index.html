@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>corbel · how far bricks can lean past the edge of a table</title>
+  <meta name="description" content="Stack bricks out over the edge of a table with no glue. Push them one by one, see where the weight acts at every seam, and find the lean that goes furthest before it all comes down.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>corbel</h1>
+    <p class="lede">Four bricks and no glue are enough to hold a brick in the air with no part of it above the table.
+      Push them out and see how far they go before they fall.</p>
+  </header>
+
+  <main>
+    <section aria-label="The stack">
+      <canvas id="scene" width="1000" height="500" role="img"
+        aria-label="A stack of bricks at the edge of a table. Drag a brick sideways to push it, with everything on top of it."></canvas>
+      <div class="controls">
+        <div class="field">
+          <label for="bricks">Bricks: <output id="bricks-value" for="bricks"></output></label>
+          <input id="bricks" type="range" min="1" max="20" step="1" value="5">
+        </div>
+        <div class="field">
+          <label for="share">Lean them all: <output id="share-value" for="share"></output></label>
+          <input id="share" type="range" min="0" max="105" step="1" value="100">
+        </div>
+        <div class="field">
+          <label for="chosen">Yellow brick, from the top: <output id="chosen-value" for="chosen"></output></label>
+          <input id="chosen" type="range" min="1" max="5" step="1" value="1">
+        </div>
+        <div class="field">
+          <label for="step">Push it out by <output id="step-value" for="step"></output></label>
+          <input id="step" type="range" min="-50" max="75" step="0.1" value="0">
+        </div>
+        <button type="button" id="restore">Put it back</button>
+      </div>
+      <p id="reach" class="now" aria-live="polite"></p>
+      <p id="seam" aria-live="polite"></p>
+      <p id="clear" aria-live="polite"></p>
+    </section>
+
+    <section aria-label="Why it holds">
+      <h2>Where the weight goes</h2>
+      <p>Look at any seam in the stack. Everything above it presses down as if its whole weight sat at one point, straight
+        below its middle. The dots mark those points. As long as a dot lies on the brick underneath, that part of the
+        stack stays put. Once a dot passes the edge, everything above that seam tips over it.</p>
+      <p>So build from the top. The first brick can stick out by half its length. It and the next one together balance a
+        quarter of a length in from the end of the lower, so the pair can go out by a quarter over the third. Three can go
+        out by a sixth, four by an eighth, and so on. With all of them pushed to the limit every dot sits exactly over an
+        edge, and the smallest breath would bring the stack down.</p>
+    </section>
+
+    <section aria-label="No limit">
+      <h2>As far as you like, at a price</h2>
+      <p>A half, a quarter, a sixth, an eighth: the steps shrink, but their sum grows past any number. A stack like this
+        can reach as far as you like. It is only that every further brick length takes more than seven times as many
+        bricks as the one before.</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th scope="col">Past the edge by</th><th scope="col">Bricks needed</th></tr></thead>
+          <tbody id="costs"></tbody>
+        </table>
+      </div>
+      <p>With bricks like the ones in the picture, 21.5 cm long, the last stack would be about as tall as the Earth is
+        wide.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>A corbel is a stone that sticks out of a wall to carry something. Falling is shown slower than it is.
+      <a href="https://github.com/fushanbobfan/fushanbobfan.github.io/tree/main/corbel">Source</a>.</p>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
