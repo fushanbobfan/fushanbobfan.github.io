@@ -15,7 +15,7 @@ let bricks = [];
 let chosen = 0;
 let weighed;
 // The last pile that stood, to go back to.
-let stood = [];
+let stood = PILES.two.bricks;
 let world = null;
 let held = null;
 // A search under way.
@@ -44,6 +44,7 @@ function tell() {
 function weigh() {
   world?.stop();
   world = null;
+  $('tries').textContent = '';
   weighed = bricks.length ? carry(bricks) : { pushes: [], lacks: [], stands: true };
   if (!held) {
     if (weighed.stands) stood = bricks.map((brick) => ({ ...brick }));
@@ -52,8 +53,6 @@ function weigh() {
   tell();
   draw();
 }
-
-const writeAddress = () => history.replaceState(null, '', toHash(bricks));
 
 function start(pile) {
   held = null;
@@ -66,11 +65,13 @@ function start(pile) {
 function endSearch() {
   if (!search) return;
   cancelAnimationFrame(frame);
+  const said = searchText(search);
   bricks = search.best;
   chosen = bricks.length - 1;
   search = null;
   $('search').textContent = 'Search for a longer reach';
   weigh();
+  $('tries').textContent = said;
 }
 
 // How long to search between two pictures, in milliseconds.
@@ -95,7 +96,8 @@ function beginSearch() {
   if (world) start(stood);
   search = bricks.length > 1 ? searchFrom(bricks) : null;
   if (!search) {
-    $('tries').textContent = 'The search needs two bricks or more.';
+    weigh();
+    $('load').textContent = bricks.length > 1 ? 'The search can only start from a pile that stands.' : 'The search needs two bricks or more.';
     return;
   }
   chosen = -1;
@@ -119,7 +121,6 @@ for (const [value, { name }] of Object.entries(PILES)) {
   button.textContent = name;
   button.addEventListener('click', () => {
     endSearch();
-    $('tries').textContent = '';
     start(PILES[value].bricks);
   });
   $('piles').append(button);
@@ -218,10 +219,16 @@ whenLooksChange(draw);
 
 $('copy').addEventListener('click', async () => {
   endSearch();
-  writeAddress();
+  // A pile that is down is linked to as it last stood.
+  const pile = world ? stood : bricks;
+  if (!pile.length) {
+    $('taken').textContent = 'There is no pile to link to.';
+    return;
+  }
+  history.replaceState(null, '', toHash(pile));
   try {
     await navigator.clipboard.writeText(location.href);
-    $('taken').textContent = 'Link copied.';
+    $('taken').textContent = world ? 'Link copied, to the last pile that stood.' : 'Link copied.';
   } catch {
     $('taken').textContent = 'The browser would not copy it. The address of this page is the link.';
   }
