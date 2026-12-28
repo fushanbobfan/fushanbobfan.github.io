@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SCENE, heightOf, placing } from '../src/draw.js';
+import { SCENE, YARD, heightOf, placing } from '../src/draw.js';
+import { THICK } from '../src/fall.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
@@ -44,7 +45,7 @@ const set = (id, value) => {
   byId[id].dispatch('input');
 };
 const run = (from, to) => { for (let t = from; t <= to && frame; t += 16) { const next = frame; frame = null; next(t); } };
-const touch = (type, x, y, pointerId = 1) => byId.scene.dispatch(`pointer${type}`, { clientX: x, clientY: y, pointerId, button: 0 });
+const touch = (type, x, y, pointerId = 1, on = 'scene') => byId[on].dispatch(`pointer${type}`, { clientX: x, clientY: y, pointerId, button: 0 });
 
 test('the page opens on five bricks at their limit', () => {
   assert.match(byId.reach.textContent, /^5 bricks reach 1\.14 .*No stack of 5/);
@@ -114,6 +115,85 @@ test('a drag pushes a brick with everything on it, until it falls', () => {
   assert.match(byId.reach.textContent, /reach 0\.30/);
   touch('move', x, y);
   assert.match(byId.reach.textContent, /reach 0\.30/);
+});
+
+const click = (id) => byId[id].dispatch('click');
+const from = (key) => byId.piles.children.find((button) => button.value === key).dispatch('click');
+const spot = (x, row) => [YARD.px(x), YARD.py((row + 0.5) * THICK)];
+const yard = (type, x, row) => touch(type, ...spot(x, row), 1, 'yard');
+
+test('the second picture opens on three bricks that reach a whole length', () => {
+  assert.match(byId.pile.textContent, /^3 bricks reach 1\.00 .*only reach 0\.92/);
+  assert.equal(byId['pick-value'].textContent, '3 of 3');
+  assert.equal(byId['slide-value'].textContent, '0.500');
+});
+
+test('a brick in the hand holds the rest up until it is let go', () => {
+  frame = null;
+  yard('down', 0.5, 1);
+  yard('move', 0.8, 1);
+  assert.match(byId.pile.textContent, /Let go and it falls/);
+  assert.equal(frame, null);
+  yard('move', 0.4, 1);
+  assert.match(byId.pile.textContent, /reach 1\.00/, 'it stops against its neighbour');
+  // Take the counterweight away and the other one tips.
+  yard('up', 0.4, 1);
+  yard('down', -0.5, 1);
+  yard('move', -2, 0);
+  yard('up', -2, 0);
+  assert.match(byId.pile.textContent, /came/);
+  click('rebuild');
+  assert.match(byId.pile.textContent, /reach 1\.00/);
+});
+
+test('bricks can be added, moved by the controls and taken away', () => {
+  from('two');
+  click('add');
+  assert.equal(byId['pick-value'].textContent, '4 of 4');
+  set('slide', -50);
+  click('raise');
+  set('slide', -50);
+  assert.match(byId.pile.textContent, /^4 bricks reach 1\.00/);
+  set('pick', 2);
+  assert.match(byId.load.textContent, /in row 2, carries the weight of 1\.00 brick/);
+  click('remove');
+  assert.match(byId.pile.textContent, /came/);
+  for (let i = 0; i < 5; i += 1) click('remove');
+  assert.match(byId.pile.textContent, /Put a brick/);
+  set('slide', 10);
+  click('raise');
+  click('add');
+  assert.match(byId.pile.textContent, /^One brick, and nothing/);
+  for (let i = 0; i < 30; i += 1) click('add');
+  assert.match(byId.pile.textContent, /^16 bricks/);
+  assert.match(byId.load.textContent, /all there are/);
+});
+
+test('a control takes the brick out of the hand', () => {
+  from('two');
+  yard('down', 0.5, 1);
+  yard('move', 0.52, 1);
+  set('pick', 1);
+  yard('move', -2, 0);
+  assert.equal(byId['pick-value'].textContent, '1 of 3');
+  assert.equal(byId['slide-value'].textContent, '0.000');
+});
+
+test('a drag the browser cancels leaves the pile as it was', () => {
+  from('two');
+  yard('down', 0.5, 1);
+  yard('move', 0.8, 1);
+  yard('cancel', 0.8, 1);
+  assert.match(byId.pile.textContent, /reach 1\.00/);
+});
+
+test('a finger scrolls the page unless it is on a brick', () => {
+  let kept = 0;
+  const finger = (x, row) => byId.yard.dispatch('touchstart', { touches: [{ clientX: spot(x, row)[0], clientY: spot(x, row)[1] }], preventDefault: () => { kept += 1; } });
+  finger(0.5, 1);
+  assert.equal(kept, 1);
+  finger(2, 5);
+  assert.equal(kept, 1);
 });
 
 test('without motion the bricks are down at once', () => {

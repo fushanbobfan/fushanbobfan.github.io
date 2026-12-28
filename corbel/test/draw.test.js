@@ -1,16 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COLOURS, SCENE, brickAt, drawFall, drawStack, heightOf, placing } from '../src/draw.js';
+import { COLOURS, SCENE, YARD, brickAt, drawFall, drawPile, drawStack, heightOf, pileAt, placing } from '../src/draw.js';
 import { bestLean, middles, reachOf, seams } from '../src/stack.js';
 import { THICK } from '../src/fall.js';
+import { PILES } from '../src/pile.js';
+import { carry } from '../src/balance.js';
 
 function recorder() {
   const seen = { dots: [], bricks: [], words: [], moves: [] };
+  seen.boxes = 0;
   let origin = [0, 0];
   const calls = {
     arc: (x, y, r) => seen.dots.push({ x, y, r }),
     translate: (x, y) => { origin = [x, y]; },
     fillRect: (x, y, w, h) => { if (x < 0) seen.bricks.push({ x: origin[0], y: origin[1], w, h, fill: ctx.fillStyle }); },
+    strokeRect: (x) => { if (x > 0) seen.boxes += 1; },
     fillText: (text) => seen.words.push(text),
     moveTo: (x, y) => seen.moves.push([x, y]),
   };
@@ -70,4 +74,34 @@ test('fallen bricks are drawn where they lie, the chosen one marked', () => {
   const place = placing(2);
   assert.ok(Math.abs(seen.bricks[0].x - place.px(1)) < 1e-9 && Math.abs(seen.bricks[0].y - place.py(-1)) < 1e-9);
   assert.equal(seen.bricks[1].fill, COLOURS.dark.chosen);
+});
+
+test('a pile that stands shows its pushes, and one that cannot shows its trouble', () => {
+  const picture = (key, extra) => {
+    const { ctx, seen } = recorder();
+    const { bricks } = PILES[key];
+    drawPile(ctx, { bricks, ...carry(bricks), chosen: 0, ...extra }, COLOURS.light);
+    return seen;
+  };
+  const two = picture('two');
+  assert.equal(two.bricks.length, 3);
+  assert.equal(two.boxes, 0);
+  // Three bricks press on the edge of the table, one on each end of the lowest brick.
+  const big = two.dots.find(({ r }) => Math.abs(r - 5.5 * Math.sqrt(3)) < 1e-3);
+  assert.ok(Math.abs(big.x - SCENE.edge) < 1e-9);
+  assert.equal(two.dots.length, 3);
+  const triangle = picture('triangle');
+  assert.equal(triangle.dots.length, 0);
+  assert.ok(triangle.boxes > 0);
+  assert.equal(picture('two', { lifted: { x: 1, y: 1 } }).bricks.length, 4);
+});
+
+test('the largest pile fits the picture, and a point finds its brick', () => {
+  const { bricks } = PILES.diamond;
+  bricks.forEach(({ x, row }, i) => {
+    const [px, py] = [YARD.px(x), YARD.py((row + 0.5) * THICK)];
+    assert.ok(px - YARD.scale / 2 > 0 && py > 40);
+    assert.equal(pileAt(bricks, px, py), i);
+  });
+  assert.equal(pileAt(bricks, 990, 30), -1);
 });

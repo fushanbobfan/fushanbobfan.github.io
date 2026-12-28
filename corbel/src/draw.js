@@ -1,5 +1,6 @@
 // The picture of a stack on the edge of a table.
 import { DROP, THICK } from './fall.js';
+import { ROWS, furthest } from './pile.js';
 
 export const SCENE = { width: 1000, height: 500, edge: 390, floor: 478 };
 
@@ -125,10 +126,58 @@ export function drawStack(ctx, { xs, found, reach, chosen, print = 1 }, colours)
   drawWeights(ctx, place, found, chosen, colours);
 }
 
-export function drawFall(ctx, bodies, chosen, colours) {
-  const place = placing(bodies.length);
+// Every row of a free pile has the same place in the picture, however many there are.
+export const YARD = placing(ROWS);
+
+// The brick of a pile at a point of the picture, or -1.
+export function pileAt(bricks, px, py) {
+  const [x, y] = [YARD.x(px), YARD.y(py) / THICK];
+  let best = -1;
+  let least = 0.35;
+  bricks.forEach((brick, i) => {
+    const off = Math.max(Math.abs(x - brick.x) - 0.5, Math.abs(y - brick.row - 0.5) - 0.5, 0);
+    if (off < least) [best, least] = [i, off];
+  });
+  return best;
+}
+
+// A pile with the pushes in it: the bigger the dot, the harder the push. `lifted` is where a
+// brick in the hand is, if there is one, and `lacks` marks the bricks nothing can hold.
+export function drawPile(ctx, { bricks, pushes, lacks, stands, chosen, lifted = null, print = 1 }, colours) {
+  drawGround(ctx, YARD, colours);
+  bricks.forEach(({ x, row }, i) => {
+    const fill = i === chosen ? colours.chosen : row % 2 ? colours.other : colours.brick;
+    const y = (row + 0.5) * THICK;
+    ctx.globalAlpha = i === chosen && lifted ? 0.45 : 1;
+    drawBrick(ctx, YARD, { x, y }, fill, colours);
+    ctx.globalAlpha = 1;
+    if (!stands && lacks[i] > 0.01) {
+      ctx.strokeStyle = colours.over;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(YARD.px(x - 0.5) + 2, YARD.py(y + THICK / 2) + 2, YARD.scale - 4, THICK * YARD.scale - 4);
+    }
+  });
+  const top = Math.max(0, ...bricks.map(({ row }) => row + 1)) * THICK;
+  drawReach(ctx, YARD, furthest(bricks), top, colours, print);
+  if (stands) {
+    for (const { at, over, size } of pushes) {
+      if (size < 0.005) continue;
+      ctx.beginPath();
+      ctx.arc(YARD.px(at), YARD.py(bricks[over].row * THICK), 5.5 * Math.sqrt(size), 0, 2 * Math.PI);
+      ctx.fillStyle = over === chosen ? colours.safe : colours.tight;
+      ctx.fill();
+      ctx.strokeStyle = colours.air;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+  if (lifted) drawBrick(ctx, YARD, lifted, colours.chosen, colours);
+}
+
+// `rows` gives the row each brick was in, where that is not its place in the list.
+export function drawFall(ctx, bodies, chosen, colours, place = placing(bodies.length), rows = [...bodies.keys()]) {
   drawGround(ctx, place, colours);
   bodies.forEach((body, k) => {
-    drawBrick(ctx, place, body, k === chosen ? colours.chosen : k % 2 ? colours.other : colours.brick, colours);
+    drawBrick(ctx, place, body, k === chosen ? colours.chosen : rows[k] % 2 ? colours.other : colours.brick, colours);
   });
 }
