@@ -3,7 +3,9 @@ import { YARD, drawFall, drawPile, pileAt } from './draw.js';
 import { MOST, PILES, furthest, heights, land, rowNear, shift, spare } from './pile.js';
 import { THICK } from './fall.js';
 import { carry } from './balance.js';
-import { loadText, pileText } from './readout.js';
+import { loadText, pileText, searchText } from './readout.js';
+import { attempt, searchFrom, spent } from './search.js';
+import { fromHash, toHash } from './link.js';
 import { $, at, collapse, colours, print, surface, whenLooksChange } from './page.js';
 
 const canvas = $('yard');
@@ -16,6 +18,9 @@ let weighed;
 let stood = [];
 let world = null;
 let held = null;
+// A search under way.
+let search = null;
+let frame = 0;
 
 function draw() {
   if (world) drawFall(scene, world.bodies, chosen, colours(), YARD);
@@ -48,11 +53,55 @@ function weigh() {
   draw();
 }
 
-function start(key) {
+const writeAddress = () => history.replaceState(null, '', toHash(bricks));
+
+function start(pile) {
   held = null;
-  bricks = PILES[key].bricks.map((brick) => ({ ...brick }));
+  bricks = pile.map((brick) => ({ ...brick }));
   chosen = bricks.length - 1;
   weigh();
+}
+
+// Leave the best pile found on the table.
+function endSearch() {
+  if (!search) return;
+  cancelAnimationFrame(frame);
+  bricks = search.best;
+  chosen = bricks.length - 1;
+  search = null;
+  $('search').textContent = 'Search for a longer reach';
+  weigh();
+}
+
+// How long to search between two pictures, in milliseconds.
+const SHIFT = 11;
+
+function lookOn() {
+  const until = performance.now() + SHIFT;
+  let better = false;
+  while (performance.now() < until && !spent(search)) better = attempt(search) || better;
+  $('tries').textContent = searchText(search);
+  if (better) {
+    bricks = search.best;
+    weighed = carry(bricks);
+    draw();
+  }
+  if (spent(search)) endSearch();
+  else frame = requestAnimationFrame(lookOn);
+}
+
+function beginSearch() {
+  if (world) start(stood);
+  search = bricks.length > 1 ? searchFrom(bricks) : null;
+  if (!search) {
+    $('tries').textContent = 'The search needs two bricks or more.';
+    return;
+  }
+  chosen = -1;
+  $('search').textContent = 'Stop searching';
+  $('pile').textContent = 'Shuffling bricks, and keeping the pile that reaches furthest.';
+  $('load').textContent = '';
+  frame = requestAnimationFrame(lookOn);
 }
 
 const others = () => bricks.filter((_, i) => i !== chosen);
@@ -67,29 +116,38 @@ for (const [value, { name }] of Object.entries(PILES)) {
   button.type = 'button';
   button.value = value;
   button.textContent = name;
-  button.addEventListener('click', () => start(value));
+  button.addEventListener('click', () => {
+    endSearch();
+    $('tries').textContent = '';
+    start(PILES[value].bricks);
+  });
   $('piles').append(button);
 }
 
+$('search').addEventListener('click', () => (search ? endSearch() : beginSearch()));
 $('pick').addEventListener('input', () => {
+  endSearch();
   chosen = Math.min(Number($('pick').value), bricks.length) - 1;
   if (chosen < 0) chosen = 0;
   tell();
   draw();
 });
 $('slide').addEventListener('input', () => {
+  endSearch();
   if (!bricks.length) return;
   move(Number($('slide').value) / 100, bricks[chosen].row);
   weigh();
 });
 for (const [id, way] of [['raise', 1], ['lower', -1]]) {
   $(id).addEventListener('click', () => {
+    endSearch();
     if (!bricks.length) return;
     bricks[chosen] = shift(others(), bricks[chosen], way) ?? bricks[chosen];
     weigh();
   });
 }
 $('add').addEventListener('click', () => {
+  endSearch();
   if (bricks.length >= MOST) return;
   const spot = spare(bricks);
   if (!spot) return;
@@ -98,12 +156,14 @@ $('add').addEventListener('click', () => {
   weigh();
 });
 $('remove').addEventListener('click', () => {
+  endSearch();
   if (!bricks.length) return;
   bricks.splice(chosen, 1);
   chosen = Math.max(0, Math.min(chosen, bricks.length - 1));
   weigh();
 });
 $('rebuild').addEventListener('click', () => {
+  endSearch();
   bricks = stood.map((brick) => ({ ...brick }));
   chosen = Math.max(0, Math.min(chosen, bricks.length - 1));
   weigh();
@@ -111,6 +171,7 @@ $('rebuild').addEventListener('click', () => {
 
 canvas.addEventListener('pointerdown', (event) => {
   if (event.button || held || world) return;
+  endSearch();
   const [px, py] = at(canvas, event);
   const found = pileAt(bricks, px, py);
   if (found < 0) return;
@@ -136,4 +197,23 @@ for (const type of ['pointerup', 'pointercancel']) {
   });
 }
 whenLooksChange(draw);
-start('two');
+
+$('copy').addEventListener('click', async () => {
+  endSearch();
+  writeAddress();
+  try {
+    await navigator.clipboard.writeText(location.href);
+    $('taken').textContent = 'Link copied.';
+  } catch {
+    $('taken').textContent = 'The browser would not copy it. The address of this page is the link.';
+  }
+});
+
+function openAddress() {
+  const pile = fromHash(location.hash);
+  if (pile) canvas.scrollIntoView?.();
+  endSearch();
+  start(pile ?? PILES.two.bricks);
+}
+addEventListener('hashchange', openAddress);
+openAddress();

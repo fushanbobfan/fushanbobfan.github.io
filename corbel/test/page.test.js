@@ -37,7 +37,12 @@ globalThis.cancelAnimationFrame = () => { frame = null; };
 let still = false;
 globalThis.matchMedia = (query) => ({ get matches() { return still && query.includes('reduced-motion'); }, addEventListener() {} });
 
-globalThis.addEventListener = () => {};
+const onWindow = {};
+globalThis.addEventListener = (type, fn) => { onWindow[type] = fn; };
+globalThis.location = { hash: '', href: 'page' };
+globalThis.history = { replaceState: (_, __, hash) => { location.hash = hash; } };
+let copied = 0;
+Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: { writeText: async () => { copied += 1; } } } });
 
 await import('../src/main.js');
 const set = (id, value) => {
@@ -166,6 +171,43 @@ test('bricks can be added, moved by the controls and taken away', () => {
   assert.match(byId.pile.textContent, /^One brick, and nothing/);
   for (let i = 0; i < 30; i += 1) click('add');
   assert.match(byId.pile.textContent, /^16 bricks/);
+});
+
+test('the search ends on a pile that reaches further, and any other control stops it', () => {
+  from('two');
+  click('add');
+  click('search');
+  assert.equal(byId.search.textContent, 'Stop searching');
+  run(0, 60 * 16);
+  assert.match(byId.tries.textContent, /piles tried.*best known for 4 bricks/);
+  set('pick', 1);
+  assert.equal(byId.search.textContent, 'Search for a longer reach');
+  assert.equal(frame, null);
+  assert.ok(Number(byId.pile.textContent.match(/reach ([\d.]+)/)[1]) > 1);
+  assert.equal(byId['pick-value'].textContent, '1 of 4');
+});
+
+test('a pile that is down is stood up again before the search', () => {
+  from('two');
+  from('triangle');
+  assert.match(byId.pile.textContent, /came/);
+  click('search');
+  assert.equal(byId.search.textContent, 'Stop searching');
+  click('search');
+  assert.match(byId.pile.textContent, /^3 bricks reach/);
+});
+
+test('a link brings the pile back', async () => {
+  from('five');
+  click('copy');
+  await new Promise((done) => { setTimeout(done); });
+  assert.equal(copied, 1);
+  assert.equal(byId.taken.textContent, 'Link copied.');
+  const { hash } = location;
+  from('two');
+  location.hash = hash;
+  onWindow.hashchange();
+  assert.match(byId.pile.textContent, /^5 bricks reach 1\.30/);
 });
 
 test('without motion the bricks are down at once', () => {

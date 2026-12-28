@@ -1,5 +1,7 @@
 // The sentences under the picture.
 import { bestReach } from './stack.js';
+import { bestKnown } from './search.js';
+import { furthest } from './pile.js';
 
 const lengths = (reach) => `${reach.toFixed(2)} brick length${reach.toFixed(2) === '1.00' ? '' : 's'}`;
 const top = (count) => (count === 1 ? 'the top brick' : `the top ${count} bricks`);
@@ -49,4 +51,12 @@ export function loadText(chosen, pushes) {
   const load = pushes.filter(({ under }) => under === chosen).reduce((sum, { size }) => sum + size, 0);
   const amount = load < 0.005 ? 'nothing' : `the weight of ${load.toFixed(2)} brick${load.toFixed(2) === '1.00' ? '' : 's'}`;
   return `The yellow brick has ${amount} on its back.`;
+}
+
+export function searchText({ tries, best }) {
+  const [reach, known] = [furthest(best), bestKnown(best.length)];
+  const rest = reach > known - 1e-4
+    ? `That is the best known for ${best.length} bricks.`
+    : `The best known for ${best.length} bricks is ${known.toFixed(3)}.`;
+  return `${tries.toLocaleString('en-US')} piles tried. The furthest reaches ${reach.toFixed(3)}. ${rest}`;
 }

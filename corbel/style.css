@@ -68,6 +68,7 @@ canvas:active { cursor: grabbing; }
   border-radius: 0 0 10px 10px;
 }
 .row { display: flex; flex-wrap: wrap; gap: 8px; }
+main > section > .row { margin: 14px 0; align-items: center; }
 .field { flex: 1 1 200px; display: flex; flex-direction: column; gap: 6px; }
 .field label { font-size: 0.93rem; color: var(--muted); }
 .field output { color: var(--ink); }
