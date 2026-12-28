@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DROP, THICK, advance, release, settled, touching } from '../src/fall.js';
 import { bestLean, middles, weakest } from '../src/stack.js';
+import { heights, land } from '../src/pile.js';
+import { carry } from '../src/balance.js';
 
 const placed = (steps) => middles(steps).map((x, k, xs) => ({ x, y: (xs.length - k - 0.5) * THICK }));
 const drop = (steps, seconds) => {
@@ -62,4 +64,23 @@ test('a falling brick speeds up as it should', () => {
   const world = release([{ x: 3, y: 1 }]);
   advance(world, 0.3);
   assert.ok(Math.abs(world.bodies[0].y - (1 - 14 * 0.09 / 2)) < 0.02);
+});
+
+test('a pile that nothing can hold does not hang on by friction', () => {
+  let seed = 21;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const piles = [[{ x: 0.011, row: 0 }, { x: -0.66273864, row: 1 }, { x: 0.66789322, row: 1 }, { x: -0.02660108, row: 2 }]];
+  while (piles.length < 40) {
+    const bricks = [];
+    while (bricks.length < 6) bricks.push(land(bricks, random() * 2 - 1.6, Math.floor(random() * 4)));
+    const { stands, lacks } = carry(bricks);
+    if (!stands && Math.max(...lacks) > 1e-3) piles.push(bricks);
+  }
+  for (const bricks of piles) {
+    const before = heights(bricks);
+    const world = release(before);
+    for (let t = 0; t < 15 && !settled(world); t += 1 / 60) advance(world, 1 / 60);
+    const moved = Math.max(...world.bodies.map((body, i) => Math.hypot(body.x - before[i].x, body.y - before[i].y)));
+    assert.ok(moved > 0.05, `${JSON.stringify(bricks)} moved ${moved}`);
+  }
 });

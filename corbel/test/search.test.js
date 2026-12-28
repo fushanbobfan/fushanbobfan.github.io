@@ -42,6 +42,12 @@ test('it finds the best four bricks from a plain column, and stops', () => {
   assert.ok(Math.abs(furthest(search.best) - (15 - 4 * Math.SQRT2) / 8) < 2e-4);
 });
 
+test('it finds the best three, which only bricks laid end to end can reach', () => {
+  const search = searchFrom(column(3), dice(9));
+  while (!spent(search)) attempt(search);
+  assert.ok(Math.abs(furthest(search.best) - 1) < 2e-4);
+});
+
 test('the best known never falls behind a single file', () => {
   for (let count = 1; count <= 16; count += 1) assert.ok(bestKnown(count) >= bestReach(count) - 1e-9);
 });

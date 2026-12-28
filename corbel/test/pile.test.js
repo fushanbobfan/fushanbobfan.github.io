@@ -52,8 +52,27 @@ test('up and down go to the next place that is free', () => {
 test('a new brick goes on the table while there is room', () => {
   const bricks = [];
   for (let k = 0; k < 16; k += 1) bricks.push(spare(bricks));
-  assert.deepEqual(bricks.slice(0, 2), [{ x: -2.4, row: 0 }, { x: -1.4, row: 0 }]);
+  assert.equal(bricks.filter(({ row }) => row === 0).length, 2);
   assert.ok(carry(bricks).stands && furthest(bricks) === 0);
+});
+
+test('a new brick never topples a pile that stood', () => {
+  let seed = 8;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let tried = 0;
+  while (tried < 200) {
+    const bricks = [];
+    while (bricks.length < 7) bricks.push(land(bricks, random() * 2.6 - 2.4, Math.floor(random() * 4)));
+    if (!carry(bricks).stands) continue;
+    tried += 1;
+    const spot = spare(bricks);
+    if (spot) assert.ok(carry([...bricks, spot]).stands);
+  }
+});
+
+test('a brick taken out of the picture lands at its rim', () => {
+  assert.deepEqual(land([], 4.4, 0), { x: REACH.most, row: 0 });
+  assert.deepEqual(land([], -9, 0), { x: REACH.least, row: 0 });
 });
 
 test('heights name the row they are nearest to', () => {

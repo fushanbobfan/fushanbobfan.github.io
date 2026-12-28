@@ -37,14 +37,24 @@ export function slideOut(bricks, hope = 0) {
 const bell = (random) => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
 const some = (list, random) => list[Math.floor(random() * list.length)];
 
-// One change: a nudge to a few bricks, or one brick taken to another place.
+// One change: a brick taken to another place, a nudge to a few bricks, or one brick lined up
+// with another. The best piles have bricks end to end, or balanced right on the end of the one
+// below, and nudges alone never hit that.
 function change(bricks, random) {
-  if (random() < 0.5) {
+  const kind = random();
+  if (kind < 0.45) {
     const i = Math.floor(random() * bricks.length);
     const others = bricks.filter((_, k) => k !== i);
     const by = some(others, random);
     const spot = by && land(others, by.x + (random() * 2 - 1) * 1.2, Math.min(ROWS - 1, by.row + Math.floor(random() * 3)));
     return spot ? [...others, spot] : bricks;
+  }
+  if (kind < 0.6) {
+    const [brick, by] = [some(bricks, random), some(bricks, random)];
+    const apart = Math.abs(brick.row - by.row);
+    if (brick === by || apart > 1) return bricks;
+    const x = by.x + (random() < 0.5 ? -1 : 1) * (apart ? 0.5 : 1);
+    return bricks.map((other) => (other === brick ? { x, row: brick.row } : other));
   }
   const size = 10 ** (-0.5 - 4 * random());
   const share = 1.5 / bricks.length;
@@ -58,7 +68,7 @@ const STRICT = 1e-5;
 
 export function searchFrom(bricks, random = Math.random) {
   const start = slideOut(bricks);
-  return start && { now: start, best: start, tries: 0, round: 500 * bricks.length, random };
+  return start && { now: start, best: start, tries: 0, round: Math.max(6000, 500 * bricks.length), random };
 }
 
 // Enough rounds that another seldom helps.

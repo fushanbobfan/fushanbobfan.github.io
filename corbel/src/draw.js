@@ -174,9 +174,10 @@ export function drawPile(ctx, { bricks, pushes, lacks, stands, chosen, lifted = 
   if (lifted) drawBrick(ctx, YARD, lifted, colours.chosen, colours);
 }
 
-export function drawFall(ctx, bodies, chosen, colours, place = placing(bodies.length)) {
+// `rows` gives the row each brick was in, where that is not its place in the list.
+export function drawFall(ctx, bodies, chosen, colours, place = placing(bodies.length), rows = [...bodies.keys()]) {
   drawGround(ctx, place, colours);
   bodies.forEach((body, k) => {
-    drawBrick(ctx, place, body, k === chosen ? colours.chosen : k % 2 ? colours.other : colours.brick, colours);
+    drawBrick(ctx, place, body, k === chosen ? colours.chosen : rows[k] % 2 ? colours.other : colours.brick, colours);
   });
 }

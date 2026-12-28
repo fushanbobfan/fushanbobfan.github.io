@@ -29,6 +29,9 @@ Run the tests with `npm test` (Node 20 or later).
 - **A free pile** of up to 16 bricks, any number to a row. Drag a brick or move it with the
   buttons; dots show how hard bricks push on each other. Start from the best three, four or
   five, a diamond of 16, or a triangle that cannot stand.
+- **A search** that shuffles the bricks of your pile for a longer reach, beside the best reach
+  known for as many bricks.
+- **A link** that holds a pile.
 - **The price of reach**: how many bricks each further brick length takes.
 
 ## The furthest lean
@@ -55,13 +58,23 @@ mass no longer settles whether a pile stands. `src/balance.js` looks for pushes 
 bricks, none of them pulling, that carry every brick without turning it. Two bricks that
 share a stretch need only a push at each end of it, so this is a least squares problem with
 no negative answers, solved by the method of Lawson and Hanson. If it leaves a remainder,
-the pile falls.
+the pile falls. Where many sets of pushes would do, it settles on the one with the smallest.
+Friction is left out of the balance, and out of the collapse until bricks have tipped.
 
 Three bricks reach 1 this way, four reach `(15 - 4√2) / 8 = 1.168` and five 1.305, against
 0.917, 1.042 and 1.142 in single file. These are the best found in the exhaustive search of
 M. Paterson and U. Zwick, [Overhang](https://arxiv.org/abs/0710.2357), who also show that
 the triangle of three rows falls and that `n` bricks can reach a distance that grows like
 the cube root of `n`.
+
+## The search
+
+No pile stands with its centre of mass past the edge. So `src/search.js` slides each pile out
+until its centre of mass is there, or failing that until it no longer stands, and compares
+the reach. It nudges a few bricks, moves one elsewhere or lines one up with another, and accepts
+losses that shrink from about 0.12 to nothing over a round of at least 6,000 tries (simulated
+annealing). It
+stops after 12 rounds or at the best known reach.
 
 ## The collapse
 
@@ -74,6 +87,8 @@ to a second. It only runs once the balance of the stack has failed.
 - `src/stack.js`: balance and reach
 - `src/balance.js`: the pushes in a free pile
 - `src/pile.js`: where a brick lands, and the piles to start from
+- `src/search.js`: the search, and the best known reaches
+- `src/link.js`: a pile in the page's address
 - `src/fall.js`: the collapse
 - `src/draw.js`: the picture
 - `src/readout.js`: the sentences
