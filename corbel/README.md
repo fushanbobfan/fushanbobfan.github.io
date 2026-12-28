@@ -55,7 +55,8 @@ mass no longer settles whether a pile stands. `src/balance.js` looks for pushes 
 bricks, none of them pulling, that carry every brick without turning it. Two bricks that
 share a stretch need only a push at each end of it, so this is a least squares problem with
 no negative answers, solved by the method of Lawson and Hanson. If it leaves a remainder,
-the pile falls.
+the pile falls. Where many sets of pushes would do, it settles on the one with the smallest.
+Friction is left out of the balance, and out of the collapse until bricks have tipped.
 
 Three bricks reach 1 this way, four reach `(15 - 4√2) / 8 = 1.168` and five 1.305, against
 0.917, 1.042 and 1.142 in single file. These are the best found in the exhaustive search of
