@@ -105,3 +105,13 @@ test('the largest pile fits the picture, and a point finds its brick', () => {
   });
   assert.equal(pileAt(bricks, 990, 30), -1);
 });
+
+test('pushes that meet at one point make one dot', () => {
+  const { bricks } = PILES.diamond;
+  const { ctx, seen } = recorder();
+  const weighed = carry(bricks);
+  drawPile(ctx, { bricks, ...weighed, chosen: 0 }, COLOURS.light);
+  seen.dots.forEach((a, i) => seen.dots.slice(i + 1).forEach((b) => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 5)));
+  const area = seen.dots.reduce((sum, { r }) => sum + (r / 5.5) ** 2, 0);
+  assert.ok(Math.abs(area - weighed.pushes.reduce((sum, { size }) => sum + size, 0)) < 0.05);
+});
