@@ -1,5 +1,6 @@
 // Piles with any number of bricks to a row: where a brick lands, and a few to start from.
 import { THICK } from './fall.js';
+import { carry } from './balance.js';
 
 export const ROWS = 8;
 export const MOST = 16;
@@ -22,11 +23,12 @@ function nearest(others, x, row) {
 
 // Where a brick let go at x in some row comes to rest among the others. It makes room for
 // itself beside a neighbour, or goes one up where it would have to move too far.
-export function land(others, x, row) {
+export function land(others, wanted, row) {
+  const x = clamp(wanted, REACH.least, REACH.most);
   let at = null;
   let on = row;
   for (; on < ROWS; on += 1) {
-    at = nearest(others, clamp(x, REACH.least, REACH.most), on);
+    at = nearest(others, x, on);
     if (at !== null && Math.abs(at - x) <= 0.5) break;
   }
   if (on === ROWS) return null;
@@ -45,10 +47,16 @@ export function shift(others, { x, row }, way) {
   return null;
 }
 
-// Where a new brick goes: as low as there is room, well back from the edge.
+// Where a new brick goes: as low as there is room, well back from the edge and where the pile
+// can bear it. Null if there is no such place.
 export function spare(bricks) {
-  const spots = [-2.4, -1.4, -0.5].map((x) => land(bricks, x, 0)).filter((spot) => spot && spot.x <= -0.5);
-  return spots.length ? spots.reduce((low, spot) => (spot.row < low.row ? spot : low)) : null;
+  const spots = [];
+  for (let x = REACH.least; x <= -0.5; x += 0.1) {
+    const spot = land(bricks, x, 0);
+    if (spot && spot.x <= -0.5) spots.push(spot);
+  }
+  spots.sort((a, b) => a.row - b.row);
+  return spots.find((spot) => carry([...bricks, spot]).stands) ?? null;
 }
 
 const pile = (...rows) => rows.flatMap((xs, row) => xs.map((x) => ({ x, row })));
