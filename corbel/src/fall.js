@@ -17,16 +17,26 @@ const box = (x, y, halfWidth, halfHeight, fixed) => ({
   ease: fixed ? 0 : 3 / (halfWidth ** 2 + halfHeight ** 2),
 });
 
+// Balance is worked out without friction, so a pile that fails must not hang on by friction
+// either: bricks that lay on each other slide almost freely until one of them has tipped.
+const TIPPED = 0.08;
+const SLICK = 0.01;
+const level = ({ angle }) => Math.abs(angle) < TIPPED;
+
 // `bricks` are the middles of the bricks, as { x, y }.
-export function release(bricks) {
+export function release(places) {
   const table = box(-20, -DROP, 20, DROP, true);
   const floor = box(0, -DROP - 1, 60, 1, true);
+  const bodies = places.map(({ x, y }) => box(x, y, 0.5, THICK / 2, false));
+  const stacked = new Map(bodies.map((a) => [a, new Set(bodies.filter((b) => Math.abs(Math.abs(a.y - b.y) - THICK) < 1e-6))]));
   return {
-    bodies: bricks.map(({ x, y }) => box(x, y, 0.5, THICK / 2, false)),
+    bodies,
+    stacked,
     fixed: [table, floor],
     pushes: new Map(),
     owed: 0,
     calm: 0,
+    stirred: false,
   };
 }
 
@@ -132,6 +142,7 @@ function findContacts(world) {
           ...point, a, b, ax, ay, bx, by, key, normal: 0, sideways: 0,
           along: heft(point.nx, point.ny),
           across: heft(-point.ny, point.nx),
+          friction: world.stacked.get(a)?.has(b) && level(a) && level(b) ? SLICK : FRICTION,
           lift: Math.min(1.5, (0.1 / STEP) * Math.max(0, point.depth - SLOP)),
           ...world.pushes.get(key),
         };
@@ -150,7 +161,7 @@ function step(world) {
   for (let round = 0; round < ROUNDS; round += 1) {
     for (const contact of contacts) {
       const slide = contact.sideways - approach(contact)[1] * contact.across;
-      const grip = FRICTION * contact.normal;
+      const grip = contact.friction * contact.normal;
       const sideways = Math.max(-grip, Math.min(grip, slide));
       push(contact, 0, sideways - contact.sideways);
       contact.sideways = sideways;
@@ -165,7 +176,9 @@ function step(world) {
     body.x += body.vx * STEP;
     body.y += body.vy * STEP;
     body.angle += body.spin * STEP;
-    busy ||= Math.hypot(body.vx, body.vy) + Math.abs(body.spin) > 0.03;
+    const pace = Math.hypot(body.vx, body.vy) + Math.abs(body.spin);
+    busy ||= pace > 0.03;
+    world.stirred ||= pace > 0.3;
   }
   world.calm = busy ? 0 : world.calm + STEP;
 }
@@ -178,5 +191,6 @@ export function advance(world, seconds) {
   }
 }
 
-// Down and at rest. A stack on a knife edge starts so slowly that a short calm proves nothing.
-export const settled = (world) => world.calm > 1;
+// Down and at rest. A pile on a knife edge starts so slowly that a calm before the fall proves
+// little.
+export const settled = ({ calm, stirred }) => calm > (stirred ? 1 : 5);
