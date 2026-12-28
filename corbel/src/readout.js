@@ -44,9 +44,9 @@ export function pileText(count, reach, stands) {
   return `${who} reach ${lengths(reach)} past the edge. ${versus}`;
 }
 
-// What the chosen brick has on its back.
-export function loadText(chosen, pushes) {
+// What the chosen brick has on its back, with the pushes that are shown.
+export function loadText(chosen, row, pushes) {
   const load = pushes.filter(({ under }) => under === chosen).reduce((sum, { size }) => sum + size, 0);
   const amount = load < 0.005 ? 'nothing' : `the weight of ${load.toFixed(2)} brick${load.toFixed(2) === '1.00' ? '' : 's'}`;
-  return `The yellow brick has ${amount} on its back.`;
+  return `The yellow brick, in row ${row + 1}, carries ${amount}.`;
 }

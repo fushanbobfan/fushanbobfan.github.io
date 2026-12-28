@@ -35,7 +35,7 @@ test('a free pile is set against a single file', () => {
 
 test('the load on a brick adds up the pushes from above', () => {
   const pushes = [{ under: 0, size: 0.4 }, { under: 0, size: 0.6 }, { under: 1, size: 0.5 }];
-  assert.match(loadText(0, pushes), /the weight of 1\.00 brick on its back/);
-  assert.match(loadText(1, pushes), /0\.50 bricks on/);
-  assert.match(loadText(2, pushes), /nothing on its back/);
+  assert.match(loadText(0, 0, pushes), /in row 1, carries the weight of 1\.00 brick\./);
+  assert.match(loadText(1, 1, pushes), /in row 2, carries the weight of 0\.50 bricks/);
+  assert.match(loadText(2, 1, pushes), /carries nothing/);
 });
