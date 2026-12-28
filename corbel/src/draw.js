@@ -72,7 +72,7 @@ const line = (ctx, x0, y0, x1, y1) => {
 };
 
 // The distance from the edge of the table to the furthest brick.
-export function drawReach(ctx, place, reach, top, colours) {
+export function drawReach(ctx, place, reach, top, colours, print = 1) {
   if (reach <= 0) return;
   const y = place.py(top) - 20;
   const [from, to] = [place.px(0), place.px(reach)];
@@ -84,7 +84,7 @@ export function drawReach(ctx, place, reach, top, colours) {
   ctx.setLineDash([]);
   line(ctx, to, y - 7, to, y + 7);
   line(ctx, from, y, to, y);
-  ctx.font = '600 17px "Trebuchet MS", sans-serif';
+  ctx.font = `600 ${17 * print}px "Trebuchet MS", sans-serif`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillText(reach.toFixed(2), to + 10, y);
@@ -112,7 +112,8 @@ export function drawWeights(ctx, place, found, chosen, colours) {
   });
 }
 
-export function drawStack(ctx, { xs, found, reach, chosen }, colours) {
+// `print` enlarges the lettering on a small screen.
+export function drawStack(ctx, { xs, found, reach, chosen, print = 1 }, colours) {
   const rows = xs.length;
   const place = placing(rows);
   drawGround(ctx, place, colours);
@@ -120,7 +121,7 @@ export function drawStack(ctx, { xs, found, reach, chosen }, colours) {
     const fill = k === chosen ? colours.chosen : k % 2 ? colours.other : colours.brick;
     drawBrick(ctx, place, { x, y: heightOf(k, rows) }, fill, colours);
   });
-  drawReach(ctx, place, reach, rows * THICK, colours);
+  drawReach(ctx, place, reach, rows * THICK, colours, print);
   drawWeights(ctx, place, found, chosen, colours);
 }
 
