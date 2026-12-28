@@ -55,7 +55,7 @@ export function loadText(chosen, row, pushes) {
 
 export function searchText({ tries, best }) {
   const [reach, known] = [furthest(best), bestKnown(best.length)];
-  const rest = reach > known - 1e-4
+  const rest = Number(reach.toFixed(3)) >= Number(known.toFixed(3))
     ? `That is the best known for ${best.length} bricks.`
     : `The best known for ${best.length} bricks is ${known.toFixed(3)}.`;
   return `${tries.toLocaleString('en-US')} piles tried. The furthest reaches ${reach.toFixed(3)}. ${rest}`;

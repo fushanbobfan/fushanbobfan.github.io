@@ -44,4 +44,7 @@ test('the search is measured against the best known', () => {
   const best = [{ x: 0, row: 0 }, { x: -0.5, row: 1 }, { x: 0.5, row: 1 }];
   assert.match(searchText({ tries: 1234, best }), /^1,234 piles tried\. .* 1\.000\. That is the best known for 3 bricks/);
   assert.match(searchText({ tries: 5, best: best.slice(0, 2) }), /reaches 0\.500\. The best known for 2 bricks is 0\.750/);
+  // Six bricks a hair short read the same to three places.
+  const six = Array.from({ length: 6 }, (_, row) => ({ x: 1.4366 - 0.5, row }));
+  assert.match(searchText({ tries: 5, best: six }), /1\.437\. That is the best known/);
 });
