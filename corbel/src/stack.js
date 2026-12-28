@@ -33,12 +33,15 @@ export function seams(steps) {
 // The best lean stands with nothing to spare, so forgive the rounding.
 const SLIP = 1e-9;
 
-// The seam that gives way, or -1. With several, the one furthest beyond its edge.
+// The seam furthest beyond its edge, or -1 for a stack that stands. Of several as far out as
+// each other, the lowest, which carries the others.
 export function weakest(steps) {
   const spare = seams(steps).map((seam) => seam.spare);
   const least = Math.min(...spare);
-  return least < -SLIP ? spare.indexOf(least) : -1;
+  return least < -SLIP ? spare.findLastIndex((room) => room < least + SLIP) : -1;
 }
+
+export const allGive = (steps) => seams(steps).every(({ spare }) => spare < -SLIP);
 
 // The furthest a stack like this can reach: a half, a quarter, a sixth, an eighth and so on.
 // `share` scales every step.
