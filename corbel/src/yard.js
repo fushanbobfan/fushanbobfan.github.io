@@ -1,0 +1,139 @@
+// The second picture: bricks piled any way at all.
+import { YARD, drawFall, drawPile, pileAt } from './draw.js';
+import { MOST, PILES, furthest, heights, land, rowNear, shift, spare } from './pile.js';
+import { THICK } from './fall.js';
+import { carry } from './balance.js';
+import { loadText, pileText } from './readout.js';
+import { $, at, collapse, colours, print, surface, whenLooksChange } from './page.js';
+
+const canvas = $('yard');
+const scene = surface(canvas);
+
+let bricks = [];
+let chosen = 0;
+let weighed;
+// The last pile that stood, to go back to.
+let stood = [];
+let world = null;
+let held = null;
+
+function draw() {
+  if (world) drawFall(scene, world.bodies, chosen, colours(), YARD);
+  else drawPile(scene, { bricks, ...weighed, chosen, lifted: held?.lifted, print: print(canvas) }, colours());
+}
+
+function tell() {
+  $('pick').max = String(Math.max(1, bricks.length));
+  $('pick').value = String(chosen + 1);
+  $('pick-value').textContent = bricks.length ? `${chosen + 1} of ${bricks.length}` : 'none';
+  if (bricks.length) {
+    $('slide').value = (bricks[chosen].x * 100).toFixed(1);
+    $('slide-value').textContent = bricks[chosen].x.toFixed(3).replace('-', '−');
+    $('slide').setAttribute('aria-valuetext', `${$('slide-value').textContent} brick lengths`);
+  }
+  $('pile').textContent = world ? 'Down it came.' : pileText(bricks.length, furthest(bricks), weighed.stands);
+  $('load').textContent = world || !weighed.stands || !bricks.length ? '' : loadText(chosen, weighed.pushes);
+}
+
+// Weigh the pile. While a brick is in the hand the rest waits; otherwise it may fall.
+function weigh() {
+  world?.stop();
+  world = null;
+  weighed = bricks.length ? carry(bricks) : { pushes: [], lacks: [], stands: true };
+  if (!held) {
+    if (weighed.stands) stood = bricks.map((brick) => ({ ...brick }));
+    else world = collapse(heights(bricks), draw);
+  }
+  tell();
+  draw();
+}
+
+function start(key) {
+  held = null;
+  bricks = PILES[key].bricks.map((brick) => ({ ...brick }));
+  chosen = bricks.length - 1;
+  weigh();
+}
+
+const others = () => bricks.filter((_, i) => i !== chosen);
+
+// Put the chosen brick where it would land from there.
+function move(x, row) {
+  bricks[chosen] = land(others(), x, row) ?? bricks[chosen];
+}
+
+for (const [value, { name }] of Object.entries(PILES)) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.value = value;
+  button.textContent = name;
+  button.addEventListener('click', () => start(value));
+  $('piles').append(button);
+}
+
+$('pick').addEventListener('input', () => {
+  chosen = Math.min(Number($('pick').value), bricks.length) - 1;
+  if (chosen < 0) chosen = 0;
+  tell();
+  draw();
+});
+$('slide').addEventListener('input', () => {
+  if (!bricks.length) return;
+  move(Number($('slide').value) / 100, bricks[chosen].row);
+  weigh();
+});
+for (const [id, way] of [['raise', 1], ['lower', -1]]) {
+  $(id).addEventListener('click', () => {
+    if (!bricks.length) return;
+    bricks[chosen] = shift(others(), bricks[chosen], way) ?? bricks[chosen];
+    weigh();
+  });
+}
+$('add').addEventListener('click', () => {
+  if (bricks.length >= MOST) return;
+  const spot = spare(bricks);
+  if (!spot) return;
+  bricks.push(spot);
+  chosen = bricks.length - 1;
+  weigh();
+});
+$('remove').addEventListener('click', () => {
+  if (!bricks.length) return;
+  bricks.splice(chosen, 1);
+  chosen = Math.max(0, Math.min(chosen, bricks.length - 1));
+  weigh();
+});
+$('rebuild').addEventListener('click', () => {
+  bricks = stood.map((brick) => ({ ...brick }));
+  chosen = Math.max(0, Math.min(chosen, bricks.length - 1));
+  weigh();
+});
+
+canvas.addEventListener('pointerdown', (event) => {
+  if (event.button || held || world) return;
+  const [px, py] = at(canvas, event);
+  const found = pileAt(bricks, px, py);
+  if (found < 0) return;
+  canvas.setPointerCapture(event.pointerId);
+  chosen = found;
+  const { x, row } = bricks[found];
+  held = { id: event.pointerId, dx: x - YARD.x(px), dy: (row + 0.5) * THICK - YARD.y(py), lifted: null };
+  tell();
+  draw();
+});
+canvas.addEventListener('pointermove', (event) => {
+  if (event.pointerId !== held?.id) return;
+  const [px, py] = at(canvas, event);
+  held.lifted = { x: YARD.x(px) + held.dx, y: YARD.y(py) + held.dy };
+  move(held.lifted.x, rowNear(held.lifted.y));
+  weigh();
+});
+for (const type of ['pointerup', 'pointercancel']) {
+  canvas.addEventListener(type, (event) => {
+    if (event.pointerId !== held?.id) return;
+    held = null;
+    weigh();
+  });
+}
+whenLooksChange(draw);
+start('two');

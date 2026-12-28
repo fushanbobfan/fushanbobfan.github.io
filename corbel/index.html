@@ -54,11 +54,46 @@
         edge, and the smallest breath would bring the stack down.</p>
     </section>
 
+    <section aria-label="Counterweights">
+      <h2>Two to a row</h2>
+      <p>One brick to a row is a rule nobody made. Put a second brick beside the first and its weight can hold down the
+        far end of the one below. Three bricks then reach a whole brick length, which takes four in a single file. Here
+        any brick can go anywhere: drag it, let go, and see what holds.</p>
+      <canvas id="yard" width="1000" height="500" role="img"
+        aria-label="A pile of bricks at the edge of a table. Drag a brick to put it somewhere else."></canvas>
+      <div class="controls">
+        <div class="row" id="piles" role="group" aria-label="Start from"></div>
+        <div class="field">
+          <label for="pick">Yellow brick: <output id="pick-value" for="pick"></output></label>
+          <input id="pick" type="range" min="1" max="3" step="1" value="1">
+        </div>
+        <div class="field">
+          <label for="slide">Its middle, from the edge: <output id="slide-value" for="slide"></output></label>
+          <input id="slide" type="range" min="-240" max="300" step="0.1" value="0">
+        </div>
+        <div class="row">
+          <button type="button" id="raise">Up a row</button>
+          <button type="button" id="lower">Down a row</button>
+          <button type="button" id="add">Add a brick</button>
+          <button type="button" id="remove">Take it away</button>
+          <button type="button" id="rebuild">Put it back</button>
+        </div>
+      </div>
+      <p id="pile" class="now" aria-live="polite"></p>
+      <p id="load" aria-live="polite"></p>
+      <p>The dots show where bricks push on each other, bigger for a harder push. Bricks can push but never pull, so a
+        pile stands only if some set of pushes gives every brick just enough to carry it without turning it.</p>
+      <p>That is what the triangle lacks, although its middle is well over the table. Each brick in its second row
+        carries a whole brick on its outer end and only half of one on its inner end, so both tip outwards. More weight
+        on the middle of the top row would press the inner ends down. The diamond has it: 16 bricks that reach two brick
+        lengths, for which a single file needs 31.</p>
+    </section>
+
     <section aria-label="No limit">
       <h2>As far as you like, at a price</h2>
       <p>A half, a quarter, a sixth, an eighth: the steps shrink, but their sum grows past any number. A stack like this
         can reach as far as you like. It is only that every further brick length takes more than seven times as many
-        bricks as the one before.</p>
+        bricks as the one before. The table counts bricks in a single file.</p>
       <div class="scroll">
         <table>
           <thead><tr><th scope="col">Past the edge by</th><th scope="col">Bricks needed</th></tr></thead>

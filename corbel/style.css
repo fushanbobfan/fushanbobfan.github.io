@@ -67,6 +67,7 @@ canvas:active { cursor: grabbing; }
   border-top: 0;
   border-radius: 0 0 10px 10px;
 }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
 .field { flex: 1 1 200px; display: flex; flex-direction: column; gap: 6px; }
 .field label { font-size: 0.93rem; color: var(--muted); }
 .field output { color: var(--ink); }
@@ -86,7 +87,7 @@ button:focus-visible, input:focus-visible {
 }
 
 .now { font-size: 1.12rem; margin-bottom: 0; }
-#seam, #clear { margin: 6px 0 0; }
+#seam, #clear, #load { margin: 6px 0 0; }
 
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; }
