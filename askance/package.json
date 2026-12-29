@@ -1,0 +1,22 @@
+{
+  "name": "askance",
+  "version": "0.1.0",
+  "description": "Pictures that make sense from one place only: anamorphic drawings for a mirror that stands on the paper.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "serve": "node scripts/serve.js"
+  },
+  "keywords": [
+    "anamorphosis",
+    "optics",
+    "mirror",
+    "ray tracing",
+    "perspective",
+    "drawing",
+    "education"
+  ],
+  "license": "MIT",
+  "author": "Jiayi Fan",
+  "private": false
+}
