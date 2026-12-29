@@ -2,6 +2,7 @@
 // v from 0 to RISE upwards. Everything ends up as closed outlines whose points lie close together,
 // so that each can be bent point by point.
 import { RISE } from './optics.js';
+import { AWAY, CARD } from './slant.js';
 
 export const INKS = { ink: '#22262b', red: '#c8372d', orange: '#e58a1f', green: '#2f8a57', blue: '#2563a8' };
 export const PEN = 0.045;
@@ -82,9 +83,35 @@ const write = (word, colour, u, v, size) => [...word].flatMap((letter, i) => (
   LETTERS[letter].map((points) => line(colour, points.map(([x, y]) => [u + (i * 1.12 + x) * size, v + y * size * 1.7], size), 0.05))
 ));
 
+// A parcel as an eye 25 cm above the desk sees it, one corner touching the line the picture stands on.
+function parcel() {
+  const size = 5.4;
+  const high = 25;
+  const turn = (38 * Math.PI) / 180;
+  // From steps along its left side, its right side and upwards to the picture.
+  const seen = ([left, right, up]) => {
+    const x = size * (right * Math.cos(turn) - left * Math.sin(turn)) - 0.5;
+    const y = size * (right * Math.sin(turn) + left * Math.cos(turn));
+    const nearer = AWAY / (AWAY + y);
+    return [0.5 + (x * nearer) / CARD, (high + (up * size - high) * nearer) / CARD];
+  };
+  const face = (colour, corners) => ({ points: corners.map(seen), colour, fill: true });
+  const [from, to] = [0.4, 0.6];
+  return [
+    face('#8f6237', [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]),
+    face('#b98a57', [[0, 0, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1]]),
+    face('#dcb47f', [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]]),
+    face('#9c2a22', [[from, 0, 0], [to, 0, 0], [to, 0, 1], [from, 0, 1]]),
+    face('#c8372d', [[0, from, 0], [0, to, 0], [0, to, 1], [0, from, 1]]),
+    face('#e0574b', [[from, 0, 1], [to, 0, 1], [to, 1, 1], [from, 1, 1]]),
+    face('#e0574b', [[0, from, 1], [1, from, 1], [1, to, 1], [0, to, 1]]),
+  ];
+}
+
 export const PICTURES = {
   cat: { name: 'Cat', shapes: cat() },
   words: { name: 'Words', shapes: [...write('LOOK', 'blue', 0.05, 0.76, 0.21), ...write('UP', 'red', 0.25, 0.14, 0.27)] },
   grid: { name: 'Grid', shapes: grid() },
+  parcel: { name: 'Parcel', shapes: parcel() },
   blank: { name: 'Blank', shapes: [] },
 };
