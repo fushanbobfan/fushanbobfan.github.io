@@ -60,6 +60,6 @@ test('every shape is on the page, and paper only when it is not cut away', () =>
   for (const { shapes } of Object.values(PICTURES)) {
     assert.equal(mirrorPage(shapes, 3).match(/<path fill="#/g)?.length ?? 0, shapes.length);
   }
-  assert.match(lyingPage([], 25, false), /<path fill="#fdfcf7"/);
-  assert.doesNotMatch(lyingPage([], 25, true), /#fdfcf7/);
+  assert.match(lyingPage([], 25, false), /<path fill="none" stroke="#555" stroke-width=".03" d="M.*Z"\/>/);
+  assert.doesNotMatch(lyingPage([], 25, true), /<path fill="none"[^>]*Z"/);
 });

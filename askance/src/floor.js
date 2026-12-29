@@ -2,7 +2,8 @@
 import { AWAY, endOf, framing, lengthOf } from './slant.js';
 import { drawLying, lyingSheet } from './draw.js';
 import { looking } from './view.js';
-import { lyingText, sizeText } from './readout.js';
+import { fitText, lyingText, sizeText } from './readout.js';
+import { shrink } from './print.js';
 import { $, colours, darkness, mark, onlooker, say, walkable, wayText } from './page.js';
 
 const canvas = $('floor');
@@ -49,8 +50,12 @@ function change(again = false) {
   mark('eye', `${viewer.high} cm`);
   mark('drawn', `${drawnFor()} cm up`);
   say('lying', lyingText(viewer, drawnFor(), $('cut').checked));
+  say('fits', fitText(shrink(drawnFor()), drawnFor()));
   say('size', sizeText(lengthOf(drawnFor()), endOf(drawnFor())));
 }
+
+// What the page to print needs to know.
+export const lying = () => ({ high: drawnFor(), cut: $('cut').checked });
 
 export function layOut(next) {
   shapes = next;

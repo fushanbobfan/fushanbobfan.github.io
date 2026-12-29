@@ -42,14 +42,21 @@ function element(attrs = {}) {
 
 const byId = {};
 const canvases = [];
+const links = [];
 for (const m of html.matchAll(/<(\w+)\b([^>]*)\bid="([\w-]+)"([^>]*)>/g)) {
   const rest = `${m[2]} ${m[4]}`;
   const value = (rest.match(/\bvalue="([^"]*)"/) || [])[1];
   byId[m[3]] = element({ value, ...(m[3] === 'pad' ? { width: 420, height: 560 } : {}) });
 }
-globalThis.document = { getElementById: (id) => byId[id], createElement: (tag) => { const el = element(); if (tag === 'canvas') canvases.push(el); return el; } };
+globalThis.document = { getElementById: (id) => byId[id], createElement: (tag) => { const el = element({ click: () => links.push(el) });  if (tag === 'canvas') canvases.push(el); return el; } };
 let frames = [];
 globalThis.requestAnimationFrame = (fn) => frames.push(fn);
+const classes = new Set();
+document.documentElement = { classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name) } };
+const onWindow = {};
+globalThis.addEventListener = (type, fn) => { onWindow[type] = fn; };
+let printed = 0;
+globalThis.print = () => { printed += 1; };
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 
 const timers = new Map();
@@ -226,4 +233,27 @@ test('a touch that turns into scrolling leaves the viewer alone', () => {
   touch('view', 'cancel', 20, 20);
   assert.equal(byId.high.value, '40');
   assert.match(byId.where.textContent, /right place/);
+});
+
+test('a button prints one drawing and nothing else', () => {
+  set('wide', 6);
+  click(byId['print-mirror']);
+  assert.equal(printed, 1);
+  assert.ok(classes.has('drawing'));
+  assert.match(byId.page.innerHTML, /r="3"/);
+  onWindow.afterprint();
+  assert.ok(!classes.has('drawing'));
+  set('drawn', 45);
+  assert.match(byId.fits.textContent, /as it is\. Look at it from 45\.0 cm up and 50\.0 cm/);
+  set('drawn', 25);
+  assert.match(byId.fits.textContent, /69%.*17\.2 cm up and 34\.4 cm/);
+  click(byId['print-lying']);
+  assert.match(byId.page.innerHTML, /17\.2 cm up and 34\.4 cm/);
+});
+
+test('a drawing can be saved', async () => {
+  click(byId['save-lying']);
+  assert.equal(links[0].download, 'askance-lying.svg');
+  const text = await (await fetch(links[0].href)).text();
+  assert.match(text, /^<svg xmlns.*<\/svg>$/);
 });

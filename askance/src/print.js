@@ -1,6 +1,5 @@
 // The two drawings as pages to print at their true size. One unit is a centimetre.
 import { PLACE, eyeAt, smear } from './optics.js';
-import { PAPER } from './draw.js';
 import { outlines } from './shapes.js';
 import { AWAY, corners, endOf, lay, lengthOf } from './slant.js';
 
@@ -45,7 +44,7 @@ export function lyingPage(shapes, high, cut) {
   const scale = shrink(high);
   const to = ([x, y]) => [0.2 + y * scale, PAGE.height / 2 + x * scale];
   return page(
-    (cut ? '' : `<path fill="${PAPER}" stroke="#555" stroke-width=".03" d="${path(corners(high).map(to))}"/>`)
+    (cut ? '' : `<path fill="none" stroke="#555" stroke-width=".03" d="${path(corners(high).map(to))}"/>`)
     + lines(0.2, 0.6, ['Look from this side, with one eye', `${(high * scale).toFixed(1)} cm up and ${(AWAY * scale).toFixed(1)} cm in front of the narrow end.`])
     + ruler(0.3, PAGE.height - 1)
     + inked(shapes, ([u, v]) => to(lay(u, v, high))),
