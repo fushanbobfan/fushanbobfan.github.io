@@ -151,6 +151,9 @@ test('the picture on the desk stands up only for the eye it is drawn for', () =>
   assert.match(byId.lying.textContent, /paper seems to stand upright/);
   assert.match(byId.size.textContent, /10\.7 cm tall and 8\.0 cm wide\. On the desk it is 37\.2 cm long/);
   set('eye', 40);
+  assert.match(byId.lying.textContent, /but stretched: the whole sheet would be 17\.1 cm tall instead of 10\.7 cm/);
+  set('round', 40);
+  assert.equal(byId['round-value'].textContent, '40° to the right');
   assert.match(byId.lying.textContent, /lying flat/);
   click(byId.stand);
   assert.equal(byId.eye.value, '25');

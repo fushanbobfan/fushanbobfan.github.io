@@ -20,6 +20,14 @@ test('from the right place every spot hides behind the one it stands for', () =>
   }
 });
 
+test('an eye straight in front but higher sees the same card, only taller', () => {
+  const camera = looking(eyeAt({ turn: 0, far: AWAY, high: 40 }), { aim: [0, 0, 5], across: 20 }, 800, 600);
+  const lying = camera.place([...lay(0.2, 1, 25), 0]);
+  const standing = camera.place([-0.3 * CARD, 0, (CARD * 40) / 25]);
+  near(lying[0], standing[0], 1e-6);
+  near(lying[1], standing[1], 1e-6);
+});
+
 test('the foot of the picture stays where it is, and a lower eye makes it longer', () => {
   assert.deepEqual(lay(0.5, 0, 25), [0, 0]);
   near(lay(1, 0, 25)[0], CARD / 2);

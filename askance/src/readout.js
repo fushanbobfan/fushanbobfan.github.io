@@ -40,7 +40,12 @@ export function pathText([u, v], radius) {
 export function lyingText({ turn, high }, drawn, cut) {
   const what = cut ? 'picture' : 'paper';
   if (turn === 0 && high === drawn) return `From here the ${what} seems to stand upright on the desk.`;
-  if (Math.abs(turn) <= 3 && Math.abs(high - drawn) <= 2) return `The ${what} still seems to stand, a little off true.`;
+  if (Math.abs(turn) <= 3) {
+    if (high === drawn) return `The ${what} still seems to stand, a little off true.`;
+    // From straight in front, heights are only multiplied.
+    const seems = `the whole sheet would be ${cm((STANDS * high) / drawn)} tall instead of ${cm(STANDS)}`;
+    return `The ${what} still seems to stand, but ${high > drawn ? 'stretched' : 'squashed'}: ${seems}.`;
+  }
   return `From here the ${what} is seen for what it is, a long one lying flat.`;
 }
 

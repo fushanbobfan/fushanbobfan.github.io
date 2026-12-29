@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { COLOURS, DENSE, PAPER, SHEET, drawLying, drawPath, drawSheet, lyingSheet } from '../src/draw.js';
 import { smear } from '../src/optics.js';
-import { corners } from '../src/slant.js';
+import { corners, lay } from '../src/slant.js';
 
 function recorder() {
   const seen = { polygons: [], boxes: [], arcs: [] };
@@ -49,6 +49,17 @@ test('the paper on the desk fits its sheet, unless it is cut away', () => {
     drawLying(bare.ctx, [], high, sheet, true, COLOURS.light);
     assert.equal(bare.seen.polygons.length, 0);
   }
+});
+
+test('what is drawn on the left lies on the left', () => {
+  const sheet = lyingSheet(25);
+  const { ctx, seen } = recorder();
+  drawLying(ctx, [{ points: [[0.1, 0.5], [0.2, 0.5], [0.1, 0.6]], colour: 'red', fill: true }], 25, sheet, true, COLOURS.light);
+  const [x, y] = seen.polygons[0].points[0];
+  const [lx, ly] = lay(0.1, 0.5, 25);
+  assert.ok(lx < 0);
+  near(sheet.left + x / sheet.dense, lx);
+  near(sheet.far - y / sheet.dense, ly);
 });
 
 test('planks cover the sheet from side to side without gaps', () => {
