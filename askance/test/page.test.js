@@ -243,7 +243,7 @@ test('a button prints one drawing and nothing else', () => {
   click(byId['print-mirror']);
   assert.equal(printed, 1);
   assert.ok(classes.has('drawing'));
-  assert.match(byId.page.innerHTML, /r="3"/);
+  assert.match(byId.page.innerHTML, /r="3".*stands here, 6\.0 cm/);
   onWindow.afterprint();
   assert.ok(!classes.has('drawing'));
   set('drawn', 45);
@@ -251,6 +251,11 @@ test('a button prints one drawing and nothing else', () => {
   set('drawn', 25);
   assert.match(byId.fits.textContent, /69%.*17\.2 cm up and 34\.4 cm/);
   click(byId['print-lying']);
+  assert.match(byId.page.innerHTML, /Z"\/><path fill="none"/);
+  byId.cut.checked = true;
+  click(byId['print-lying']);
+  assert.doesNotMatch(byId.page.innerHTML, /Z"\/><path fill="none"/);
+  byId.cut.checked = false;
   assert.match(byId.page.innerHTML, /17\.2 cm up and 34\.4 cm/);
 });
 

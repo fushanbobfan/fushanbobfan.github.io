@@ -50,7 +50,7 @@ export function lyingText({ turn, high }, drawn, cut) {
 }
 
 export function fitText(scale, high) {
-  const eye = `Look at it from ${cm(high * scale)} up and ${cm(AWAY * scale)} in front of its narrow end.`;
+  const eye = `Look at it from ${cm(high * scale)} up and ${cm(AWAY * scale)} in front of the thick line.`;
   return scale === 1 ? `The one that stands up fits on the page as it is. ${eye}`
     : `The one that stands up is printed at ${Math.round(scale * 100)}% of its size to fit the page. ${eye}`;
 }

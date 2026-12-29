@@ -45,7 +45,9 @@ export function lyingPage(shapes, high, cut) {
   const to = ([x, y]) => [0.2 + y * scale, PAGE.height / 2 + x * scale];
   return page(
     (cut ? '' : `<path fill="none" stroke="#555" stroke-width=".03" d="${path(corners(high).map(to))}"/>`)
-    + lines(0.2, 0.6, ['Look from this side, with one eye', `${(high * scale).toFixed(1)} cm up and ${(AWAY * scale).toFixed(1)} cm in front of the narrow end.`])
+    // The line the picture stands on, to measure from.
+    + `<path fill="none" stroke="#555" stroke-width=".08" d="M${corners(high).slice(0, 2).map((corner) => to(corner).map((c) => c.toFixed(3)).join(' ')).join('L')}"/>`
+    + lines(0.2, 0.6, ['Look from this side, with one eye', `${(high * scale).toFixed(1)} cm up and ${(AWAY * scale).toFixed(1)} cm in front of the thick line.`])
     + ruler(0.3, PAGE.height - 1)
     + inked(shapes, ([u, v]) => to(lay(u, v, high))),
   );

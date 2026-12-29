@@ -107,11 +107,11 @@ button:focus-visible, input:focus-visible {
 
 /* Only the drawing goes to the printer when it was asked for by its button. */
 #page { display: none; }
-@page { size: landscape; margin: 0.9cm; }
+@page drawing { size: landscape; margin: 0.9cm; }
 @media print {
   .drawing body { background: none; }
   .drawing body > * { display: none; }
-  .drawing #page { display: block; }
+  .drawing #page { display: block; page: drawing; }
   .drawing #page svg { display: block; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 

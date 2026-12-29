@@ -43,6 +43,25 @@ test('from where the page says, the lying picture covers a standing one', () => 
   }
 });
 
+test('the left of the lying picture is on the left of someone looking along the page', () => {
+  const left = [{ points: [[0, 0.5], [0.2, 0.5], [0, 0.7]], colour: '#123456', fill: true }];
+  // The right hand is towards the foot of the page, so the left is towards its head.
+  assert.ok(pointsOf(lyingPage(left, 25, true), '#123456').every(([, y]) => y < PAGE.height / 2));
+});
+
+test('the line to measure from is printed even when the paper is cut away', () => {
+  const scale = shrink(25);
+  const [, x0, y0, x1, y1] = lyingPage([], 25, true).match(/stroke-width="\.08" d="M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)"/).map(Number);
+  near(x0, 0.2);
+  near(x1, 0.2);
+  near(y1 - y0, CARD * scale);
+  assert.match(lyingPage([], 25, true), /thick line/);
+});
+
+test('the line that says 5 cm is 5 cm', () => {
+  for (const svg of [mirrorPage([], 3), lyingPage([], 25, true)]) assert.match(svg, /v\.3m0-\.15h5m0-\.15v\.3"\/><text [^>]*>This line is 5 cm/);
+});
+
 test('nothing drawn covers the words on either page', () => {
   const boxes = (svg) => [...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)">([^<]*)</g)]
     .map(([, x, y, words]) => [Number(x), Number(y) - 0.4, Number(x) + words.length * 0.2, Number(y) + 0.1])
