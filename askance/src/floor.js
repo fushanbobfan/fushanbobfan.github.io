@@ -3,7 +3,7 @@ import { AWAY, endOf, framing, lengthOf } from './slant.js';
 import { drawLying, lyingSheet } from './draw.js';
 import { looking } from './view.js';
 import { lyingText, sizeText } from './readout.js';
-import { $, colours, darkness, onlooker, walkable, wayText } from './page.js';
+import { $, colours, darkness, mark, onlooker, say, walkable, wayText } from './page.js';
 
 const canvas = $('floor');
 const viewer = { turn: 0, far: AWAY, high: 25 };
@@ -17,12 +17,14 @@ const paper = document.createElement('canvas');
 const ctx = paper.getContext('2d', { willReadFrequently: true });
 const drawnFor = () => Number($('drawn').value);
 
+const walking = walkable(canvas, viewer, [10, 70], () => change());
 const show = onlooker(canvas, () => ({
   viewer,
   frame: framing(viewer, drawnFor(), looking, canvas.width, canvas.height),
   radius: 0,
   sheet,
   samples: 2,
+  busy: walking(),
 }));
 
 function draw() {
@@ -43,11 +45,11 @@ function change(again = false) {
   frame ||= requestAnimationFrame(draw);
   $('round').value = String(viewer.turn);
   $('eye').value = String(viewer.high);
-  $('round-value').textContent = wayText(viewer.turn);
-  $('eye-value').textContent = `${viewer.high} cm`;
-  $('drawn-value').textContent = `${drawnFor()} cm up`;
-  $('lying').textContent = lyingText(viewer, drawnFor(), $('cut').checked);
-  $('size').textContent = sizeText(lengthOf(drawnFor()), endOf(drawnFor()));
+  mark('round', wayText(viewer.turn));
+  mark('eye', `${viewer.high} cm`);
+  mark('drawn', `${drawnFor()} cm up`);
+  say('lying', lyingText(viewer, drawnFor(), $('cut').checked));
+  say('size', sizeText(lengthOf(drawnFor()), endOf(drawnFor())));
 }
 
 export function layOut(next) {
@@ -77,5 +79,4 @@ $('stand').addEventListener('click', () => {
   change();
 });
 $('cut').addEventListener('change', () => change(true));
-walkable(canvas, viewer, [10, 70], () => change());
 darkness?.addEventListener('change', () => change(true));
