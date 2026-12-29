@@ -75,8 +75,8 @@ const LID = [122, 134, 142];
 
 export function render(image, camera, radius, sheet, { desk, wall }, samples = 3) {
   const { data, width, height } = image;
-  const [x0, y0, x1, y1] = mirrorBox(camera, radius, width, height);
-  const nearby = (radius + 3) ** 2;
+  const [x0, y0, x1, y1] = radius > 0 ? mirrorBox(camera, radius, width, height) : [0, 0, width, height];
+  const nearby = radius > 0 ? (radius + 3) ** 2 : 0;
   const found = {};
   const dir = [0, 0, 0];
   const colour = [0, 0, 0];

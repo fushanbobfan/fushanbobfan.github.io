@@ -89,3 +89,12 @@ test('the top edge is stretched the most', () => {
     assert.ok(spread(0, radius) > widthIn(radius));
   }
 });
+
+test('without a mirror every line of sight goes straight to the paper', () => {
+  for (const [x, y] of [[0, 0], [0.1, 0], [-3, 7], [0, 20]]) {
+    const met = trace(eye, [x - eye[0], y - eye[1], -eye[2]], 0);
+    assert.equal(met.hit, HIT.SHEET);
+    near(met.x, x);
+    near(met.y, y);
+  }
+});

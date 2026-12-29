@@ -16,7 +16,7 @@ export const eyeAt = ({ turn, far, high }) => {
 export const HIT = { WALL: 0, SHEET: 1, MIRROR: 2, LID: 3 };
 
 // Follow a line of sight from `eye` along `dir` until it reaches the paper, straight or by way of
-// the mirror. Writes to `out` what it met, the point of the paper, and where on the mirror it turned.
+// the mirror. A radius of 0 stands for no mirror. Writes to `out` what it met, the point of the paper, and where on the mirror it turned.
 export function trace(eye, dir, radius, out = {}) {
   // Indexed, not unpacked: this runs a few million times for one picture.
   const ex = eye[0];
@@ -29,7 +29,7 @@ export function trace(eye, dir, radius, out = {}) {
   const a = dx * dx + dy * dy;
   const b = ex * dx + ey * dy;
   const under = b * b - a * (ex * ex + ey * ey - radius * radius);
-  if (under > 0 && b < 0) {
+  if (radius > 0 && under > 0 && b < 0) {
     const root = Math.sqrt(under);
     const t = (-b - root) / a;
     const z = ez + t * dz;
