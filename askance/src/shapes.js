@@ -28,7 +28,8 @@ export function round(u, v, ru, rv = ru, from = 0, to = 360, parts = 90) {
   return points;
 }
 
-// A shape is { points, colour, fill } or { points, colour, width }.
+// A shape is { points, colour, fill } or { points, colour, width }. The parts of a stroke all run
+// the same way round, so that where they overlap in one path they do not cancel out.
 export function outlines({ points, fill, width = PEN }) {
   if (fill) return [fine(points)];
   const half = width / 2;
@@ -38,7 +39,7 @@ export function outlines({ points, fill, width = PEN }) {
     const length = Math.hypot(bu - au, bv - av);
     if (length < 1e-9) continue;
     const [nu, nv] = [(-(bv - av) / length) * half, ((bu - au) / length) * half];
-    parts.push(fine([[au + nu, av + nv], [bu + nu, bv + nv], [bu - nu, bv - nv], [au - nu, av - nv]]));
+    parts.push(fine([[au - nu, av - nv], [bu - nu, bv - nv], [bu + nu, bv + nv], [au + nu, av + nv]]));
   }
   return parts;
 }

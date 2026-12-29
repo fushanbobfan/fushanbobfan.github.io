@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PEN, PICTURES, fine, outlines, round } from '../src/shapes.js';
-import { RISE } from '../src/optics.js';
+import { RISE, smear } from '../src/optics.js';
 
 const area = (points) => points.reduce((sum, [x, y], i) => {
   const [nx, ny] = points[(i + 1) % points.length];
@@ -24,6 +24,13 @@ test('a stroke is as wide as its pen, with round ends', () => {
   assert.ok(Math.abs(Math.abs(area(bar)) - 0.6 * PEN) < 1e-12);
   assert.ok(Math.max(...start.map(([x]) => x)) - 0.8 <= PEN / 2 + 1e-12);
   assert.ok(Math.min(...end.map(([x]) => x)) >= 0.2 - PEN / 2 - 1e-12);
+});
+
+test('the parts of a stroke run the same way round, before and after bending', () => {
+  const zigzag = outlines({ points: [[0.2, 0.2], [0.8, 0.9], [0.1, 0.9], [0.6, 0.1]], colour: 'x' });
+  assert.equal(zigzag.length, 7);
+  const bent = zigzag.map((part) => part.map(([u, v]) => { const { x, y } = smear(u, v, 3); return [x, y]; }));
+  for (const parts of [zigzag, bent]) assert.equal(new Set(parts.map((part) => Math.sign(area(part)))).size, 1);
 });
 
 test('a tap leaves a dot', () => {

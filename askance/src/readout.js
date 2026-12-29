@@ -1,6 +1,6 @@
 // The sentences on the page.
 import { PLACE, RISE, TALL, smear, spread, widthIn } from './optics.js';
-import { CARD, STANDS } from './slant.js';
+import { AWAY, CARD, STANDS } from './slant.js';
 
 const cm = (length) => `${length.toFixed(1)} cm`;
 
@@ -47,6 +47,12 @@ export function lyingText({ turn, high }, drawn, cut) {
     return `The ${what} still seems to stand, but ${high > drawn ? 'stretched' : 'squashed'}: ${seems}.`;
   }
   return `From here the ${what} is seen for what it is, a long one lying flat.`;
+}
+
+export function fitText(scale, high) {
+  const eye = `Look at it from ${cm(high * scale)} up and ${cm(AWAY * scale)} in front of the thick line.`;
+  return scale === 1 ? `The one that stands up fits on the page as it is. ${eye}`
+    : `The one that stands up is printed at ${Math.round(scale * 100)}% of its size to fit the page. ${eye}`;
 }
 
 export function sizeText(length, end) {

@@ -27,9 +27,9 @@ Run the tests with `npm test` (Node 20 or later).
 - **The mirror**, from 3 cm across to the 6.6 cm of a drinks can.
 - **The sheet from above**, with the path that light takes from one spot on the paper to an
   eye in the right place.
-
 - **The same picture without a mirror**, stretched out flat so that from one place it seems to
   stand upright on the desk. Choose how low the eye is that it is drawn for, and cut the paper away.
+- **Both drawings to print** at true size on A4 or Letter paper, or to save as SVG.
 
 ## How the smear is made
 
@@ -59,6 +59,7 @@ several lines.
 - `src/slant.js`: the picture without a mirror
 - `src/shapes.js`: pictures and strokes as outlines
 - `src/draw.js`: the picture and the sheet
+- `src/print.js`: the pages to print
 - `src/view.js`: the view
 - `src/readout.js`: the sentences
 - `src/main.js`: the picture and the mirror, `src/floor.js`: the desk, `src/page.js`: what they share

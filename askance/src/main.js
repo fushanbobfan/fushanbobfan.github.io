@@ -4,7 +4,8 @@ import { DENSE, PAD, SHEET, drawPad, drawPath, drawRing, drawSheet, fromPad } fr
 import { CLOSE, WHOLE } from './view.js';
 import { pathText, placeText, stretchText } from './readout.js';
 import { $, clamp, colours, darkness, mark, onlooker, say, walkable, wayText } from './page.js';
-import { layOut } from './floor.js';
+import { layOut, lying } from './floor.js';
+import { lyingPage, mirrorPage } from './print.js';
 
 const pad = $('pad').getContext('2d');
 const above = $('sheet').getContext('2d');
@@ -182,6 +183,28 @@ for (const type of ['pointerup', 'pointercancel']) {
     change();
   });
 }
+
+// The drawings as pages, made when they are asked for.
+const PAGES = {
+  mirror: () => mirrorPage(shapes, radius),
+  lying: () => lyingPage(shapes, lying().high, lying().cut),
+};
+const root = document.documentElement;
+for (const [name, make] of Object.entries(PAGES)) {
+  $(`print-${name}`).addEventListener('click', () => {
+    $('page').innerHTML = make();
+    root.classList.add('drawing');
+    print();
+  });
+  $(`save-${name}`).addEventListener('click', () => {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([make()], { type: 'image/svg+xml' }));
+    link.download = `askance-${name}.svg`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  });
+}
+addEventListener('afterprint', () => root.classList.remove('drawing'));
 
 darkness?.addEventListener('change', () => change());
 tell();

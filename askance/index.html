@@ -118,12 +118,31 @@
         along the painting from its side. Words painted on roads are stretched for the same reason: a driver sees them from
         far off and low down.</p>
     </section>
+
+    <section aria-label="Make it real">
+      <h2>Try it on a real desk</h2>
+      <p>Print either drawing on A4 or Letter paper at 100%, without fitting it to the page, and check the printed line
+        with a ruler. For the mirror, wrap a can or a tube as wide as the circle in smooth mirror film, stand it on the
+        circle, and look with one eye. If you have no tube of that width, set the mirror slider at the top to the one
+        you have.</p>
+      <div class="row" role="group" aria-label="The sheet for the mirror">
+        <button type="button" id="print-mirror">Print the sheet for the mirror</button>
+        <button type="button" id="save-mirror">Save it as SVG</button>
+      </div>
+      <div class="row" role="group" aria-label="The picture that stands up">
+        <button type="button" id="print-lying">Print the one that stands up</button>
+        <button type="button" id="save-lying">Save it as SVG</button>
+      </div>
+      <p id="fits"></p>
+    </section>
   </main>
 
   <footer>
     <p>To look askance is to look sideways.
       <a href="https://github.com/fushanbobfan/fushanbobfan.github.io/tree/main/askance">Source</a>.</p>
   </footer>
+
+  <div id="page"></div>
 
   <script type="module" src="src/main.js"></script>
 </body>
