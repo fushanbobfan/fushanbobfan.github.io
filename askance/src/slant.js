@@ -28,5 +28,5 @@ export function framing(viewer, high, camera, width, height) {
     const [x, y] = trial.place([...corner, 0]);
     most = Math.max(most, Math.abs(x / width - 0.5), Math.abs(y / height - 0.5));
   }
-  return { aim, across: CARD * most * 2.5 };
+  return { aim, across: CARD * most * 2.25 };
 }

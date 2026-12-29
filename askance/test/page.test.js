@@ -36,12 +36,13 @@ for (const m of html.matchAll(/<(\w+)\b([^>]*)\bid="([\w-]+)"([^>]*)>/g)) {
   byId[m[3]] = element({ value, ...(m[3] === 'pad' ? { width: 420, height: 560 } : {}) });
 }
 globalThis.document = { getElementById: (id) => byId[id], createElement: () => element() };
-let frame = null;
-globalThis.requestAnimationFrame = (fn) => { frame = fn; return 1; };
+let frames = [];
+globalThis.requestAnimationFrame = (fn) => frames.push(fn);
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 
 await import('../src/main.js');
-const next = () => { const run = frame; frame = null; run?.(); };
+const next = () => { const run = frames; frames = []; run.forEach((fn) => fn()); };
+next();
 const set = (id, value) => { byId[id].value = String(value); byId[id].dispatch('input'); next(); };
 const click = (el) => { el.dispatch('click'); next(); };
 const touch = (id, type, x, y, pointerId = 1) => { byId[id].dispatch(`pointer${type}`, { clientX: x, clientY: y, pointerId, button: 0 }); next(); };
@@ -79,7 +80,7 @@ test('walking round and coming back', () => {
 });
 
 test('drawing a stroke on a blank sheet and taking it back', () => {
-  click(byId.pictures.children[3]);
+  click(byId.pictures.children[4]);
   assert.equal(byId.pictures.children[0].attributes['aria-pressed'], 'false');
   assert.equal(padFills(), 0);
   touch('pad', 'down', 100, 100);
@@ -117,4 +118,22 @@ test('looking closer is a switch', () => {
   assert.equal(byId.closer.attributes['aria-pressed'], 'true');
   click(byId.closer);
   assert.equal(byId.closer.attributes['aria-pressed'], 'false');
+});
+
+test('the picture on the desk stands up only for the eye it is drawn for', () => {
+  assert.match(byId.lying.textContent, /paper seems to stand upright/);
+  assert.match(byId.size.textContent, /10\.7 cm tall and 8\.0 cm wide\. On the desk it is 37\.2 cm long/);
+  set('eye', 40);
+  assert.match(byId.lying.textContent, /lying flat/);
+  click(byId.stand);
+  assert.equal(byId.eye.value, '25');
+  set('round', 2);
+  assert.match(byId.lying.textContent, /a little off/);
+  set('drawn', 18);
+  assert.match(byId.lying.textContent, /stand upright/);
+  assert.equal(byId.eye.value, '18');
+  assert.equal(byId.round.value, '0');
+  byId.cut.checked = true;
+  byId.cut.dispatch('change');
+  assert.match(byId.lying.textContent, /the picture seems/);
 });

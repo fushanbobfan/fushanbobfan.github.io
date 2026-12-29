@@ -1,31 +1,24 @@
-import { PLACE, RISE, eyeAt } from './optics.js';
+import { PLACE, RISE } from './optics.js';
 import { INKS, PEN, PICTURES } from './shapes.js';
-import { COLOURS, DENSE, PAD, SHEET, drawPad, drawPath, drawRing, drawSheet, fromPad } from './draw.js';
-import { CLOSE, WHOLE, looking, render } from './view.js';
+import { DENSE, PAD, SHEET, drawPad, drawPath, drawRing, drawSheet, fromPad } from './draw.js';
+import { CLOSE, WHOLE } from './view.js';
 import { pathText, placeText, stretchText } from './readout.js';
-
-const $ = (id) => document.getElementById(id);
-const darkness = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
-const colours = () => COLOURS[darkness?.matches ? 'dark' : 'light'];
+import { $, clamp, colours, darkness, onlooker, walkable, wayText } from './page.js';
+import { layOut } from './floor.js';
 
 const pad = $('pad').getContext('2d');
-const view = $('view').getContext('2d');
 const above = $('sheet').getContext('2d');
 
-// The sheet that the view looks things up in, and a small canvas for quick views.
+// The sheet that the view looks things up in.
 const paper = document.createElement('canvas');
 paper.width = (SHEET.right - SHEET.left) * DENSE;
 paper.height = Math.round((SHEET.far - SHEET.near) * DENSE);
 const paperCtx = paper.getContext('2d', { willReadFrequently: true });
-const small = document.createElement('canvas');
-small.width = $('view').width / 2;
-small.height = $('view').height / 2;
-const smallCtx = small.getContext('2d');
 
 let shapes = [...PICTURES.cat.shapes];
 let kept = shapes.length;
 let ink = 'ink';
-let viewer = { ...PLACE };
+const viewer = { ...PLACE };
 let radius = 3.3;
 let close = false;
 let ring = [0.33, 0.55 * RISE];
@@ -34,14 +27,8 @@ let sheet = null;
 // What has to be done again before the next picture.
 let bent = true;
 let frame = 0;
-let settling = 0;
 
-function look(ctx, samples) {
-  const { width, height } = ctx.canvas;
-  const image = ctx.createImageData(width, height);
-  render(image, looking(eyeAt(viewer), close ? CLOSE : WHOLE, width, height), radius, sheet, colours(), samples);
-  ctx.putImageData(image, 0, 0);
-}
+const show = onlooker($('view'), () => ({ viewer, frame: close ? CLOSE : WHOLE, radius, sheet, samples: close ? 2 : 3 }));
 
 function draw() {
   frame = 0;
@@ -54,11 +41,7 @@ function draw() {
   }
   above.drawImage(paper, 0, 0);
   drawPath(above, ring, radius, colours());
-  // A quick look while things move, and a careful one once they rest.
-  look(smallCtx, 1);
-  view.drawImage(small, 0, 0, $('view').width, $('view').height);
-  clearTimeout(settling);
-  settling = setTimeout(() => look(view, close ? 2 : 3), 160);
+  show();
 }
 
 function change(sheetToo = false) {
@@ -69,7 +52,7 @@ function change(sheetToo = false) {
 function tell() {
   for (const [id, value] of Object.entries(viewer)) $(id).value = String(value);
   const { turn, far, high } = viewer;
-  $('turn-value').textContent = turn ? `${Math.abs(turn)}° to the ${turn > 0 ? 'right' : 'left'}` : 'in front';
+  $('turn-value').textContent = wayText(turn);
   $('far-value').textContent = `${far} cm`;
   $('high-value').textContent = `${high} cm`;
   $('wide-value').textContent = `${(2 * radius).toFixed(1)} cm across`;
@@ -103,6 +86,7 @@ for (const [key, picture] of Object.entries(PICTURES)) {
     kept = shapes.length;
     tell();
     change(true);
+    layOut(shapes);
   }, (made) => { made.textContent = picture.name; });
 }
 for (const [key, colour] of Object.entries(INKS)) {
@@ -136,7 +120,7 @@ $('up').addEventListener('input', () => {
   change();
 });
 $('place').addEventListener('click', () => {
-  viewer = { ...PLACE };
+  Object.assign(viewer, PLACE);
   tell();
   change();
 });
@@ -149,9 +133,8 @@ $('undo').addEventListener('click', () => {
   if (shapes.length > kept) shapes.pop();
   tell();
   change(true);
+  layOut(shapes);
 });
-
-const clamp = (value, least, most) => Math.min(most, Math.max(least, value));
 
 // Drawing on the picture.
 let stroke = null;
@@ -178,30 +161,19 @@ $('pad').addEventListener('pointermove', (event) => {
   change(true);
 });
 
-// Walking round by dragging the view.
-let walk = null;
-$('view').addEventListener('pointerdown', (event) => {
-  if (event.button || walk) return;
-  $('view').setPointerCapture(event.pointerId);
-  walk = { id: event.pointerId, x: event.clientX, y: event.clientY, from: { ...viewer } };
-});
-$('view').addEventListener('pointermove', (event) => {
-  if (event.pointerId !== walk?.id) return;
-  const { width } = $('view').getBoundingClientRect();
-  viewer.turn = clamp(Math.round(walk.from.turn - ((event.clientX - walk.x) / width) * 90), -90, 90);
-  viewer.high = clamp(Math.round(walk.from.high + ((event.clientY - walk.y) / width) * 60), 20, 70);
+walkable($('view'), viewer, [20, 70], () => {
   tell();
   change();
 });
 for (const type of ['pointerup', 'pointercancel']) {
   $('pad').addEventListener(type, (event) => {
-    if (event.pointerId === stroke?.id) stroke = null;
-  });
-  $('view').addEventListener(type, (event) => {
-    if (event.pointerId === walk?.id) walk = null;
+    if (event.pointerId !== stroke?.id) return;
+    stroke = null;
+    layOut(shapes);
   });
 }
 
 darkness?.addEventListener('change', () => change());
 tell();
 draw();
+layOut(shapes);
