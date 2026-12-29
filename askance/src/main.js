@@ -3,7 +3,7 @@ import { INKS, PEN, PICTURES } from './shapes.js';
 import { DENSE, PAD, SHEET, drawPad, drawPath, drawRing, drawSheet, fromPad } from './draw.js';
 import { CLOSE, WHOLE } from './view.js';
 import { pathText, placeText, stretchText } from './readout.js';
-import { $, clamp, colours, darkness, onlooker, walkable, wayText } from './page.js';
+import { $, clamp, colours, darkness, mark, onlooker, say, walkable, wayText } from './page.js';
 import { layOut } from './floor.js';
 
 const pad = $('pad').getContext('2d');
@@ -27,8 +27,16 @@ let sheet = null;
 // What has to be done again before the next picture.
 let bent = true;
 let frame = 0;
+// The stroke being drawn.
+let stroke = null;
 
-const show = onlooker($('view'), () => ({ viewer, frame: close ? CLOSE : WHOLE, radius, sheet, samples: close ? 2 : 3 }));
+const walking = walkable($('view'), viewer, [20, 70], () => {
+  tell();
+  change();
+});
+const show = onlooker($('view'), () => ({
+  viewer, frame: close ? CLOSE : WHOLE, radius, sheet, samples: close ? 2 : 3, busy: Boolean(stroke) || walking(),
+}));
 
 function draw() {
   frame = 0;
@@ -52,16 +60,17 @@ function change(sheetToo = false) {
 function tell() {
   for (const [id, value] of Object.entries(viewer)) $(id).value = String(value);
   const { turn, far, high } = viewer;
-  $('turn-value').textContent = wayText(turn);
-  $('far-value').textContent = `${far} cm`;
-  $('high-value').textContent = `${high} cm`;
-  $('wide-value').textContent = `${(2 * radius).toFixed(1)} cm across`;
-  $('across-value').textContent = `${Math.round(ring[0] * 100)}%`;
-  $('up-value').textContent = `${Math.round((ring[1] / RISE) * 100)}%`;
-  $('where').textContent = placeText(viewer, radius);
-  $('stretch').textContent = stretchText(radius);
-  $('path').textContent = pathText(ring, radius);
-  $('undo').disabled = shapes.length <= kept;
+  mark('turn', wayText(turn));
+  mark('far', `${far} cm`);
+  mark('high', `${high} cm`);
+  mark('wide', `${(2 * radius).toFixed(1)} cm across`);
+  mark('across', `${Math.round(ring[0] * 100)}%`);
+  mark('up', `${Math.round((ring[1] / RISE) * 100)}%`);
+  say('where', placeText(viewer, radius));
+  say('stretch', stretchText(radius));
+  say('path', pathText(ring, radius));
+  // Not `disabled`, which would throw the focus away.
+  $('undo').setAttribute('aria-disabled', String(shapes.length <= kept));
 }
 
 function press(group, chosen) {
@@ -82,6 +91,7 @@ function button(group, chosen, act, dress) {
 
 for (const [key, picture] of Object.entries(PICTURES)) {
   button($('pictures'), key === 'cat', () => {
+    stroke = null;
     shapes = [...picture.shapes];
     kept = shapes.length;
     tell();
@@ -130,6 +140,7 @@ $('closer').addEventListener('click', () => {
   change();
 });
 $('undo').addEventListener('click', () => {
+  stroke = null;
   if (shapes.length > kept) shapes.pop();
   tell();
   change(true);
@@ -137,7 +148,6 @@ $('undo').addEventListener('click', () => {
 });
 
 // Drawing on the picture.
-let stroke = null;
 const spot = (event) => {
   const box = $('pad').getBoundingClientRect();
   const [u, v] = fromPad(((event.clientX - box.left) * PAD.width) / box.width, ((event.clientY - box.top) * PAD.height) / box.height);
@@ -154,22 +164,22 @@ $('pad').addEventListener('pointerdown', (event) => {
 $('pad').addEventListener('pointermove', (event) => {
   if (event.pointerId !== stroke?.id) return;
   const { points } = stroke.shape;
-  const next = spot(event);
-  const last = points[points.length - 1];
-  if (Math.hypot(next[0] - last[0], next[1] - last[1]) < 0.012) return;
-  points.push(next);
+  // One event may stand for several the browser has put together.
+  const all = event.getCoalescedEvents?.() ?? [];
+  for (const each of all.length ? all : [event]) {
+    const next = spot(each);
+    const last = points[points.length - 1];
+    if (Math.hypot(next[0] - last[0], next[1] - last[1]) >= 0.012) points.push(next);
+  }
   change(true);
 });
 
-walkable($('view'), viewer, [20, 70], () => {
-  tell();
-  change();
-});
 for (const type of ['pointerup', 'pointercancel']) {
   $('pad').addEventListener(type, (event) => {
     if (event.pointerId !== stroke?.id) return;
     stroke = null;
     layOut(shapes);
+    change();
   });
 }
 

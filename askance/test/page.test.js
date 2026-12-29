@@ -2,7 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PICTURES } from '../src/shapes.js';
+import { INKS, PICTURES } from '../src/shapes.js';
+import { DENSE, PAPER, SHEET } from '../src/draw.js';
+import { smear } from '../src/optics.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
@@ -19,30 +21,48 @@ function element(attrs = {}) {
     getBoundingClientRect: () => ({ left: 0, top: 0, width: el.width, height: el.height }),
   };
   const blank = (width, height) => ({ data: new Uint8ClampedArray(width * height * 4), width, height });
+  // What was filled since the last look, and the pictures put on the canvas.
+  el.filled = [];
+  el.put = [];
+  let points = [];
   const ctx = {
     canvas: el,
     createImageData: blank,
-    getImageData: (_x, _y, width, height) => blank(width, height),
-    fill: () => { el.fills += 1; },
+    // The sheet the view is given holds a mark of its own in every pixel.
+    getImageData: (_x, _y, width, height) => ({ ...blank(width, height), data: new Uint8ClampedArray(width * height * 4).map((_, i) => (i >> 2) % 251) }),
+    putImageData: (image) => el.put.push(image.data.slice()),
+    beginPath: () => { points = []; },
+    moveTo: (x, y) => points.push([x, y]),
+    lineTo: (x, y) => points.push([x, y]),
+    fill: () => { el.fills += 1; el.filled.push({ points, colour: ctx.fillStyle }); },
   };
-  el.getContext = () => new Proxy(ctx, { get: (own, name) => own[name] ?? (() => {}), set: () => true });
+  el.getContext = () => new Proxy(ctx, { get: (own, name) => own[name] ?? (() => {}) });
   return el;
 }
 
 const byId = {};
+const canvases = [];
 for (const m of html.matchAll(/<(\w+)\b([^>]*)\bid="([\w-]+)"([^>]*)>/g)) {
   const rest = `${m[2]} ${m[4]}`;
   const value = (rest.match(/\bvalue="([^"]*)"/) || [])[1];
   byId[m[3]] = element({ value, ...(m[3] === 'pad' ? { width: 420, height: 560 } : {}) });
 }
-globalThis.document = { getElementById: (id) => byId[id], createElement: () => element() };
+globalThis.document = { getElementById: (id) => byId[id], createElement: (tag) => { const el = element(); if (tag === 'canvas') canvases.push(el); return el; } };
 let frames = [];
 globalThis.requestAnimationFrame = (fn) => frames.push(fn);
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 
+const timers = new Map();
+let made = 0;
+globalThis.setTimeout = (fn) => { timers.set(made += 1, fn); return made; };
+globalThis.clearTimeout = (id) => timers.delete(id);
+const rest = () => { const run = [...timers.values()]; timers.clear(); run.forEach((fn) => fn()); };
+
 await import('../src/main.js');
 const next = () => { const run = frames; frames = []; run.forEach((fn) => fn()); };
 next();
+// The floor's two canvases are made first, as its script runs before the page's.
+const [lying, , paper, small] = canvases;
 const set = (id, value) => { byId[id].value = String(value); byId[id].dispatch('input'); next(); };
 const click = (el) => { el.dispatch('click'); next(); };
 const touch = (id, type, x, y, pointerId = 1) => { byId[id].dispatch(`pointer${type}`, { clientX: x, clientY: y, pointerId, button: 0 }); next(); };
@@ -53,7 +73,7 @@ test('the page opens on the cat from the right place', () => {
   assert.equal(byId['wide-value'].textContent, '6.6 cm across');
   assert.equal(byId.pictures.children.length, Object.keys(PICTURES).length);
   assert.equal(byId.pictures.children[0].attributes['aria-pressed'], 'true');
-  assert.equal(byId.undo.disabled, true);
+  assert.equal(byId.undo.attributes['aria-disabled'], 'true');
 });
 
 test('sliders start where the page says they do', () => {
@@ -90,10 +110,10 @@ test('drawing a stroke on a blank sheet and taking it back', () => {
   touch('pad', 'move', 300, 300);
   // Two round ends and a bar.
   assert.equal(padFills(), 3);
-  assert.equal(byId.undo.disabled, false);
+  assert.equal(byId.undo.attributes['aria-disabled'], 'false');
   click(byId.undo);
   assert.equal(padFills(), 0);
-  assert.equal(byId.undo.disabled, true);
+  assert.equal(byId.undo.attributes['aria-disabled'], 'true');
 });
 
 test('undo leaves a ready-made picture alone, and choosing it again drops the strokes', () => {
@@ -133,7 +153,77 @@ test('the picture on the desk stands up only for the eye it is drawn for', () =>
   assert.match(byId.lying.textContent, /stand upright/);
   assert.equal(byId.eye.value, '18');
   assert.equal(byId.round.value, '0');
+  lying.filled = [];
   byId.cut.checked = true;
   byId.cut.dispatch('change');
   assert.match(byId.lying.textContent, /the picture seems/);
+  next();
+  assert.equal(lying.filled.filter(({ colour }) => colour === PAPER).length, 0);
+  byId.cut.checked = false;
+  byId.cut.dispatch('change');
+  next();
+  assert.equal(lying.filled.filter(({ colour }) => colour === PAPER).length, 1);
+});
+
+test('the paper is bent again when the drawing or the mirror changes', () => {
+  click(byId.pictures.children[2]);
+  for (const wide of [3, 6]) {
+    paper.filled = [];
+    set('wide', wide);
+    const [x, y] = paper.filled[0].points[0];
+    const [u, v] = PICTURES.grid.shapes[0].points[0];
+    const spot = smear(u + PICTURES.grid.shapes[0].width / 2, v, wide / 2);
+    assert.ok(Math.abs(x - (spot.x - SHEET.left) * DENSE) < 1e-6 && Math.abs(y - (SHEET.far - spot.y) * DENSE) < 1e-6);
+  }
+  paper.filled = [];
+  click(byId.pictures.children[0]);
+  assert.equal(paper.filled[0].colour, PICTURES.cat.shapes[0].colour);
+});
+
+test('the view changes with the place, and is done carefully after a rest', () => {
+  small.put = [];
+  set('turn', 0);
+  set('turn', 30);
+  assert.notDeepEqual(small.put[0], small.put[1]);
+  byId.view.put = [];
+  rest();
+  assert.equal(byId.view.put.length, 1);
+  click(byId.place);
+});
+
+test('a stroke has the colour of the pen and every point the browser held back', () => {
+  click(byId.pictures.children[4]);
+  click(byId.inks.children[1]);
+  rest();
+  touch('pad', 'down', 100, 100);
+  byId.pad.dispatch('pointermove', { pointerId: 1, getCoalescedEvents: () => [[150, 100], [150, 150], [100, 150]].map(([clientX, clientY]) => ({ clientX, clientY })) });
+  next();
+  assert.equal(timers.size, 0, 'no careful look while drawing');
+  byId.pad.filled = [];
+  touch('pad', 'up', 100, 150);
+  assert.equal(timers.size, 2);
+  assert.equal(byId.pad.filled.length, 4 + 3);
+  assert.ok(byId.pad.filled.every(({ colour }) => colour === INKS.red));
+});
+
+test('undo and a new picture end the stroke under way', () => {
+  for (const stop of [byId.undo, byId.pictures.children[4]]) {
+    touch('pad', 'down', 100, 100);
+    click(stop);
+    touch('pad', 'move', 200, 200);
+    assert.equal(padFills(), stop === byId.undo ? 7 : 0);
+    touch('pad', 'up', 200, 200);
+    touch('pad', 'down', 100, 100);
+    assert.equal(byId.undo.attributes['aria-disabled'], 'false');
+    click(byId.undo);
+  }
+});
+
+test('a touch that turns into scrolling leaves the viewer alone', () => {
+  touch('view', 'down', 20, 15);
+  touch('view', 'move', 20, 20);
+  assert.notEqual(byId.high.value, '40');
+  touch('view', 'cancel', 20, 20);
+  assert.equal(byId.high.value, '40');
+  assert.match(byId.where.textContent, /right place/);
 });
