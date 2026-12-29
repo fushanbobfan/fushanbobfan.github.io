@@ -24,7 +24,8 @@ Run the tests with `npm test` (Node 20 or later).
 - **The view**: the sheet with the mirror on it, from wherever you stand. Drag to walk around,
   or use the sliders for the angle, the distance and the height of your eye.
 - **The mirror**, from 3 cm across to the 6.6 cm of a drinks can.
-- **The sheet from above**, with the path that light takes from one spot on the paper to your eye.
+- **The sheet from above**, with the path that light takes from one spot on the paper to an
+  eye in the right place.
 
 ## How the smear is made
 
