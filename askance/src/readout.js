@@ -1,5 +1,6 @@
 // The sentences on the page.
 import { PLACE, RISE, TALL, smear, spread, widthIn } from './optics.js';
+import { CARD, STANDS } from './slant.js';
 
 const cm = (length) => `${length.toFixed(1)} cm`;
 
@@ -34,4 +35,20 @@ export function pathText([u, v], radius) {
   const swing = Math.abs((Math.atan2(turned[0], -turned[1]) * 180) / Math.PI);
   const side = swing < 0.5 ? 'at the middle' : `${Math.round(swing)}° to the ${turned[0] > 0 ? 'right' : 'left'} of the middle`;
   return `The spot in the ring lies ${cm(Math.hypot(x, y) - radius)} from the mirror on the paper. Its light meets the mirror ${cm(turned[2])} up, ${side}.`;
+}
+
+export function lyingText({ turn, high }, drawn, cut) {
+  const what = cut ? 'picture' : 'paper';
+  if (turn === 0 && high === drawn) return `From here the ${what} seems to stand upright on the desk.`;
+  if (Math.abs(turn) <= 3) {
+    if (high === drawn) return `The ${what} still seems to stand, a little off true.`;
+    // From straight in front, heights are only multiplied.
+    const seems = `the whole sheet would be ${cm((STANDS * high) / drawn)} tall instead of ${cm(STANDS)}`;
+    return `The ${what} still seems to stand, but ${high > drawn ? 'stretched' : 'squashed'}: ${seems}.`;
+  }
+  return `From here the ${what} is seen for what it is, a long one lying flat.`;
+}
+
+export function sizeText(length, end) {
+  return `The whole sheet seems ${cm(STANDS)} tall and ${cm(CARD)} wide. On the desk it is ${cm(length)} long, and ${cm(end)} wide at the far end.`;
 }

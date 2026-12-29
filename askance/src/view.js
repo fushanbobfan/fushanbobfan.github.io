@@ -34,13 +34,18 @@ export function looking(eye, { aim, across }, width, height) {
   };
 }
 
+// The desk is made of planks this wide, in two shades, one of them down the middle.
+export const PLANK = 9;
+export const plankAt = (desk, x) => desk[Math.abs(Math.floor(x / PLANK + 0.5)) % 2];
+
 // The colour of the desk at a point, from a picture of the sheet.
 export function lookup(sheet, x, y, desk, out) {
   const { data, width, height, dense } = sheet;
   const px = (x - sheet.left) * dense - 0.5;
   const py = (sheet.far - y) * dense - 0.5;
   if (!(px > -0.5 && py > -0.5 && px < width - 0.5 && py < height - 0.5)) {
-    for (let c = 0; c < 3; c++) out[c] = desk[c];
+    const plank = plankAt(desk, x);
+    for (let c = 0; c < 3; c++) out[c] = plank[c];
     return;
   }
   const cx = Math.min(width - 1.001, Math.max(0, px));
@@ -75,8 +80,8 @@ const LID = [122, 134, 142];
 
 export function render(image, camera, radius, sheet, { desk, wall }, samples = 3) {
   const { data, width, height } = image;
-  const [x0, y0, x1, y1] = mirrorBox(camera, radius, width, height);
-  const nearby = (radius + 3) ** 2;
+  const [x0, y0, x1, y1] = radius > 0 ? mirrorBox(camera, radius, width, height) : [0, 0, width, height];
+  const nearby = radius > 0 ? (radius + 3) ** 2 : 0;
   const found = {};
   const dir = [0, 0, 0];
   const colour = [0, 0, 0];
