@@ -18,8 +18,13 @@ export const HIT = { WALL: 0, SHEET: 1, MIRROR: 2, LID: 3 };
 // Follow a line of sight from `eye` along `dir` until it reaches the paper, straight or by way of
 // the mirror. Writes to `out` what it met, the point of the paper, and where on the mirror it turned.
 export function trace(eye, dir, radius, out = {}) {
-  const [ex, ey, ez] = eye;
-  const [dx, dy, dz] = dir;
+  // Indexed, not unpacked: this runs a few million times for one picture.
+  const ex = eye[0];
+  const ey = eye[1];
+  const ez = eye[2];
+  const dx = dir[0];
+  const dy = dir[1];
+  const dz = dir[2];
   out.hit = HIT.WALL;
   const a = dx * dx + dy * dy;
   const b = ex * dx + ey * dy;
@@ -36,7 +41,9 @@ export function trace(eye, dir, radius, out = {}) {
       const qx = ex + t * dx;
       const qy = ey + t * dy;
       const turn = (2 * (dx * qx + dy * qy)) / (radius * radius);
-      out.turned = [qx, qy, z];
+      out.qx = qx;
+      out.qy = qy;
+      out.qz = z;
       if (dz >= 0) return out;
       const s = -z / dz;
       out.hit = HIT.MIRROR;
@@ -67,8 +74,8 @@ const between = (from, to) => to.map((c, i) => c - from[i]);
 
 // The spot on the paper that shows up at (u, v) in the picture, for an eye in the right place.
 export function smear(u, v, radius, eye = eyeAt(PLACE)) {
-  const { x, y, turned } = trace(eye, between(eye, standing(u, v, radius)), radius);
-  return { x, y, turned };
+  const { x, y, qx, qy, qz } = trace(eye, between(eye, standing(u, v, radius)), radius);
+  return { x, y, turned: [qx, qy, qz] };
 }
 
 // How long the edge of the picture at height v becomes on the paper.
