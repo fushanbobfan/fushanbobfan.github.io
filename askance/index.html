@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>askance · pictures that make sense from one place only</title>
+  <meta name="description" content="Draw a picture, see the smear it becomes on paper, and watch a round mirror turn the smear back into the picture, as long as you look from the right place.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>askance</h1>
+    <p class="lede">The smear on this sheet of paper is a cat. Stand a shiny can on it, look from the right place, and
+      there it is.</p>
+  </header>
+
+  <main>
+    <section aria-label="The mirror">
+      <div class="pair">
+        <figure>
+          <canvas id="pad" width="420" height="560" role="img" aria-label="The picture as it should look. Draw on it with the pointer."></canvas>
+          <figcaption>Draw here</figcaption>
+        </figure>
+        <figure>
+          <canvas id="view" width="960" height="720" role="img"
+            aria-label="A round mirror standing on a sheet of paper with a smeared drawing. Drag to walk around it."></canvas>
+          <figcaption>Drag to walk around</figcaption>
+        </figure>
+      </div>
+      <div class="controls">
+        <div class="row" id="pictures" role="group" aria-label="Picture"></div>
+        <div class="row" id="inks" role="group" aria-label="Pen"></div>
+        <div class="row">
+          <button type="button" id="undo">Undo</button>
+          <button type="button" id="place">Stand in the right place</button>
+          <button type="button" id="closer" aria-pressed="false">Look closer</button>
+        </div>
+        <div class="field">
+          <label for="turn">Walk round: <output id="turn-value" for="turn"></output></label>
+          <input id="turn" type="range" min="-90" max="90" step="1" value="0">
+        </div>
+        <div class="field">
+          <label for="far">Your eye is away by <output id="far-value" for="far"></output></label>
+          <input id="far" type="range" min="25" max="70" step="1" value="40">
+        </div>
+        <div class="field">
+          <label for="high">and up by <output id="high-value" for="high"></output></label>
+          <input id="high" type="range" min="20" max="70" step="1" value="40">
+        </div>
+        <div class="field">
+          <label for="wide">Mirror: <output id="wide-value" for="wide"></output></label>
+          <input id="wide" type="range" min="3" max="6.6" step="0.1" value="6.6">
+        </div>
+      </div>
+      <p id="where" class="now" aria-live="polite"></p>
+      <p id="stretch"></p>
+    </section>
+
+    <section aria-label="From above">
+      <h2>Where each spot has to go</h2>
+      <p>To draw the smear, work backwards. Start at your eye and look at one spot of the picture you want to see. The
+        line of sight meets the mirror on the way, bounces off and comes down somewhere on the paper. Put the colour
+        there. Do that for every spot and the drawing is done.</p>
+      <canvas id="sheet" width="1080" height="760" role="img"
+        aria-label="The sheet of paper from straight above, with the mirror and the path of light from one spot to the eye."></canvas>
+      <div class="controls">
+        <div class="field">
+          <label for="across">The ring, across: <output id="across-value" for="across"></output></label>
+          <input id="across" type="range" min="0" max="100" step="1" value="33">
+        </div>
+        <div class="field">
+          <label for="up">The ring, up: <output id="up-value" for="up"></output></label>
+          <input id="up" type="range" min="0" max="100" step="1" value="55">
+        </div>
+      </div>
+      <p id="path" class="now" aria-live="polite"></p>
+      <p>A flat mirror would only flip the picture over. This one is flat from top to bottom but round from side to side.
+        Move along it by some angle and the light that bounces off swings by twice as much, so narrow upright strips
+        of the picture fan out over the paper. From top to bottom the stretching has another cause. Lines of sight to the
+        top of the picture turn higher up on the mirror, and come down further out.</p>
+      <p>The view at the top is worked out afresh from wherever you stand, by following a line of sight for every point of
+        it. Nothing in it knows what the picture should be. Each spot was put down for one eye in one place. Walk to the
+        side and the picture turns and crowds to one edge. Stand up and it grows taller, until its top runs off over the
+        rim. Crouch and it is squashed.</p>
+      <p>Smears like this, sold together with their mirrors, were a fashion in Europe in the 1600s and 1700s.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>To look askance is to look sideways.
+      <a href="https://github.com/fushanbobfan/fushanbobfan.github.io/tree/main/askance">Source</a>.</p>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

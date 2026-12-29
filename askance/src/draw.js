@@ -63,6 +63,7 @@ export function drawPath(ctx, [u, v], radius, colours, dense = DENSE) {
   const { x, y, turned } = smear(u, v, radius);
   ctx.strokeStyle = colours.path;
   ctx.lineWidth = 4;
+  ctx.lineJoin = 'round';
   ctx.beginPath();
   ctx.moveTo(...at([x, y]));
   ctx.lineTo(...at(turned));
@@ -72,4 +73,13 @@ export function drawPath(ctx, [u, v], radius, colours, dense = DENSE) {
   ctx.beginPath();
   ctx.arc(...at([x, y]), 9, 0, 2 * Math.PI);
   ctx.fill();
+}
+
+// The same spot on the picture.
+export function drawRing(ctx, spot, colours) {
+  ctx.strokeStyle = colours.path;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(...onPad(spot), 11, 0, 2 * Math.PI);
+  ctx.stroke();
 }
