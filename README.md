@@ -7,7 +7,7 @@ Gallery: https://fushanbobfan.github.io/
 
 | Project | What it shows | Folder |
 |---|---|---|
-| [askance](https://fushanbobfan.github.io/askance/) | Why a smear on paper turns into a cat in a shiny can: draw a picture, see how a round mirror needs it bent, and walk around to find the one place it looks right from. | [`askance/`](askance/) |
+| [askance](https://fushanbobfan.github.io/askance/) | Why a smear on paper turns into a cat in a shiny can: draw a picture, see how a round mirror needs it bent, lay it flat so that it seems to stand up, and print either to try at home. | [`askance/`](askance/) |
 | [corbel](https://fushanbobfan.github.io/corbel/) | How far bricks can lean past the edge of a table without glue: push them out one by one, add counterweights, and search for the pile that reaches furthest before it falls. | [`corbel/`](corbel/) |
 | [trundle](https://fushanbobfan.github.io/trundle/) | Why a square wheel can roll smoothly: give a wheel of any shape the road that fits it, and watch its axle ride dead level with a glass of water. | [`trundle/`](trundle/) |
 | [kirigami](https://fushanbobfan.github.io/kirigami/) | Why one snip makes six holes: fold a round sheet into a wedge, cut it with your mouse, and open it into a paper snowflake, or into pieces. | [`kirigami/`](kirigami/) |
