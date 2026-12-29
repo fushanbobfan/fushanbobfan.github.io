@@ -89,3 +89,11 @@ test('the top edge is stretched the most', () => {
     assert.ok(spread(0, radius) > widthIn(radius));
   }
 });
+
+test('walking to the right leads to the right', () => {
+  const [x, y, z] = eyeAt({ turn: 90, far: 30, high: 20 });
+  near(x, 30);
+  near(y, 0);
+  near(z, 20);
+  assert.ok(eyeAt({ turn: 0, far: 30, high: 20 })[1] < 0);
+});

@@ -37,19 +37,19 @@
           <button type="button" id="closer" aria-pressed="false">Look closer</button>
         </div>
         <div class="field">
-          <label for="turn">Walk round: <output id="turn-value" for="turn"></output></label>
+          <label for="turn">Walk round: <output id="turn-value" for="turn" aria-live="off"></output></label>
           <input id="turn" type="range" min="-90" max="90" step="1" value="0">
         </div>
         <div class="field">
-          <label for="far">Your eye is away by <output id="far-value" for="far"></output></label>
+          <label for="far">Eye from the mirror: <output id="far-value" for="far" aria-live="off"></output></label>
           <input id="far" type="range" min="25" max="70" step="1" value="40">
         </div>
         <div class="field">
-          <label for="high">and up by <output id="high-value" for="high"></output></label>
+          <label for="high">Eye above the paper: <output id="high-value" for="high" aria-live="off"></output></label>
           <input id="high" type="range" min="20" max="70" step="1" value="40">
         </div>
         <div class="field">
-          <label for="wide">Mirror: <output id="wide-value" for="wide"></output></label>
+          <label for="wide">Mirror: <output id="wide-value" for="wide" aria-live="off"></output></label>
           <input id="wide" type="range" min="3" max="6.6" step="0.1" value="6.6">
         </div>
       </div>
@@ -66,16 +66,16 @@
         aria-label="The sheet of paper from straight above, with the mirror and the path of light from one spot to the eye."></canvas>
       <div class="controls">
         <div class="field">
-          <label for="across">The ring, across: <output id="across-value" for="across"></output></label>
+          <label for="across">The ring, across: <output id="across-value" for="across" aria-live="off"></output></label>
           <input id="across" type="range" min="0" max="100" step="1" value="33">
         </div>
         <div class="field">
-          <label for="up">The ring, up: <output id="up-value" for="up"></output></label>
+          <label for="up">The ring, up: <output id="up-value" for="up" aria-live="off"></output></label>
           <input id="up" type="range" min="0" max="100" step="1" value="55">
         </div>
       </div>
-      <p id="path" class="now" aria-live="polite"></p>
-      <p>A flat mirror would only flip the picture over. This one is flat from top to bottom but round from side to side.
+      <p id="path" class="now"></p>
+      <p>A flat mirror would flip the picture over and stretch it a little. This one is flat from top to bottom but round from side to side.
         Move along it by some angle and the light that bounces off swings by twice as much, so narrow upright strips
         of the picture fan out over the paper. From top to bottom the stretching has another cause. Lines of sight to the
         top of the picture turn higher up on the mirror, and come down further out.</p>

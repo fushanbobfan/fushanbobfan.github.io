@@ -35,6 +35,9 @@ let sheet = null;
 let bent = true;
 let frame = 0;
 let settling = 0;
+// A stroke being drawn, and a walk round the mirror by dragging.
+let stroke = null;
+let walk = null;
 
 function look(ctx, samples) {
   const { width, height } = ctx.canvas;
@@ -58,7 +61,8 @@ function draw() {
   look(smallCtx, 1);
   view.drawImage(small, 0, 0, $('view').width, $('view').height);
   clearTimeout(settling);
-  settling = setTimeout(() => look(view, close ? 2 : 3), 160);
+  // Too slow to do in the middle of a movement.
+  if (!stroke && !walk) settling = setTimeout(() => look(view, close ? 2 : 3), 160);
 }
 
 function change(sheetToo = false) {
@@ -66,19 +70,30 @@ function change(sheetToo = false) {
   frame ||= requestAnimationFrame(draw);
 }
 
+function say(id, text) {
+  if ($(id).textContent !== text) $(id).textContent = text;
+}
+
+// The value of a slider, for the eye and for a screen reader.
+function mark(id, text) {
+  say(`${id}-value`, text);
+  $(id).setAttribute('aria-valuetext', text);
+}
+
 function tell() {
   for (const [id, value] of Object.entries(viewer)) $(id).value = String(value);
   const { turn, far, high } = viewer;
-  $('turn-value').textContent = turn ? `${Math.abs(turn)}° to the ${turn > 0 ? 'right' : 'left'}` : 'in front';
-  $('far-value').textContent = `${far} cm`;
-  $('high-value').textContent = `${high} cm`;
-  $('wide-value').textContent = `${(2 * radius).toFixed(1)} cm across`;
-  $('across-value').textContent = `${Math.round(ring[0] * 100)}%`;
-  $('up-value').textContent = `${Math.round((ring[1] / RISE) * 100)}%`;
-  $('where').textContent = placeText(viewer, radius);
-  $('stretch').textContent = stretchText(radius);
-  $('path').textContent = pathText(ring, radius);
-  $('undo').disabled = shapes.length <= kept;
+  mark('turn', turn ? `${Math.abs(turn)}° to the ${turn > 0 ? 'right' : 'left'}` : 'in front');
+  mark('far', `${far} cm`);
+  mark('high', `${high} cm`);
+  mark('wide', `${(2 * radius).toFixed(1)} cm across`);
+  mark('across', `${Math.round(ring[0] * 100)}%`);
+  mark('up', `${Math.round((ring[1] / RISE) * 100)}%`);
+  say('where', placeText(viewer, radius));
+  say('stretch', stretchText(radius));
+  say('path', pathText(ring, radius));
+  // Not `disabled`, which would throw the focus away.
+  $('undo').setAttribute('aria-disabled', String(shapes.length <= kept));
 }
 
 function press(group, chosen) {
@@ -99,6 +114,7 @@ function button(group, chosen, act, dress) {
 
 for (const [key, picture] of Object.entries(PICTURES)) {
   button($('pictures'), key === 'cat', () => {
+    stroke = null;
     shapes = [...picture.shapes];
     kept = shapes.length;
     tell();
@@ -146,6 +162,7 @@ $('closer').addEventListener('click', () => {
   change();
 });
 $('undo').addEventListener('click', () => {
+  stroke = null;
   if (shapes.length > kept) shapes.pop();
   tell();
   change(true);
@@ -154,7 +171,6 @@ $('undo').addEventListener('click', () => {
 const clamp = (value, least, most) => Math.min(most, Math.max(least, value));
 
 // Drawing on the picture.
-let stroke = null;
 const spot = (event) => {
   const box = $('pad').getBoundingClientRect();
   const [u, v] = fromPad(((event.clientX - box.left) * PAD.width) / box.width, ((event.clientY - box.top) * PAD.height) / box.height);
@@ -171,15 +187,17 @@ $('pad').addEventListener('pointerdown', (event) => {
 $('pad').addEventListener('pointermove', (event) => {
   if (event.pointerId !== stroke?.id) return;
   const { points } = stroke.shape;
-  const next = spot(event);
-  const last = points[points.length - 1];
-  if (Math.hypot(next[0] - last[0], next[1] - last[1]) < 0.012) return;
-  points.push(next);
+  // One event may stand for several the browser has put together.
+  const all = event.getCoalescedEvents?.() ?? [];
+  for (const each of all.length ? all : [event]) {
+    const next = spot(each);
+    const last = points[points.length - 1];
+    if (Math.hypot(next[0] - last[0], next[1] - last[1]) >= 0.012) points.push(next);
+  }
   change(true);
 });
 
 // Walking round by dragging the view.
-let walk = null;
 $('view').addEventListener('pointerdown', (event) => {
   if (event.button || walk) return;
   $('view').setPointerCapture(event.pointerId);
@@ -195,10 +213,17 @@ $('view').addEventListener('pointermove', (event) => {
 });
 for (const type of ['pointerup', 'pointercancel']) {
   $('pad').addEventListener(type, (event) => {
-    if (event.pointerId === stroke?.id) stroke = null;
+    if (event.pointerId !== stroke?.id) return;
+    stroke = null;
+    change();
   });
   $('view').addEventListener(type, (event) => {
-    if (event.pointerId === walk?.id) walk = null;
+    if (event.pointerId !== walk?.id) return;
+    // The browser took the finger over to scroll the page, so it was not meant for the view.
+    if (type === 'pointercancel') Object.assign(viewer, walk.from);
+    walk = null;
+    tell();
+    change();
   });
 }
 
