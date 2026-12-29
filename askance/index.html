@@ -85,6 +85,39 @@
         rim. Crouch and it is squashed.</p>
       <p>Smears like this, sold together with their mirrors, were a fashion in Europe in the 1600s and 1700s.</p>
     </section>
+
+    <section aria-label="Without a mirror">
+      <h2>No mirror needed</h2>
+      <p>The same trick works on bare desk. Here your picture is stretched out flat so that from one place, low in front
+        of it, the paper seems to stand up. Drag to walk around it and it falls over.</p>
+      <canvas id="floor" width="960" height="600" role="img"
+        aria-label="Your picture stretched out on the desk. From the right place it seems to stand upright. Drag to walk around it."></canvas>
+      <div class="controls">
+        <div class="field">
+          <label for="round">Walk round: <output id="round-value" for="round"></output></label>
+          <input id="round" type="range" min="-90" max="90" step="1" value="0">
+        </div>
+        <div class="field">
+          <label for="eye">Your eye is up by <output id="eye-value" for="eye"></output></label>
+          <input id="eye" type="range" min="10" max="70" step="1" value="25">
+        </div>
+        <div class="field">
+          <label for="drawn">Drawn for an eye <output id="drawn-value" for="drawn"></output></label>
+          <input id="drawn" type="range" min="18" max="45" step="1" value="25">
+        </div>
+        <label class="tick"><input id="cut" type="checkbox"> Cut the picture out</label>
+        <button type="button" id="stand">Stand in the right place</button>
+      </div>
+      <p id="lying" class="now" aria-live="polite"></p>
+      <p id="size"></p>
+      <p>One eye alone cannot tell how far away a spot is, only in which direction. A spot high up on a standing card and a
+        spot further back on the desk, on the same line of sight, look the same. So every spot is moved back along its line
+        until it meets the desk. The lower the eye it is drawn for, the longer the lines run and the longer the picture
+        gets.</p>
+      <p>Hans Holbein painted a skull this way across the foot of <cite>The Ambassadors</cite> in 1533, for someone looking
+        along the painting from its side. Words painted on roads are stretched for the same reason: a driver sees them from
+        far off and low down.</p>
+    </section>
   </main>
 
   <footer>

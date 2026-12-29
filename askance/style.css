@@ -57,8 +57,8 @@ canvas {
   border-radius: 4px;
 }
 #pad { cursor: crosshair; touch-action: none; }
-#view { cursor: grab; touch-action: pan-y; }
-#view:active { cursor: grabbing; }
+#view, #floor { cursor: grab; touch-action: pan-y; }
+#view:active, #floor:active { cursor: grabbing; }
 
 @media (max-width: 640px) {
   .pair { grid-template-columns: 1fr; }
@@ -75,10 +75,12 @@ canvas {
   border: 1px solid var(--rule);
   border-radius: 4px;
 }
-#sheet + .controls { margin-top: 12px; }
+#sheet + .controls, #floor + .controls { margin-top: 12px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; }
 .field { flex: 1 1 200px; display: flex; flex-direction: column; gap: 6px; }
 .field label { font-size: 0.93rem; color: var(--muted); }
+.tick { display: flex; gap: 8px; align-items: center; }
+.tick input { width: 18px; height: 18px; accent-color: var(--accent); }
 .field output { color: var(--ink); }
 input[type="range"] { width: 100%; margin: 0; accent-color: var(--accent); }
 
