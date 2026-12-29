@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HIT, PLACE, RISE, TALL, eyeAt, smear, standing, trace } from '../src/optics.js';
-import { CLOSE, WHOLE, lookup, looking, mirrorBox, render } from '../src/view.js';
+import { CLOSE, WHOLE, lookup, looking, mirrorBox, plankAt, render } from '../src/view.js';
 import { COLOURS, SHEET, fromPad, onPad } from '../src/draw.js';
 
 const near = (a, b, within = 1e-9) => assert.ok(Math.abs(a - b) <= within, `${a} is not ${b}`);
@@ -57,7 +57,7 @@ test('a blot on the smear is seen in the mirror at its place in the picture', ()
   const [width, height] = [480, 320];
   for (const [u, v] of [[0.5, 0.6], [0.2, 1.1], [0.85, 0.3]]) {
     const camera = looking(eye, CLOSE, width, height);
-    const image = render({ data: new Uint8ClampedArray(width * height * 4), width, height }, camera, 3, blotted(u, v, 3), { desk: [255, 255, 255], wall: [255, 255, 255] }, 2);
+    const image = render({ data: new Uint8ClampedArray(width * height * 4), width, height }, camera, 3, blotted(u, v, 3), { desk: [[255, 255, 255], [255, 255, 255]], wall: [255, 255, 255] }, 2);
     const seen = [];
     for (let py = 0; py < height; py++) {
       for (let px = 0; px < width; px++) {
@@ -75,14 +75,19 @@ test('looking up a colour blends neighbours and falls off the sheet onto the des
   const data = new Uint8ClampedArray([0, 0, 0, 255, 100, 100, 100, 255, 0, 0, 0, 255, 100, 100, 100, 255]);
   const sheet = { data, width: 2, height: 2, dense: 1, left: 0, far: 2 };
   const out = [];
-  lookup(sheet, 1, 1, [7, 8, 9], out);
+  lookup(sheet, 1, 1, [[7, 8, 9], [1, 2, 3]], out);
   near(out[0], 50, 0.2);
-  lookup(sheet, 0.1, 1, [7, 8, 9], out);
+  lookup(sheet, 0.1, 1, [[7, 8, 9], [1, 2, 3]], out);
   near(out[0], 0, 0.2);
   for (const [x, y] of [[-0.1, 1], [2.1, 1], [1, -0.1], [1, 2.1]]) {
-    lookup(sheet, x, y, [7, 8, 9], out);
+    lookup(sheet, x, y, [[7, 8, 9], [1, 2, 3]], out);
     assert.deepEqual(out, [7, 8, 9]);
   }
+});
+
+test('planks change shade from one to the next, the same on both sides', () => {
+  const desk = ['a', 'b'];
+  assert.deepEqual([-14, -13, -5, -4, 0, 4, 5, 13, 14].map((x) => plankAt(desk, x)), ['a', 'b', 'b', 'a', 'a', 'a', 'b', 'b', 'a']);
 });
 
 test('the box around the mirror holds all of it', () => {

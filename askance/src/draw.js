@@ -1,6 +1,8 @@
 // The picture as it should look, and the sheet of paper seen from straight above.
 import { PLACE, RISE, eyeAt, smear } from './optics.js';
 import { outlines } from './shapes.js';
+import { PLANK, plankAt } from './view.js';
+import { corners, endOf, lay, lengthOf } from './slant.js';
 
 // The sheet, in centimetres from the middle of the mirror. It fits on A4 and on Letter paper.
 export const SHEET = { left: -13.5, right: 13.5, near: -15.2, far: 3.8 };
@@ -10,8 +12,8 @@ export const DENSE = 40;
 export const PAD = { width: 420, height: 420 * RISE };
 
 export const COLOURS = {
-  light: { line: '#8a8578', path: '#a3258c', mirror: '#aeb9c0', rim: '#5d6a72', desk: [150, 116, 84], wall: [226, 220, 208] },
-  dark: { line: '#8a8578', path: '#a3258c', mirror: '#aeb9c0', rim: '#5d6a72', desk: [84, 66, 52], wall: [34, 38, 42] },
+  light: { line: '#8a8578', path: '#a3258c', mirror: '#aeb9c0', rim: '#5d6a72', desk: [[150, 116, 84], [141, 108, 77]], wall: [226, 220, 208] },
+  dark: { line: '#8a8578', path: '#a3258c', mirror: '#aeb9c0', rim: '#5d6a72', desk: [[84, 66, 52], [77, 60, 47]], wall: [34, 38, 42] },
 };
 
 const polygon = (ctx, points) => {
@@ -82,4 +84,29 @@ export function drawRing(ctx, spot, colours) {
   ctx.beginPath();
   ctx.arc(...onPad(spot), 11, 0, 2 * Math.PI);
   ctx.stroke();
+}
+
+// The piece of desk under the picture that lies flat, no finer than a long one can afford.
+const SPARE = 0.5;
+export function lyingSheet(high) {
+  const [across, along] = [endOf(high) + 2 * SPARE, lengthOf(high) + 2 * SPARE];
+  const dense = Math.min(DENSE, 1800 / along);
+  return { width: Math.ceil(across * dense), height: Math.ceil(along * dense), dense, left: -across / 2, far: along - SPARE };
+}
+
+// Drawn for an eye `high` above the desk. The paper ends where the standing picture would, or it is
+// `cut` away wherever nothing is drawn.
+export function drawLying(ctx, shapes, high, { width, height, dense, left, far }, cut, { desk }) {
+  const at = ([x, y]) => [(x - left) * dense, (far - y) * dense];
+  for (let x = left; x < left + width / dense;) {
+    const next = (Math.floor(x / PLANK + 0.5) + 0.5) * PLANK + 1e-6;
+    ctx.fillStyle = `rgb(${plankAt(desk, (x + next) / 2).join(',')})`;
+    ctx.fillRect((x - left) * dense, 0, (next - x) * dense, height);
+    x = next;
+  }
+  if (!cut) {
+    ctx.fillStyle = PAPER;
+    polygon(ctx, corners(high).map(at));
+  }
+  paint(ctx, shapes, ([u, v]) => at(lay(u, v, high)));
 }
