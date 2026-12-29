@@ -18,7 +18,7 @@ export function fine(points, gap = CLOSE) {
   return out;
 }
 
-export function round(u, v, ru, rv = ru, from = 0, to = 360, parts = 48) {
+export function round(u, v, ru, rv = ru, from = 0, to = 360, parts = 90) {
   const points = [];
   for (let i = 0; i <= parts; i++) {
     const a = ((from + ((to - from) * i) / parts) * Math.PI) / 180;

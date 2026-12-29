@@ -1,0 +1,37 @@
+// The sentences on the page.
+import { PLACE, RISE, TALL, smear, spread, widthIn } from './optics.js';
+
+const cm = (length) => `${length.toFixed(1)} cm`;
+
+// Whether the middle of the picture's top edge turns above the rim, for an eye straight in front.
+export function overRim({ far, high }, radius) {
+  const out = -smear(0.5, RISE, radius).y - radius;
+  return (high * out) / (out + far - radius) > TALL;
+}
+
+export function placeText(viewer, radius) {
+  const { turn, far, high } = viewer;
+  if (turn === PLACE.turn && far === PLACE.far && high === PLACE.high) {
+    return 'You are looking from the right place, and the picture stands upright in the mirror.';
+  }
+  const steep = high / far / (PLACE.high / PLACE.far);
+  const found = [];
+  if (Math.abs(turn) > 4) found.push(`turned and crowded towards its ${turn > 0 ? 'left' : 'right'} side`);
+  if (steep > 1.08) found.push('stretched upwards');
+  if (steep < 0.92) found.push('squashed flat');
+  if (!found.length) return 'You are close to the right place, and the picture is nearly right.';
+  const cut = Math.abs(turn) <= 4 && overRim(viewer, radius) ? ' Its top has run off over the rim of the mirror.' : '';
+  return `From here the picture is ${found.join(' and ')}.${cut}`;
+}
+
+export function stretchText(radius) {
+  return `The top edge of the picture is ${cm(widthIn(radius))} long in the mirror and ${cm(spread(RISE, radius))} long on the paper. `
+    + `The bottom edge is ${cm(spread(0, radius))} there.`;
+}
+
+export function pathText([u, v], radius) {
+  const { x, y, turned } = smear(u, v, radius);
+  const swing = Math.abs((Math.atan2(turned[0], -turned[1]) * 180) / Math.PI);
+  const side = swing < 0.5 ? 'at the middle' : `${Math.round(swing)}° to the ${turned[0] > 0 ? 'right' : 'left'} of the middle`;
+  return `The spot in the ring lies ${cm(Math.hypot(x, y) - radius)} from the mirror on the paper. Its light meets the mirror ${cm(turned[2])} up, ${side}.`;
+}
