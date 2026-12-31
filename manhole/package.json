@@ -1,7 +1,7 @@
 {
   "name": "manhole",
   "version": "0.1.0",
-  "description": "Shapes that are equally wide in every direction without being round: covers and rollers.",
+  "description": "Shapes that are equally wide in every direction without being round: covers, rollers and drills.",
   "type": "module",
   "scripts": {
     "test": "node --test",

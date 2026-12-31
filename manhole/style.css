@@ -55,6 +55,7 @@ canvas {
   touch-action: pan-y;
 }
 canvas:active { cursor: grabbing; }
+#drill, #drill:active { cursor: default; }
 
 .controls {
   display: flex;

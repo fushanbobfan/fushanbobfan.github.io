@@ -110,9 +110,11 @@ test('a drag past the start turns the cover on without turning it over', () => {
 test('a change to dark colours draws everything again', () => {
   byId.falls.textContent = '';
   byId.plank.textContent = '';
+  byId.bored.textContent = '';
   redraw();
   assert.notEqual(byId.falls.textContent, '');
   assert.notEqual(byId.plank.textContent, '');
+  assert.notEqual(byId.bored.textContent, '');
 });
 
 test('a drag rolls the plank', () => {
@@ -149,4 +151,56 @@ test('time in the background does not count, and a slider or a drag takes over',
   touch('down', 'rollers', 500, 100);
   assert.equal(frame, null);
   touch('up', 'rollers', 500, 100);
+});
+
+test('the bit turns once by its button and stops', () => {
+  press('3');
+  set('round', 0);
+  set('drilled', 0);
+  assert.match(byId.bored.textContent, /still cutting/);
+  byId.bore.dispatch('click');
+  tick(0);
+  for (let i = 0; i < 90; i += 1) tick(50);
+  assert.equal(byId['drilled-value'].textContent, '180°');
+  assert.match(byId.bored.textContent, /98\.8%/);
+  run(10);
+  assert.equal(byId['drilled-value'].textContent, '360°');
+  assert.equal(byId.bore.textContent, 'Turn it');
+  assert.equal(frame, null);
+});
+
+test('a square bit cannot be turned', () => {
+  press('square');
+  assert.equal(byId.bore.disabled, true);
+  assert.equal(byId.drilled.value, '0');
+  press('7');
+  assert.equal(byId.bore.disabled, false);
+  set('drilled', 360);
+  assert.match(byId.bored.textContent, /82\.3%/);
+});
+
+test('the bit starts over from the end, and stops for a slider or a square', () => {
+  press('3');
+  set('drilled', 360);
+  byId.bore.dispatch('click');
+  tick(0);
+  tick(50);
+  assert.equal(byId['drilled-value'].textContent, '2°');
+  set('drilled', 30);
+  assert.equal(frame, null);
+  byId.bore.dispatch('click');
+  press('square');
+  assert.equal(frame, null);
+  assert.equal(byId.drilled.disabled, true);
+  press('3');
+  assert.equal(byId.drilled.disabled, false);
+});
+
+test('rounding the corners changes how much is cut', () => {
+  press('3');
+  set('drilled', 360);
+  set('round', 50);
+  assert.match(byId.bored.textContent, /91\.8%/);
+  set('round', 0);
+  assert.match(byId.bored.textContent, /98\.8%/);
 });
