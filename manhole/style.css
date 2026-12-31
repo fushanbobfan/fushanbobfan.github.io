@@ -1,0 +1,92 @@
+:root {
+  color-scheme: light dark;
+  --paper: #eef0f0;
+  --panel: #fbfcfc;
+  --ink: #22282c;
+  --muted: #58646b;
+  --rule: #c9cfd2;
+  --accent: #1c7f6d;
+  --chosen: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #15191b;
+    --panel: #1f2528;
+    --ink: #e9eced;
+    --muted: #a5afb5;
+    --rule: #3d474c;
+    --accent: #5fd6bf;
+    --chosen: #10211d;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.55 Bahnschrift, "DIN Alternate", "Franklin Gothic Medium", "Segoe UI", sans-serif;
+}
+
+button, input { font: inherit; color: inherit; }
+a { color: var(--accent); }
+
+header, main, footer {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+header { padding-top: 28px; }
+h1 { margin: 0 0 6px; font-size: 2.3rem; letter-spacing: 0.02em; }
+h2 { font-size: 1.35rem; margin: 34px 0 10px; }
+.lede, main p, footer p { max-width: 70ch; }
+.lede { margin: 0 0 18px; font-size: 1.1rem; }
+footer { color: var(--muted); font-size: 0.93rem; padding: 18px 16px 28px; }
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--rule);
+  cursor: grab;
+  touch-action: pan-y;
+}
+canvas:active { cursor: grabbing; }
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+  align-items: center;
+  padding: 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-top: 0;
+  border-radius: 0 0 8px 8px;
+}
+.controls.top { border: 1px solid var(--rule); border-bottom: 0; border-radius: 8px 8px 0 0; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.field { flex: 1 1 220px; display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 0.93rem; color: var(--muted); }
+.field output { color: var(--ink); }
+input[type="range"] { width: 100%; margin: 0; accent-color: var(--accent); }
+
+button {
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  border-radius: 6px;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--chosen); }
+button:focus-visible, input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.now { font-size: 1.12rem; margin-bottom: 0; }
+.now + p { margin-top: 6px; }

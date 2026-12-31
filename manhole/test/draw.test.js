@@ -1,0 +1,96 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { outline, regular, square } from '../src/shape.js';
+import { COLOURS, COVER, ROLL, bar, drawCover, drawRoll } from '../src/draw.js';
+import { roll } from '../src/roll.js';
+import { HOLE } from '../src/cover.js';
+
+const near = (a, b, by = 1e-6) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
+const shapes = [regular(3), regular(5), regular(9, 0.2), regular(3, 0.5), square()];
+
+// Notes every place the drawing goes to, and fails on a missing colour or number.
+function notebook() {
+  const spots = [];
+  const boxes = [];
+  const ctx = new Proxy({}, {
+    get: (_, name) => (...args) => {
+      for (const arg of args.flat()) assert.ok(Number.isFinite(arg), `${String(name)}(${args})`);
+      if (name === 'moveTo' || name === 'lineTo') spots.push(args);
+      if (name === 'fillRect') boxes.push(args);
+      if (name === 'fillRect' && args[2] < ROLL.width) spots.push([args[0], args[1]], [args[0] + args[2], args[1] + args[3]]);
+    },
+    set: (_, name, value) => {
+      assert.notEqual(value, undefined, String(name));
+      return true;
+    },
+  });
+  return { ctx, spots, boxes };
+}
+const within = (spots, { width, height }) => spots.forEach(([x, y]) => assert.ok(x >= 0 && x <= width + 3 && y >= 0 && y <= height + 3, `${x}, ${y}`));
+
+test('the cover and its hole stay in the picture', () => {
+  for (const shape of shapes) {
+    for (let i = 0; i < 36; i += 1) {
+      const { ctx, spots } = notebook();
+      drawCover(ctx, shape, { stood: i / 5, way: i / 11 }, COLOURS.light);
+      within(spots, COVER);
+    }
+  }
+});
+
+test('the rollers and the plank stay in the picture', () => {
+  for (const shape of shapes) {
+    for (let i = -12; i <= 12; i += 1) {
+      const { ctx, spots } = notebook();
+      drawRoll(ctx, shape, (i * Math.PI) / 24, COLOURS.dark);
+      within(spots, ROLL);
+    }
+  }
+});
+
+test('the upright lines touch the cover as it stands', () => {
+  for (const shape of shapes) {
+    for (let i = 0; i < 40; i += 1) {
+      const { ctx, spots } = notebook();
+      drawCover(ctx, shape, { stood: i / 6, way: 0 }, COLOURS.light);
+      const upright = spots.filter(([, y]) => y === 16).map(([x]) => x);
+      const face = spots.filter(([x, y]) => x > 560 && y !== 16 && y !== 404 && y !== 396).map(([x]) => x);
+      near(upright[0], Math.min(...face), 0.1);
+      near(upright[1], Math.max(...face), 0.1);
+    }
+  }
+});
+
+test('the plank lies on the rollers, as far along as they have carried it', () => {
+  for (const shape of shapes) {
+    for (const turned of [-1.4, 0, 0.6]) {
+      const { ctx, boxes } = notebook();
+      drawRoll(ctx, shape, turned, COLOURS.light);
+      const { top, plank } = roll(shape, turned);
+      const [x, y, wide, high] = boxes.find((box) => box[2] === ROLL.plank);
+      near(x + wide / 2, ROLL.width / 2 + plank * ROLL.scale);
+      near(y + high, ROLL.ground - top * ROLL.scale);
+    }
+  }
+});
+
+test('the bar is cut where the edge of the hole is', () => {
+  for (const shape of shapes) {
+    for (let way = 0; way < 3.1; way += 0.1) {
+      const points = outline(shape, 0.002).map(([x, y]) => [COVER.hole.x + x * HOLE * COVER.hole.scale, COVER.hole.y - y * HOLE * COVER.hole.scale]);
+      for (const [x, y] of bar(shape, 0, way).cuts) {
+        const gap = Math.min(...points.map(([ax, ay], i) => {
+          const [bx, by] = points[(i + 1) % points.length];
+          const [dx, dy] = [bx - ax, by - ay];
+          const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+          return Math.hypot(ax + t * dx - x, ay + t * dy - y);
+        }));
+        near(gap, 0, 0.01);
+      }
+    }
+  }
+});
+
+test('both sets of colours name the same things', () => {
+  assert.deepEqual(Object.keys(COLOURS.light), Object.keys(COLOURS.dark));
+});
