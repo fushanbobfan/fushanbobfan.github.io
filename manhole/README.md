@@ -48,7 +48,7 @@ over all directions `a`. For equal widths that is the width again.
 A square is as wide as the bit both ways, so the bit touches all four sides at every angle. In a
 turn from one corner of the bit to the next it cuts all it ever will:
 
-| Corners | Cut |
+| Sharp corners | Cut |
 |---|---|
 | 3 | 98.8% |
 | 5 | 87.9% |

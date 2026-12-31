@@ -44,5 +44,5 @@ export function drillText(shape, turned, part) {
   const enough = 720 / shape.arcs.length;
   const so = angleText(turned);
   if (degrees(turned) < enough) return `Turned ${so}, and still cutting. The bit touches all four sides.`;
-  return `Turned ${so}. After ${Math.round(enough)}° there is nothing more to cut: ${percent(part)} of the square is gone. A round bit cuts ${percent(Math.PI / 4)}.`;
+  return `Turned ${so}. After ${Math.ceil(enough)}° there is nothing more to cut: ${percent(part)} of the square is gone. A round bit cuts ${percent(Math.PI / 4)}.`;
 }
