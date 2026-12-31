@@ -1,9 +1,12 @@
-import { outline, reach } from './shape.js';
+import { TURN, outline, reach } from './shape.js';
 import { MOST, carry, roll } from './roll.js';
+import { bit, seat } from './drill.js';
 import { HOLE, halfway, trial } from './cover.js';
 
 export const COVER = { width: 1000, height: 420, hole: { x: 330, y: 210, scale: 285 }, face: { x: 795, y: 200, scale: 250 } };
 export const ROLL = { width: 1000, height: 320, ground: 278, scale: 120, apart: 250, plank: 500, thick: 14 };
+
+export const DRILL = { width: 1000, height: 420, whole: { x: 130, y: 380, scale: 340 }, near: { x: 610, y: 380, scale: 1360, part: 0.25 } };
 
 export const COLOURS = {
   light: { street: '#d8dadb', hole: '#24292d', ring: '#8e979d', iron: '#5b6770', rib: '#8b98a1', line: '#24292d', stop: '#c8371f', pass: '#1c7f6d', wood: '#c89a5d', box: '#a8743a', trace: '#b06a00', dash: '#6b757b' },
@@ -114,5 +117,75 @@ export function drawRoll(ctx, shape, turned, colours) {
   ctx.lineWidth = 2;
   ctx.setLineDash([10, 8]);
   line(ctx, [0, py(1)], [ROLL.width, py(1)]);
+  ctx.setLineDash([]);
+}
+
+// All the places the bit has been in, a degree apart. Once each corner has come to where the one
+// before it was, the bit only passes over the same places again.
+export function passes(shape, turned) {
+  const points = outline(shape, Math.PI / 60);
+  const last = Math.min(turned, (2 * TURN) / shape.arcs.length);
+  const steps = Math.ceil((last * 360) / TURN);
+  return Array.from({ length: steps + 1 }, (_, i) => bit(points, shape, steps ? (last * i) / steps : 0));
+}
+
+// What a sharp corner cuts between one place and the next, as thin triangles from the middle.
+function slivers(ctx, places, corner, put) {
+  ctx.beginPath();
+  places.slice(1).forEach((points, i) => {
+    const before = places[i];
+    ctx.moveTo(...put([0.5, 0.5]));
+    ctx.lineTo(...put(before[corner]));
+    ctx.lineTo(...put(points[corner]));
+  });
+  ctx.fill();
+}
+
+export function drawDrill(ctx, shape, turned, colours) {
+  ctx.fillStyle = colours.street;
+  ctx.fillRect(0, 0, DRILL.width, DRILL.height);
+  const cut = passes(shape, turned);
+  const now = bit(outline(shape), shape, turned);
+  const middle = seat(shape, turned);
+  // Among the points of the outline, those where an arc of radius 0 stands.
+  const plain = outline(shape, Math.PI / 60);
+  const corners = shape.arcs.filter(({ r }) => r < 1e-9).map(({ x, y }) => plain.findIndex((point) => Math.hypot(point[0] - x, point[1] - y) < 1e-9));
+  const round = Array.from({ length: 361 }, (_, i) => seat(shape, (i * TURN) / 360));
+  for (const { x: left, y: foot, scale, part = 1 } of [DRILL.whole, DRILL.near]) {
+    const put = ([x, y]) => [left + x * scale, foot - y * scale];
+    const size = part * scale;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(left, foot - size, size, size);
+    ctx.clip();
+    ctx.fillStyle = colours.wood;
+    ctx.fillRect(left, foot - size, size, size);
+    ctx.fillStyle = colours.hole;
+    for (const points of cut) {
+      trace(ctx, points.map(put));
+      ctx.fill();
+    }
+    for (const corner of corners) slivers(ctx, cut, corner, put);
+    iron(ctx, now.map(put), put([middle.x, middle.y]), colours);
+    ctx.strokeStyle = colours.trace;
+    ctx.lineWidth = 3;
+    trace(ctx, round.map(({ x, y }) => put([x, y])));
+    ctx.stroke();
+    ctx.fillStyle = colours.trace;
+    ctx.beginPath();
+    ctx.arc(...put([middle.x, middle.y]), 7, 0, TURN);
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = colours.line;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(left, foot - size, size, size);
+  }
+  // Which part of the square the close view shows.
+  const { whole, near } = DRILL;
+  ctx.strokeStyle = colours.dash;
+  ctx.setLineDash([6, 5]);
+  ctx.strokeRect(whole.x, whole.y - near.part * whole.scale, near.part * whole.scale, near.part * whole.scale);
+  line(ctx, [whole.x + near.part * whole.scale, whole.y], [near.x, near.y]);
+  line(ctx, [whole.x + near.part * whole.scale, whole.y - near.part * whole.scale], [near.x, near.y - near.part * near.scale]);
   ctx.setLineDash([]);
 }

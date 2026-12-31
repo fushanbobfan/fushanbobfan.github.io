@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { outline, regular, square } from '../src/shape.js';
-import { COLOURS, COVER, ROLL, bar, drawCover, drawRoll } from '../src/draw.js';
+import { COLOURS, COVER, DRILL, ROLL, bar, drawCover, drawDrill, drawRoll, passes } from '../src/draw.js';
 import { roll } from '../src/roll.js';
 import { HOLE } from '../src/cover.js';
 
@@ -93,4 +93,30 @@ test('the bar is cut where the edge of the hole is', () => {
 
 test('both sets of colours name the same things', () => {
   assert.deepEqual(Object.keys(COLOURS.light), Object.keys(COLOURS.dark));
+});
+
+test('the drill is drawn at every angle, and its places close up', () => {
+  for (const shape of shapes) {
+    for (const turned of [0, 0.4, 2, 6.2]) {
+      const { ctx, spots } = notebook();
+      drawDrill(ctx, shape, turned, COLOURS.light);
+      assert.ok(spots.length > 100);
+      const places = passes(shape, turned);
+      places.slice(1).forEach((points, i) => points.forEach(([x, y], k) => assert.ok(Math.hypot(x - places[i][k][0], y - places[i][k][1]) < 0.03)));
+    }
+  }
+  assert.equal(passes(regular(3), 6).length, 121);
+  assert.ok(DRILL.near.x + DRILL.near.part * DRILL.near.scale < DRILL.width);
+});
+
+test('nothing is drawn as cut that the bit has not reached', () => {
+  // Each sliver runs from the middle of the square to a corner of the bit, which is part of its place.
+  const shape = regular(3);
+  for (const points of passes(shape, 6)) {
+    const inside = points.every(([ax, ay], i) => {
+      const [bx, by] = points[(i + 1) % points.length];
+      return (bx - ax) * (0.5 - ay) - (by - ay) * (0.5 - ax) > -1e-9;
+    });
+    assert.ok(inside);
+  }
 });
