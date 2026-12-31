@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { along, edge, outline, regular, square, width } from '../src/shape.js';
-import { carry, roll } from '../src/roll.js';
+import { ROLL } from '../src/draw.js';
+import { MOST, carry, roll, swing, turnedFor } from '../src/roll.js';
 
 const near = (a, b, by = 1e-9) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
 const turns = Array.from({ length: 400 }, (_, i) => -3.2 + i * 0.0161);
@@ -66,4 +67,38 @@ test('the point on the ground does not slip', () => {
       near(later[1], 0, 1e-9);
     }
   }
+});
+
+test('the plank can be put where it is dragged', () => {
+  for (const shape of shapes) {
+    for (const turned of [-1.5, -0.7, 0, 1.2]) near(turnedFor(shape, roll(shape, turned).plank), turned, 1e-8);
+    near(turnedFor(shape, 99), MOST);
+    near(turnedFor(shape, -99), -MOST);
+  }
+});
+
+test('the swing starts from where the plank is and stays within a quarter turn', () => {
+  for (const from of [-MOST, -1, 0, 1.3, MOST]) near(swing(0, from), from);
+  for (let i = 0; i < 600; i += 1) assert.ok(Math.abs(swing(i / 60, 1)) <= MOST);
+});
+
+test('the plank rests on both rollers with its middle between them', () => {
+  const half = ROLL.apart / 2;
+  for (const shape of shapes) {
+    for (let i = -50; i <= 50; i += 1) {
+      const { x, plank } = roll(shape, (i / 50) * MOST);
+      const lag = Math.abs(plank - x) * ROLL.scale;
+      assert.ok(lag < half && lag + half < ROLL.plank / 2, `${lag}`);
+    }
+  }
+});
+
+test('the middle goes up and down less with more corners', () => {
+  const ride = (shape) => {
+    const heights = turns.map((turned) => roll(shape, turned).y);
+    return Math.max(...heights) - Math.min(...heights);
+  };
+  const rides = [3, 5, 7, 9].map((corners) => ride(regular(corners)));
+  rides.slice(1).forEach((value, i) => assert.ok(value < rides[i], rides.join()));
+  near(ride(regular(3, 0.5)), 0);
 });

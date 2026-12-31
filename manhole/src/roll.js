@@ -23,3 +23,21 @@ export function carry([x, y], { x: ox, y: oy }, turned) {
   const [c, s] = [Math.cos(turned), Math.sin(turned)];
   return [ox + x * c + y * s, oy + y * c - x * s];
 }
+
+// The rollers turn a quarter either way, or the plank would leave them.
+export const MOST = Math.PI / 2;
+
+// How far the roller has turned once the plank has moved this far.
+export function turnedFor(shape, plank) {
+  let [low, high] = [-MOST, MOST];
+  for (let i = 0; i < 40; i += 1) {
+    const mid = (low + high) / 2;
+    if (roll(shape, mid).plank < plank) low = mid;
+    else high = mid;
+  }
+  return (low + high) / 2;
+}
+
+// To and fro by a quarter turn, starting where it stands.
+const PERIOD = 7;
+export const swing = (seconds, from = 0) => MOST * Math.sin(Math.asin(from / MOST) + (2 * Math.PI * seconds) / PERIOD);
