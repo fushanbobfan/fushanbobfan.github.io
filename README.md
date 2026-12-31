@@ -7,7 +7,7 @@ Gallery: https://fushanbobfan.github.io/
 
 | Project | What it shows | Folder |
 |---|---|---|
-| [manhole](https://fushanbobfan.github.io/manhole/) | Why a manhole cover need not be round: stand covers with three, five or seven corners over their own holes, roll a plank on them without a bump, and turn one into a drill for square holes. | [`manhole/`](manhole/) |
+| [manhole](https://fushanbobfan.github.io/manhole/) | Why a manhole cover need not be round: stand covers with three, five or seven corners over their own holes, roll a plank on them, drill square holes with them, and drag the corners to make your own. | [`manhole/`](manhole/) |
 | [askance](https://fushanbobfan.github.io/askance/) | Why a smear on paper turns into a cat in a shiny can: draw a picture, see how a round mirror needs it bent, lay it flat so that it seems to stand up, and print either to try at home. | [`askance/`](askance/) |
 | [corbel](https://fushanbobfan.github.io/corbel/) | How far bricks can lean past the edge of a table without glue: push them out one by one, add counterweights, and search for the pile that reaches furthest before it falls. | [`corbel/`](corbel/) |
 | [trundle](https://fushanbobfan.github.io/trundle/) | Why a square wheel can roll smoothly: give a wheel of any shape the road that fits it, and watch its axle ride dead level with a glass of water. | [`trundle/`](trundle/) |
