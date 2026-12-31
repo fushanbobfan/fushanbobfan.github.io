@@ -8,6 +8,8 @@ export const ROLL = { width: 1000, height: 320, ground: 278, scale: 120, apart: 
 
 export const DRILL = { width: 1000, height: 420, whole: { x: 130, y: 380, scale: 340 }, near: { x: 610, y: 380, scale: 1360, part: 0.25 } };
 
+export const EDIT = { width: 1000, height: 420, x: 500, y: 210, scale: 330 };
+
 export const COLOURS = {
   light: { street: '#d8dadb', hole: '#24292d', ring: '#8e979d', iron: '#5b6770', rib: '#8b98a1', line: '#24292d', stop: '#c8371f', pass: '#1c7f6d', wood: '#c89a5d', box: '#a8743a', trace: '#b06a00', dash: '#6b757b' },
   dark: { street: '#33393d', hole: '#0a0c0d', ring: '#79848b', iron: '#7e8c96', rib: '#aebac2', line: '#eef1f2', stop: '#ff7a5f', pass: '#5fd6bf', wood: '#a87d47', box: '#7e5a30', trace: '#f0b04a', dash: '#a5afb5' },
@@ -120,12 +122,12 @@ export function drawRoll(ctx, shape, turned, colours) {
   ctx.setLineDash([]);
 }
 
-// All the places the bit has been in, a degree apart. Once each corner has come to where the one
-// before it was, the bit only passes over the same places again.
+// All the places the bit has been in, up to two degrees apart. Once it looks as it did at first, it
+// only passes over the same places again.
 export function passes(shape, turned) {
   const points = outline(shape, Math.PI / 60);
-  const last = Math.min(turned, (2 * TURN) / shape.arcs.length);
-  const steps = Math.ceil((last * 360) / TURN);
+  const last = Math.min(turned, shape.again ?? 0);
+  const steps = Math.ceil((last * 180) / TURN);
   return Array.from({ length: steps + 1 }, (_, i) => bit(points, shape, steps ? (last * i) / steps : 0));
 }
 
@@ -188,4 +190,30 @@ export function drawDrill(ctx, shape, turned, colours) {
   line(ctx, [whole.x + near.part * whole.scale, whole.y], [near.x, near.y]);
   line(ctx, [whole.x + near.part * whole.scale, whole.y - near.part * whole.scale], [near.x, near.y - near.part * near.scale]);
   ctx.setLineDash([]);
+}
+
+// The shape with the lines of its star, and a knob on every corner. `centre` is the point of the
+// star that lies in the middle of the picture.
+export const onEdit = ([x, y], [cx, cy]) => [EDIT.x + (x - cx) * EDIT.scale, EDIT.y - (y - cy) * EDIT.scale];
+export const offEdit = ([x, y], [cx, cy]) => [cx + (x - EDIT.x) / EDIT.scale, cy - (y - EDIT.y) / EDIT.scale];
+
+export function drawOwn(ctx, shape, joints, centre, chosen, colours) {
+  ctx.fillStyle = colours.street;
+  ctx.fillRect(0, 0, EDIT.width, EDIT.height);
+  // The shape is centred on its own middle, and its first arc on the first joint.
+  const [dx, dy] = [joints[0][0] - shape.arcs[0].x, joints[0][1] - shape.arcs[0].y];
+  trace(ctx, outline(shape).map(([x, y]) => onEdit([x + dx, y + dy], centre)));
+  ctx.fillStyle = colours.iron;
+  ctx.fill();
+  const knobs = joints.map((joint) => onEdit(joint, centre));
+  trace(ctx, knobs);
+  ctx.strokeStyle = colours.rib;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  knobs.forEach(([x, y], i) => {
+    ctx.beginPath();
+    ctx.arc(x, y, i === chosen ? 15 : 11, 0, TURN);
+    ctx.fillStyle = i === chosen ? colours.trace : colours.line;
+    ctx.fill();
+  });
 }

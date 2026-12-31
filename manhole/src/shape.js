@@ -37,7 +37,9 @@ export function evenShape(turns, round = 0) {
     const change = last.r - radius(i);
     arcs.push({ x: last.x + change * Math.cos(at(i)), y: last.y + change * Math.sin(at(i)), r: radius(i), from: at(i), to: at(i + 1) });
   }
-  return centred(finish(arcs));
+  // Evenly spread corners come back to where they were once each has taken the place of the next.
+  const same = arcs.every(({ from, to }) => Math.abs(to - from - Math.PI / n) < 1e-6);
+  return { ...centred(finish(arcs)), again: same ? TURN / n : TURN };
 }
 
 // As many corners as asked, evenly spread, with one on top.

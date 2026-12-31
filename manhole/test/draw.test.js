@@ -1,12 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { outline, regular, square } from '../src/shape.js';
-import { COLOURS, COVER, DRILL, ROLL, bar, drawCover, drawDrill, drawRoll, passes } from '../src/draw.js';
+import { evenShape, evenTurns, outline, regular, square } from '../src/shape.js';
+import { COLOURS, COVER, DRILL, EDIT, ROLL, bar, drawCover, drawDrill, drawOwn, drawRoll, offEdit, onEdit, passes } from '../src/draw.js';
 import { roll } from '../src/roll.js';
+import { shuffle, star } from '../src/own.js';
 import { HOLE } from '../src/cover.js';
 
 const near = (a, b, by = 1e-6) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
-const shapes = [regular(3), regular(5), regular(9, 0.2), regular(3, 0.5), square()];
+const uneven = shuffle(evenTurns(5), () => 0.8);
+const shapes = [evenShape(uneven, 0.1), regular(3), regular(5), regular(9, 0.2), regular(3, 0.5), square()];
 
 // Notes every place the drawing goes to, and fails on a missing colour or number.
 function notebook() {
@@ -102,10 +104,10 @@ test('the drill is drawn at every angle, and its places close up', () => {
       drawDrill(ctx, shape, turned, COLOURS.light);
       assert.ok(spots.length > 100);
       const places = passes(shape, turned);
-      places.slice(1).forEach((points, i) => points.forEach(([x, y], k) => assert.ok(Math.hypot(x - places[i][k][0], y - places[i][k][1]) < 0.03)));
+      places.slice(1).forEach((points, i) => points.forEach(([x, y], k) => assert.ok(Math.hypot(x - places[i][k][0], y - places[i][k][1]) < 0.06)));
     }
   }
-  assert.equal(passes(regular(3), 6).length, 121);
+  assert.equal(passes(regular(3), 6).length, 61);
   assert.ok(DRILL.near.x + DRILL.near.part * DRILL.near.scale < DRILL.width);
 });
 
@@ -118,5 +120,22 @@ test('nothing is drawn as cut that the bit has not reached', () => {
       return (bx - ax) * (0.5 - ay) - (by - ay) * (0.5 - ax) > -1e-9;
     });
     assert.ok(inside);
+  }
+});
+
+test('the knobs lie on the corners of the shape, inside the picture', () => {
+  const shape = evenShape(uneven);
+  const joints = star(uneven);
+  const centre = [joints[0][0] - shape.arcs[0].x, joints[0][1] - shape.arcs[0].y];
+  const { ctx, spots } = notebook();
+  drawOwn(ctx, shape, joints, centre, 0, COLOURS.light);
+  within(spots, EDIT);
+  const edge = outline(shape).map((point) => onEdit(point, [0, 0]));
+  for (const joint of joints) {
+    const [x, y] = onEdit(joint, centre);
+    near(Math.min(...edge.map(([u, v]) => Math.hypot(u - x, v - y))), 0);
+    const back = offEdit([x, y], centre);
+    near(back[0], joint[0]);
+    near(back[1], joint[1]);
   }
 });
