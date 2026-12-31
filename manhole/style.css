@@ -91,3 +91,4 @@ button:focus-visible, input:focus-visible {
 
 .now { font-size: 1.12rem; margin-bottom: 0; }
 .now + p { margin-top: 6px; }
+main > section > .row { margin: 14px 0; align-items: center; }

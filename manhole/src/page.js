@@ -21,8 +21,9 @@ export function surface(canvas, { width, height }) {
 }
 
 // Follow one finger or the mouse, in the drawing's coordinates. `start` returns what to do as it
-// moves, or nothing if it has taken hold of nothing.
-export function drag(canvas, { width, height }, start) {
+// moves, or nothing if it has taken hold of nothing. With `firm`, a finger that holds something does
+// not scroll the page.
+export function drag(canvas, { width, height }, start, { firm = false, end = () => {} } = {}) {
   let held = null;
   const at = (event) => {
     const box = canvas.getBoundingClientRect();
@@ -40,9 +41,15 @@ export function drag(canvas, { width, height }, start) {
   });
   for (const type of ['pointerup', 'pointercancel']) {
     canvas.addEventListener(type, (event) => {
-      if (held?.id === event.pointerId) held = null;
+      if (held?.id !== event.pointerId) return;
+      held = null;
+      end();
     });
   }
+  // The pointer goes down before the touch starts, so by now it is known whether it holds something.
+  canvas.addEventListener('touchstart', (event) => {
+    if (firm && held) event.preventDefault();
+  }, { passive: false });
 }
 
 // Run a picture from a button. `step` gets the seconds played so far. A page in the background gets

@@ -41,8 +41,13 @@ const percent = (part) => `${(part * 100).toFixed(1)}%`;
 export function drillText(shape, turned, part) {
   if (!isEven(shape)) return 'A square bit fills the square and cannot turn in it at all.';
   if (shape.area > Math.PI / 4 - 1e-9) return `A round bit cuts ${percent(part)} of the square, however long it turns.`;
-  const enough = 720 / shape.arcs.length;
+  const enough = Math.ceil((shape.again * 180) / Math.PI - 1e-6);
   const so = angleText(turned);
-  if (degrees(turned) < enough) return `Turned ${so}, and still cutting. The bit touches all four sides.`;
-  return `Turned ${so}. After ${Math.ceil(enough)}° there is nothing more to cut: ${percent(part)} of the square is gone. A round bit cuts ${percent(Math.PI / 4)}.`;
+  if (turned < shape.again - 1e-9) return `Turned ${so}, and still cutting. The bit touches all four sides.`;
+  return `Turned ${so}. After ${enough}° there is nothing more to cut: ${percent(part)} of the square is gone. A round bit cuts ${percent(Math.PI / 4)}.`;
 }
+
+export function ownText(count) {
+  return `Each of the ${count} lines is ${cm(1, 0)} long, wherever you put the corners.`;
+}
+export const STUCK = 'The orange corner can go no further that way.';

@@ -55,6 +55,44 @@
         the way, every one of these shapes becomes a circle.</p>
     </section>
 
+    <section aria-label="Your own shape">
+      <h2>Make your own</h2>
+      <p>The corners need not be spread evenly. Drag one: the two that are joined to it follow, and the shape stays equally
+        wide. The covers, the rollers and the drill on this page all take it over.</p>
+      <canvas id="own" width="1000" height="420" role="img"
+        aria-label="Your own shape, with a knob on every corner to drag. Lines join each corner to the two across from it."></canvas>
+      <div class="controls">
+        <div class="field">
+          <label for="corner">Orange corner: <output id="corner-value" for="corner"></output></label>
+          <input id="corner" type="range" min="1" max="5" step="1" value="1">
+        </div>
+        <div class="row" role="group" aria-label="Move the orange corner">
+          <button type="button" id="west" aria-label="Left">←</button>
+          <button type="button" id="north" aria-label="Up">↑</button>
+          <button type="button" id="south" aria-label="Down">↓</button>
+          <button type="button" id="east" aria-label="Right">→</button>
+        </div>
+        <div class="row">
+          <button type="button" id="start-5">5 even corners</button>
+          <button type="button" id="start-7">7 even corners</button>
+          <button type="button" id="start-9">9 even corners</button>
+          <button type="button" id="shuffle">Shuffle</button>
+        </div>
+      </div>
+      <p id="rods" class="now"></p>
+      <p>Follow the lines from corner to corner and you come back to where you began, having passed every corner once. Each
+        line is the radius of an arc: put a compass on one end and the arc goes through the other. So the lines must all be
+        as long as the shape is wide. Three such lines can only make one triangle, but five or more leave you a choice.
+        A corner stops where an arc is about to shrink to nothing.</p>
+      <div class="row">
+        <button type="button" id="save">Save the chosen cover to cut out</button>
+        <button type="button" id="copy">Copy a link to it</button>
+        <span id="taken" role="status"></span>
+      </div>
+      <p>The file holds the cover, 8 cm wide, and its hole. Print it at 100%, cut both out of card, and try to push the
+        cover through.</p>
+    </section>
+
     <section aria-label="Rollers">
       <h2>Rollers, but not wheels</h2>
       <canvas id="rollers" width="1000" height="320" role="img"

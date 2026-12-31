@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TURN, outline, regular } from '../src/shape.js';
+import { TURN, evenShape, evenTurns, outline, regular } from '../src/shape.js';
+import { shuffle } from '../src/own.js';
 import { bit, left, seat, share } from '../src/drill.js';
 
 const near = (a, b, by = 1e-9) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
@@ -53,4 +54,12 @@ test('the middle goes round once for every corner, against the bit with 3 and 7,
 test('more corners cut less', () => {
   const shares = [3, 5, 7, 9].map((corners) => share(regular(corners)));
   [0.9877, 0.8793, 0.8229, 0.8118].forEach((known, i) => near(shares[i], known, 2e-4));
+});
+
+test('an uneven bit is only done after a whole turn', () => {
+  const shape = evenShape(shuffle(evenTurns(5), () => 0.8));
+  near(shape.again, TURN);
+  near(regular(5).again, TURN / 5);
+  const sum = (depth) => depth.reduce((total, value) => total + value, 0) / depth.length;
+  assert.ok(sum(left(shape, 0, TURN / 5)) > sum(left(shape)) + 1e-3);
 });

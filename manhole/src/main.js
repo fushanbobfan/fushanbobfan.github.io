@@ -1,7 +1,10 @@
-import { TURN, regular, square } from './shape.js';
+import { TURN, evenShape, reach, regular, square } from './shape.js';
 import { bestTry } from './cover.js';
 import { MOST, roll, swing, turnedFor } from './roll.js';
 import { setBit, showDrill } from './bench.js';
+import { ownTurns, setOwn, showOwn, whenOwnChanges } from './editor.js';
+import { fromHash, toHash } from './link.js';
+import { sheet } from './sheet.js';
 import { COVER, ROLL, drawCover, drawRoll } from './draw.js';
 import { angleText, coverText, rollText, shapeText, widthText } from './readout.js';
 import { $, colours, drag, player, surface, whenLooksChange } from './page.js';
@@ -35,6 +38,7 @@ function showRoll() {
 }
 
 function showAll() {
+  $('taken').textContent = '';
   $('shape').textContent = shapeText(shape);
   $('round-value').textContent = kind === 'square' ? 'not for the square' : `${$('round').value}%`;
   $('round').disabled = kind === 'square';
@@ -43,13 +47,20 @@ function showAll() {
   showRoll();
 }
 
-function choose() {
-  shape = kind === 'square' ? square() : regular(Number(kind), $('round').value / 200);
-  setBit(shape);
+function make() {
+  const round = $('round').value / 200;
+  if (kind === 'square') return square();
+  return kind === 'own' ? evenShape(ownTurns(), round) : regular(Number(kind), round);
+}
+
+// The drill takes longest, so it waits until a corner is let go.
+function choose({ more = false } = {}) {
+  shape = make();
+  if (!more) setBit(shape);
   showAll();
 }
 
-for (const [value, words] of [['3', '3 corners'], ['5', '5 corners'], ['7', '7 corners'], ['9', '9 corners'], ['square', 'A square']]) {
+for (const [value, words] of [['3', '3 corners'], ['5', '5 corners'], ['7', '7 corners'], ['9', '9 corners'], ['square', 'A square'], ['own', 'Your own']]) {
   const button = document.createElement('button');
   button.type = 'button';
   button.value = value;
@@ -60,7 +71,11 @@ for (const [value, words] of [['3', '3 corners'], ['5', '5 corners'], ['7', '7 c
   });
   $('shapes').append(button);
 }
-$('round').addEventListener('input', choose);
+$('round').addEventListener('input', () => choose());
+whenOwnChanges((more) => {
+  kind = 'own';
+  choose({ more });
+});
 
 const within = (angle, round) => angle - round * Math.floor(angle / round);
 $('stood').addEventListener('input', () => {
@@ -78,6 +93,7 @@ $('best').addEventListener('click', () => {
 drag($('cover'), COVER, ([x, y]) => {
   const overHole = x < 560;
   const { x: cx, y: cy } = overHole ? COVER.hole : COVER.face;
+  if (Math.hypot(x - cx, y - cy) > 200) return null;
   const angle = ([px, py]) => Math.atan2(cy - py, px - cx);
   const start = angle([x, y]);
   const [stoodThen, wayThen] = [stood, way];
@@ -87,7 +103,7 @@ drag($('cover'), COVER, ([x, y]) => {
     else stood = within(stoodThen - by, TURN);
     showCover();
   };
-});
+}, { firm: true });
 
 const rolling = player($('play'), ['Roll it to and fro', 'Stop'], () => {
   const from = turned;
@@ -113,5 +129,37 @@ drag($('rollers'), ROLL, ([x]) => {
 whenLooksChange(() => {
   showAll();
   showDrill();
+  showOwn();
 });
+
+$('copy').addEventListener('click', async () => {
+  history.replaceState(null, '', toHash({ kind, round: Number($('round').value), turns: ownTurns() }));
+  try {
+    await navigator.clipboard.writeText(location.href);
+    $('taken').textContent = 'Copied.';
+  } catch {
+    $('taken').textContent = 'The link is in the address bar.';
+  }
+});
+$('save').addEventListener('click', () => {
+  const reaches = [-reach(shape, Math.PI), reach(shape, 0), -reach(shape, -Math.PI / 2), reach(shape, Math.PI / 2)];
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([sheet(shape, reaches)], { type: 'image/svg+xml' }));
+  link.download = 'manhole.svg';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+});
+
+function open() {
+  const said = fromHash(location.hash);
+  if (!said) return;
+  kind = said.kind;
+  slider('round', said.round);
+  if (said.turns) setOwn(said.turns);
+}
+addEventListener('hashchange', () => {
+  open();
+  choose();
+});
+open();
 choose();
