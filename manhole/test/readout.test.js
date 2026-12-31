@@ -25,6 +25,8 @@ test('the drill cuts until each corner has taken the place of the next', () => {
   assert.match(drillText(regular(3), 2, 0.98769), /^Turned 115°, and still cutting/);
   assert.match(drillText(regular(3), 2.1, 0.98769), /^Turned 120°\. After 120° there is nothing more to cut: 98\.8% .* 78\.5%/);
   assert.match(drillText(regular(5), 1.3, 0.88), /After 72°/);
+  assert.match(drillText(regular(7), 0.89, 0.82), /^Turned 51°, and still cutting/);
+  assert.match(drillText(regular(7), 0.91, 0.82), /^Turned 52°\. After 52°/);
   assert.match(drillText(regular(5, 0.5), 1, Math.PI / 4), /^A round bit cuts 78\.5% of the square/);
   assert.match(drillText(square(), 0, 1), /cannot turn/);
 });

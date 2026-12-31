@@ -1,9 +1,10 @@
 // Runs the page script against a small stand-in for the DOM.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { evenShape } from '../src/shape.js';
+import { evenShape, evenTurns } from '../src/shape.js';
 import { onEdit } from '../src/draw.js';
-import { fromHash } from '../src/link.js';
+import { fromHash, toHash } from '../src/link.js';
+import { shuffle } from '../src/own.js';
 import { byId, onWindow, page } from './dom.js';
 
 await import('../src/main.js');
@@ -292,18 +293,30 @@ test('a corner that cannot go on says so', () => {
 });
 
 test('no knob leaves the picture, wherever a corner is dragged', () => {
-  for (const count of [5, 7, 9]) {
-    for (let corner = 0; corner < count; corner += 1) {
-      byId[`start-${count}`].dispatch('click');
-      const [x, y] = knob(corner);
-      touch('down', 'own', x, y);
-      byId.own.dots = [];
-      for (const [u, v] of [[500, 1], [999, 210], [500, 419], [1, 210], [x, y]]) {
-        for (let i = 1; i <= 4; i += 1) touch('move', 'own', x + ((u - x) * i) / 4, y + ((v - y) * i) / 4);
-      }
-      touch('up', 'own', x, y);
-      assert.ok(byId.own.dots.length > count);
-      for (const [u, v] of byId.own.dots) assert.ok(u > 0 && u < 1000 && v > 0 && v < 420, `${u}, ${v}`);
-    }
+  let state = 13;
+  const random = () => {
+    state = (state * 48271) % 2147483647;
+    return state / 2147483647;
+  };
+  for (let i = 0; i < 40; i += 1) {
+    const count = [5, 7, 9][i % 3];
+    location.hash = toHash({ kind: 'own', round: 0, turns: shuffle(evenTurns(count), random) });
+    onWindow.hashchange();
+    const [x, y] = knob(i % count);
+    touch('down', 'own', x, y);
+    byId.own.dots = [];
+    for (let k = 0; k < 8; k += 1) touch('move', 'own', 1000 * random(), 420 * random());
+    touch('up', 'own', x, y);
+    assert.ok(byId.own.dots.length > count);
+    for (const [u, v] of byId.own.dots) assert.ok(u > 0 && u < 1000 && v > 0 && v < 420, `${u}, ${v}`);
   }
+});
+
+test('rounding the corners changes how much is cut', () => {
+  press('3');
+  set('drilled', 360);
+  set('round', 50);
+  assert.match(byId.bored.textContent, /91\.8%/);
+  set('round', 0);
+  assert.match(byId.bored.textContent, /98\.8%/);
 });

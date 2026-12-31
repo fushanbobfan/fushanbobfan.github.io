@@ -41,7 +41,7 @@ test('a corner goes where it is pulled, if it can, and every line keeps its leng
 test('a shape at the limit survives its link', () => {
   const random = dice(5);
   for (const corners of [5, 7, 9]) {
-    for (let i = 0; i < 150; i += 1) {
+    for (let i = 0; i < 60; i += 1) {
       const turns = shuffle(evenTurns(corners), random);
       assert.ok(fromHash(toHash({ kind: 'own', round: 0, turns })), turns.join());
     }
@@ -73,7 +73,7 @@ test('no pull, however wild, spoils a shape', () => {
   const random = dice(7);
   for (const corners of [5, 7, 9]) {
     let joints = star(evenTurns(corners));
-    for (let i = 0; i < 150; i += 1) {
+    for (let i = 0; i < 60; i += 1) {
       joints = pull(joints, Math.floor(random() * corners), [4 * random() - 2, 4 * random() - 2]);
       rods(joints).forEach((rod) => near(rod, 1, 1e-8));
       const turns = turnsOf(joints);

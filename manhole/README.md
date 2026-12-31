@@ -61,7 +61,7 @@ A square is as wide as the bit both ways, so the bit touches all four sides at e
 corners are evenly spread, a turn from one to the next cuts all it ever will; otherwise that takes up
 to a whole turn.
 
-| Corners | Cut |
+| Sharp corners | Cut |
 |---|---|
 | 3 | 98.8% |
 | 5 | 87.9% |

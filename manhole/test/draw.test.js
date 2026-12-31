@@ -4,6 +4,7 @@ import { evenShape, evenTurns, outline, regular, square } from '../src/shape.js'
 import { COLOURS, COVER, DRILL, EDIT, ROLL, bar, drawCover, drawDrill, drawOwn, drawRoll, offEdit, onEdit, passes } from '../src/draw.js';
 import { roll } from '../src/roll.js';
 import { shuffle, star } from '../src/own.js';
+import { bit, seat } from '../src/drill.js';
 import { HOLE } from '../src/cover.js';
 
 const near = (a, b, by = 1e-6) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
@@ -138,4 +139,115 @@ test('the knobs lie on the corners of the shape, inside the picture', () => {
     near(back[0], joint[0]);
     near(back[1], joint[1]);
   }
+});
+
+// Paints on a list instead of a screen, and tells the colour of a spot. Lines are kept apart.
+function easel() {
+  const fills = [];
+  const lines = [];
+  let state = { box: null };
+  const saved = [];
+  let path = [];
+  const crossings = (loops, x, y) => {
+    let round = 0;
+    for (const loop of loops) {
+      loop.forEach(([ax, ay], i) => {
+        const [bx, by] = loop[(i + 1) % loop.length];
+        if ((ay > y) === (by > y)) return;
+        if (ax + ((y - ay) / (by - ay)) * (bx - ax) > x) round += by > ay ? 1 : -1;
+      });
+    }
+    return round;
+  };
+  const inBox = (box, x, y) => !box || (x >= box[0] && x <= box[0] + box[2] && y >= box[1] && y <= box[1] + box[3]);
+  const calls = {
+    beginPath: () => { path = []; },
+    moveTo: (x, y) => path.push([[x, y]]),
+    lineTo: (x, y) => path.at(-1).push([x, y]),
+    rect: (...box) => { path = box; },
+    clip: () => { state.box = path; },
+    save: () => saved.push({ ...state }),
+    restore: () => { state = saved.pop(); },
+    fill: () => {
+      const [loops, { box, fillStyle }] = [path, state];
+      if (loops.length) fills.push({ colour: fillStyle, holds: (x, y) => inBox(box, x, y) && crossings(loops, x, y) !== 0 });
+    },
+    fillRect: (...area) => {
+      const { box, fillStyle } = state;
+      fills.push({ colour: fillStyle, holds: (x, y) => inBox(box, x, y) && inBox(area, x, y) });
+    },
+    stroke: () => lines.push({ colour: state.strokeStyle, points: path.flat() }),
+  };
+  const ctx = new Proxy({}, {
+    get: (_, name) => calls[name] ?? (() => {}),
+    set: (_, name, value) => {
+      state[name] = value;
+      return true;
+    },
+  });
+  return { ctx, lines, at: (x, y) => fills.findLast(({ holds }) => holds(x, y))?.colour };
+}
+const covers = (points, [x, y]) => points.every(([ax, ay], i) => {
+  const [bx, by] = points[(i + 1) % points.length];
+  return (bx - ax) * (y - ay) - (by - ay) * (x - ax) > -1e-12;
+});
+const { iron, rib, hole, wood, trace } = COLOURS.light;
+
+test('both views show the bit, what it has cut and what it has not', () => {
+  for (const shape of [regular(3), regular(5, 0.2)]) {
+    for (const turned of [0, 0.5, 1.3, 6]) {
+      const { ctx, at, lines } = easel();
+      drawDrill(ctx, shape, turned, COLOURS.light);
+      const now = bit(outline(shape), shape, turned);
+      // The bit at a third of the steps of the drawing, so that spots near an edge are left alone.
+      const been = Array.from({ length: 60 }, (_, i) => bit(outline(shape), shape, (turned * i) / 59));
+      const tally = { iron: 0, hole: 0, wood: 0 };
+      for (const { x, y, scale, part = 1 } of [DRILL.whole, DRILL.near]) {
+        for (let i = 0; i < 400; i += 1) {
+          const [u, v] = [((i % 20) + 0.5) / 20, (Math.floor(i / 20) + 0.5) / 20].map((share) => share * part);
+          const around = [-0.006, 0.006].flatMap((dx) => [-0.006, 0.006].map((dy) => [u + dx, v + dy]));
+          const all = (test) => around.every(test);
+          const colour = at(x + u * scale, y - v * scale);
+          if (all((spot) => covers(now, spot))) {
+            assert.ok([iron, rib].includes(colour), `${colour} at ${u}, ${v}`);
+            tally.iron += 1;
+          } else if (all((spot) => !covers(now, spot) && been.some((points) => covers(points, spot)))) {
+            assert.equal(colour, hole, `at ${u}, ${v} after ${turned}`);
+            tally.hole += 1;
+          } else if (all((spot) => !been.some((points) => covers(points, spot)) && !covers(now, spot))) {
+            assert.equal(colour, wood, `at ${u}, ${v} after ${turned}`);
+            tally.wood += 1;
+          }
+        }
+      }
+      assert.ok(tally.iron > 50 && tally.wood > 5 && (turned === 0 || tally.hole > 10), JSON.stringify(tally));
+      const orange = lines.filter(({ colour }) => colour === trace).map(({ points }) => points.map(([x]) => x));
+      assert.equal(orange.length, 2);
+      const wide = Math.max(...orange[0]) - Math.min(...orange[0]);
+      const ways = Array.from({ length: 360 }, (_, i) => seat(shape, (i * Math.PI) / 180).x);
+      near(wide, (Math.max(...ways) - Math.min(...ways)) * DRILL.whole.scale, 0.1);
+    }
+  }
+});
+
+test('what a sharp corner cuts between two steps is drawn as cut', () => {
+  const shape = regular(3);
+  const turned = 6;
+  const places = passes(shape, turned);
+  const { ctx, at } = easel();
+  drawDrill(ctx, shape, turned, COLOURS.light);
+  const now = bit(outline(shape), shape, turned);
+  const { x, y, scale, part } = DRILL.near;
+  const step = (2 * Math.PI) / 3 / (places.length - 1);
+  let found = 0;
+  for (let i = 0; i < places.length - 1; i += 1) {
+    for (const [u, v] of bit(shape.arcs.filter(({ r }) => r === 0).map((arc) => [arc.x, arc.y]), shape, (i + 0.5) * step)) {
+      // A little inwards from the way of the corner.
+      const spot = [u + (0.5 - u) * 6e-4, v + (0.5 - v) * 6e-4];
+      if (spot[0] > part || spot[1] > part || covers(now, spot) || places.some((points) => covers(points, spot))) continue;
+      found += 1;
+      assert.equal(at(x + spot[0] * scale, y - spot[1] * scale), hole);
+    }
+  }
+  assert.ok(found > 3, `${found}`);
 });
