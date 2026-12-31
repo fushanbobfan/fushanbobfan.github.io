@@ -45,7 +45,8 @@ export function drag(canvas, { width, height }, start) {
   }
 }
 
-// Run a picture from a button. `step` gets the seconds since the start.
+// Run a picture from a button. `step` gets the seconds played so far. A page in the background gets
+// no frames, so that time does not count.
 export function player(button, words, begin) {
   let frame = 0;
   const show = () => { button.textContent = words[frame ? 1 : 0]; };
@@ -60,11 +61,13 @@ export function player(button, words, begin) {
       return;
     }
     const step = begin();
-    let first = null;
+    let last = null;
+    let played = 0;
     const next = (time) => {
-      first ??= time;
+      played += last === null ? 0 : Math.min(0.05, (time - last) / 1000);
+      last = time;
       frame = requestAnimationFrame(next);
-      if (step((time - first) / 1000) === false) stop();
+      if (step(played) === false) stop();
     };
     frame = requestAnimationFrame(next);
     show();

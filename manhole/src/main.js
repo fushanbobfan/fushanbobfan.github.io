@@ -60,8 +60,7 @@ for (const [value, words] of [['3', '3 corners'], ['5', '5 corners'], ['7', '7 c
 }
 $('round').addEventListener('input', choose);
 
-// Half a turn covers every way to stand the cover and every way across the hole.
-const half = (angle) => angle - Math.PI * Math.floor(angle / Math.PI);
+const within = (angle, round) => angle - round * Math.floor(angle / round);
 $('stood').addEventListener('input', () => {
   stood = ($('stood').value * TURN) / 360;
   showCover();
@@ -82,8 +81,8 @@ drag($('cover'), COVER, ([x, y]) => {
   const [stoodThen, wayThen] = [stood, way];
   return (spot) => {
     const by = angle(spot) - start;
-    if (overHole) way = half(wayThen + by);
-    else stood = half(stoodThen - by);
+    if (overHole) way = within(wayThen + by, Math.PI);
+    else stood = within(stoodThen - by, TURN);
     showCover();
   };
 });

@@ -32,6 +32,9 @@ let frame = null;
 globalThis.requestAnimationFrame = (fn) => { frame = fn; return 1; };
 globalThis.cancelAnimationFrame = () => { frame = null; };
 
+let redraw = null;
+globalThis.matchMedia = () => ({ matches: false, addEventListener: (_, fn) => { redraw = fn; } });
+
 await import('../src/main.js');
 const set = (id, value) => {
   byId[id].value = String(value);
@@ -39,7 +42,9 @@ const set = (id, value) => {
 };
 const press = (value) => byId.shapes.children.find((button) => button.value === value).dispatch('click');
 const touch = (type, on, x, y, pointerId = 1) => byId[on].dispatch(`pointer${type}`, { clientX: x, clientY: y, pointerId, button: 0 });
-const tick = (time) => { const next = frame; frame = null; next(time); };
+let clock = 0;
+const tick = (after) => { const next = frame; frame = null; next(clock += after); };
+const run = (seconds) => { for (let i = 0; i <= seconds * 50 && frame; i += 1) tick(20); };
 
 test('the page opens on three corners that cannot fall in', () => {
   assert.match(byId.falls.textContent, /^It cannot fall in/);
@@ -94,6 +99,22 @@ test('a drag turns the bar or the cover', () => {
   touch('up', 'cover', 865, 270);
 });
 
+test('a drag past the start turns the cover on without turning it over', () => {
+  set('stood', 0);
+  touch('down', 'cover', 865, 270);
+  touch('move', 'cover', 895, 200);
+  touch('up', 'cover', 895, 200);
+  assert.equal(byId.stood.value, '315');
+});
+
+test('a change to dark colours draws everything again', () => {
+  byId.falls.textContent = '';
+  byId.plank.textContent = '';
+  redraw();
+  assert.notEqual(byId.falls.textContent, '');
+  assert.notEqual(byId.plank.textContent, '');
+});
+
 test('a drag rolls the plank', () => {
   press('3');
   set('turned', 0);
@@ -109,10 +130,23 @@ test('the button rolls it until it is pressed again', () => {
   set('turned', 0);
   byId.play.dispatch('click');
   assert.equal(byId.play.textContent, 'Stop');
-  tick(1000);
-  tick(1000 + 1750);
+  run(1.75);
   assert.equal(byId['turned-value'].textContent, '90°');
   byId.play.dispatch('click');
   assert.equal(frame, null);
   assert.equal(byId.play.textContent, 'Roll it to and fro');
+});
+
+test('time in the background does not count, and a slider or a drag takes over', () => {
+  set('turned', 0);
+  byId.play.dispatch('click');
+  tick(0);
+  tick(60000);
+  assert.equal(byId['turned-value'].textContent, '4°');
+  set('turned', 10);
+  assert.equal(frame, null);
+  byId.play.dispatch('click');
+  touch('down', 'rollers', 500, 100);
+  assert.equal(frame, null);
+  touch('up', 'rollers', 500, 100);
 });
