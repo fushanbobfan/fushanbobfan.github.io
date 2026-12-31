@@ -1,6 +1,7 @@
 import { TURN, regular, square } from './shape.js';
 import { bestTry } from './cover.js';
 import { MOST, roll, swing, turnedFor } from './roll.js';
+import { setBit, showDrill } from './bench.js';
 import { COVER, ROLL, drawCover, drawRoll } from './draw.js';
 import { angleText, coverText, rollText, shapeText, widthText } from './readout.js';
 import { $, colours, drag, player, surface, whenLooksChange } from './page.js';
@@ -44,6 +45,7 @@ function showAll() {
 
 function choose() {
   shape = kind === 'square' ? square() : regular(Number(kind), $('round').value / 200);
+  setBit(shape);
   showAll();
 }
 
@@ -108,5 +110,8 @@ drag($('rollers'), ROLL, ([x]) => {
   };
 });
 
-whenLooksChange(showAll);
+whenLooksChange(() => {
+  showAll();
+  showDrill();
+});
 choose();

@@ -75,6 +75,28 @@
         Joseph-Émile Barbier proved that in 1860. The area is not the same, and three sharp corners have the least there
         can be.</p>
     </section>
+
+    <section aria-label="Square holes">
+      <h2>A drill for square holes</h2>
+      <canvas id="drill" width="1000" height="420" role="img"
+        aria-label="Left, a bit of the chosen shape turning inside a square, with what it has cut shown dark. Right, the lower left corner of the square from close by."></canvas>
+      <div class="controls">
+        <div class="field">
+          <label for="drilled">Turn the bit: <output id="drilled-value" for="drilled"></output></label>
+          <input id="drilled" type="range" min="0" max="360" step="1" value="0">
+        </div>
+        <button type="button" id="bore"></button>
+      </div>
+      <p id="bored" class="now"></p>
+      <p>A square is two pairs of parallel lines. A shape that is equally wide every way fits between both pairs at any
+        angle, so it can turn in the square and touch all four sides the whole time. Give it cutting edges and it drills
+        a square hole. With three corners only a sliver stays uncut in each corner of the square: together 1.2% of it.</p>
+      <p>An ordinary chuck would spoil it, because the middle of the bit has to move. The orange line shows how: with three
+        corners it goes round three times while the bit turns once, and the other way. Harry Watts of Turtle Creek,
+        Pennsylvania, patented <a href="https://patents.google.com/patent/US1241176A">such a drill</a> in 1917, together
+        with <a href="https://patents.google.com/patent/US1241177A">a chuck</a> that lets its middle wander. A real bit
+        is hollowed out between the corners to make room for the chips.</p>
+    </section>
   </main>
 
   <footer>
