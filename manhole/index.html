@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>manhole · covers that cannot fall in, and are not round</title>
+  <meta name="description" content="A round cover cannot fall into its own hole because it is equally wide in every direction. So are shapes with three, five or seven corners. Try to drop them in, and roll a plank on them.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>manhole</h1>
+    <p class="lede">Why are manhole covers round? So that they cannot fall into their own hole, people say. But this one
+      cannot either, and it has three corners.</p>
+  </header>
+
+  <main>
+    <section aria-label="The cover and its hole">
+      <div class="controls top">
+        <div class="row" id="shapes" role="group" aria-label="Shape of the cover"></div>
+        <div class="field">
+          <label for="round">Round the corners: <output id="round-value" for="round"></output></label>
+          <input id="round" type="range" min="0" max="100" step="1" value="0">
+        </div>
+      </div>
+      <canvas id="cover" width="1000" height="420" role="img"
+        aria-label="Left, the hole from above, with the cover standing on its edge over it as a bar. Right, the same cover from the front, between two upright lines that measure its width. Drag either to turn it."></canvas>
+      <div class="controls">
+        <div class="field">
+          <label for="stood">Turn the cover: <output id="stood-value" for="stood"></output></label>
+          <input id="stood" type="range" min="0" max="180" step="1" value="0">
+        </div>
+        <div class="field">
+          <label for="way">Point it across the hole: <output id="way-value" for="way"></output></label>
+          <input id="way" type="range" min="0" max="180" step="1" value="0">
+        </div>
+        <button type="button" id="best">Best way in</button>
+      </div>
+      <p id="falls" class="now" aria-live="polite"></p>
+      <p id="shape" aria-live="polite"></p>
+    </section>
+
+    <section aria-label="Why it holds">
+      <h2>The same width every way</h2>
+      <p>To drop a cover in, stand it on its edge and look for a way across the hole that is longer than the cover is wide.
+        A square has one: its diagonal is 41% longer than its side. A round cover has none, since all its widths are the
+        same. That is all it takes, and a circle is not the only shape that has it.</p>
+      <p>Take a triangle with equal sides. Put the point of a compass on each corner in turn and draw an arc through the
+        other two. Now every corner faces an arc, and every point of that arc is equally far from it. Put the shape between
+        two parallel lines and one of them touches a corner, the other the arc across from it, one width away. It works
+        with any odd number of corners. British 20p and 50p coins have seven, and roll through a vending machine as round
+        ones do.</p>
+      <p>Corners can be rounded without spoiling it: what the corner gains, the arc across from it gives up. Rounded all
+        the way, every one of these shapes becomes a circle.</p>
+    </section>
+
+    <section aria-label="Rollers">
+      <h2>Rollers, but not wheels</h2>
+      <canvas id="rollers" width="1000" height="320" role="img"
+        aria-label="A plank with a box on it lies on two rollers of the chosen shape. Drag it sideways to roll it."></canvas>
+      <div class="controls">
+        <div class="field">
+          <label for="turned">Turn the rollers: <output id="turned-value" for="turned"></output></label>
+          <input id="turned" type="range" min="-90" max="90" step="1" value="0">
+        </div>
+        <button type="button" id="play"></button>
+      </div>
+      <p id="plank" class="now"></p>
+      <p>A plank on such rollers stays level, because the ground and the plank are two parallel lines, and the roller is
+        equally wide between them. It even moves as far as it would on round ones. But they make poor wheels. The
+        orange lines show how the middle of each roller goes up and down, and a cart on an axle there would go with it. With more
+        corners the ride gets smoother.</p>
+      <p>Going once round the edge is as far as going round a circle of the same width, for every shape of this kind.
+        Joseph-Émile Barbier proved that in 1860. The area is not the same, and three sharp corners have the least there
+        can be.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>All covers here are 60 cm across. The hole is 5% smaller, for the ring that a cover rests on, and the cover is taken
+      as thin. <a href="https://github.com/fushanbobfan/fushanbobfan.github.io/tree/main/manhole">Source</a>.</p>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
