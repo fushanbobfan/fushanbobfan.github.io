@@ -178,3 +178,29 @@ test('a square bit cannot be turned', () => {
   set('drilled', 360);
   assert.match(byId.bored.textContent, /82\.3%/);
 });
+
+test('the bit starts over from the end, and stops for a slider or a square', () => {
+  press('3');
+  set('drilled', 360);
+  byId.bore.dispatch('click');
+  tick(0);
+  tick(50);
+  assert.equal(byId['drilled-value'].textContent, '2°');
+  set('drilled', 30);
+  assert.equal(frame, null);
+  byId.bore.dispatch('click');
+  press('square');
+  assert.equal(frame, null);
+  assert.equal(byId.drilled.disabled, true);
+  press('3');
+  assert.equal(byId.drilled.disabled, false);
+});
+
+test('rounding the corners changes how much is cut', () => {
+  press('3');
+  set('drilled', 360);
+  set('round', 50);
+  assert.match(byId.bored.textContent, /91\.8%/);
+  set('round', 0);
+  assert.match(byId.bored.textContent, /98\.8%/);
+});
