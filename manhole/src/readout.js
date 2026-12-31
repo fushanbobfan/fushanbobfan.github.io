@@ -50,3 +50,4 @@ export function drillText(shape, turned, part) {
 export function ownText(count) {
   return `Each of the ${count} lines is ${cm(1, 0)} long, wherever you put the corners.`;
 }
+export const STUCK = 'The orange corner can go no further that way.';

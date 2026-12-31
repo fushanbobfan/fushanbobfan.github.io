@@ -6,6 +6,8 @@ import { TURN } from './shape.js';
 
 // Corners closer than this to flat, or to each other, are not allowed.
 const LEAST = Math.PI / 90;
+// A move stops a little earlier, so that a shape at the limit survives the rounding in a link.
+const SPARE = 1e-4;
 const ahead = (from, to) => to - from - TURN * Math.floor((to - from) / TURN);
 
 export function star(turns) {
@@ -18,13 +20,13 @@ export function star(turns) {
   return joints;
 }
 
-const sound = (turns) => {
+const sound = (turns, least = LEAST) => {
   const gaps = turns.map((turn, i) => (i + 1 < turns.length ? turns[i + 1] : turns[0] + Math.PI) - turn);
-  return gaps.every((gap) => gap >= LEAST - 1e-9);
+  return gaps.every((gap) => gap >= least - 1e-9);
 };
 
 // The directions of a star's lines, or null if its arcs would not go round once in order.
-export function turnsOf(joints) {
+export function turnsOf(joints, least = LEAST) {
   const n = joints.length;
   const way = (i) => {
     const [[ax, ay], [bx, by]] = [joints[(i + n - 1) % n], joints[i % n]];
@@ -32,7 +34,7 @@ export function turnsOf(joints) {
   };
   const turns = [way(0)];
   for (let i = 1; i < n; i += 1) turns.push(turns[i - 1] + ahead(turns[i - 1], way(i)));
-  return sound(turns) ? turns : null;
+  return sound(turns, least) ? turns : null;
 }
 
 // Where two rods of length 1 from a and b meet, on the side where they met before.
@@ -56,12 +58,11 @@ function place(joints, k, spot) {
     if (!joint) return null;
     next[(k + side) % n] = joint;
   }
-  return turnsOf(next) && next;
+  return turnsOf(next, LEAST + SPARE) && next;
 }
 
-// Move joint k towards a spot, as far as the shape allows. Three corners cannot move at all.
-export function pull(joints, k, [x, y]) {
-  if (joints.length < 5) return joints;
+// Move joint k straight towards a spot, as far as the shape allows.
+function reachFor(joints, k, [x, y]) {
   const [fromX, fromY] = joints[k];
   const along = (t) => place(joints, k, [fromX + (x - fromX) * t, fromY + (y - fromY) * t]);
   let best = joints;
@@ -85,6 +86,35 @@ export function pull(joints, k, [x, y]) {
   return best;
 }
 
+// Where the straight way is blocked, a corner slides along what blocks it while that brings it
+// closer. Three corners cannot move at all.
+const SLANTS = [15, 30, 45, 60, 75, 85].flatMap((slant) => [slant, -slant]).map((slant) => (slant * Math.PI) / 180);
+export function pull(joints, k, spot) {
+  if (joints.length < 5) return joints;
+  let best = reachFor(joints, k, spot);
+  for (let i = 0; i < 40; i += 1) {
+    const [x, y] = best[k];
+    const [dx, dy] = [spot[0] - x, spot[1] - y];
+    const left = Math.hypot(dx, dy);
+    if (left < 1e-4) break;
+    let next = null;
+    let least = left - 1e-5;
+    for (const step of [Math.min(left, 0.02), Math.min(left, 0.004), Math.min(left, 0.0008)]) {
+      for (const slant of SLANTS) {
+        const [c, s] = [Math.cos(slant), Math.sin(slant)].map((part) => (part * step * Math.cos(slant)) / left);
+        const to = [x + dx * c - dy * s, y + dx * s + dy * c];
+        const off = Math.hypot(spot[0] - to[0], spot[1] - to[1]);
+        const tried = off < least && place(best, k, to);
+        if (tried) [next, least] = [tried, off];
+      }
+      if (next) break;
+    }
+    if (!next) break;
+    best = reachFor(next, k, spot);
+  }
+  return best;
+}
+
 // The last two directions follow from the others, since the star must close.
 export function close(first) {
   const [x, y] = first.reduce(([sx, sy], turn, i) => {
@@ -102,7 +132,7 @@ export function shuffle(turns, random = Math.random) {
   let joints = star(turns);
   for (let i = 0; i < 3 * joints.length; i += 1) {
     const [x, y] = joints[i % joints.length];
-    joints = pull(joints, i % joints.length, [x + 0.3 * (random() - 0.5), y + 0.3 * (random() - 0.5)]);
+    joints = pull(joints, i % joints.length, [x + 0.15 * (random() - 0.5), y + 0.15 * (random() - 0.5)]);
   }
   return turnsOf(joints);
 }

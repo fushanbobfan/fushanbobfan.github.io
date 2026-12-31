@@ -2,7 +2,7 @@
 import { evenShape, evenTurns } from './shape.js';
 import { pull, shuffle, star, turnsOf } from './own.js';
 import { EDIT, drawOwn, offEdit, onEdit } from './draw.js';
-import { ownText } from './readout.js';
+import { STUCK, ownText } from './readout.js';
 import { $, colours, drag, surface } from './page.js';
 
 const scene = surface($('own'), EDIT);
@@ -11,6 +11,7 @@ const NUDGE = 0.01;
 let joints;
 let centre;
 let chosen = 0;
+let moved = false;
 let changed = () => {};
 
 const middle = () => {
@@ -38,11 +39,28 @@ export function setOwn(turns) {
 // `tell` is called after every change, with whether more is about to follow.
 export const whenOwnChanges = (tell) => { changed = tell; };
 
-function move(spot, more) {
-  joints = pull(joints, chosen, spot);
-  if (!more) centre = middle();
+const inside = ([x, y]) => x > 0 && x < EDIT.width && y > 0 && y < EDIT.height;
+
+// Returns whether something held the corner back.
+function move(corner, spot) {
+  const next = pull(joints, corner, spot);
+  // The picture keeps still during a drag, so nothing may leave it.
+  if (next.every((joint) => inside(onEdit(joint, centre)))) joints = next;
   showOwn();
-  changed(more);
+  changed(true);
+  const [x, y] = joints[corner];
+  return Math.hypot(x - spot[0], y - spot[1]) > 0.95 * NUDGE;
+}
+
+const say = (blocked) => {
+  if (blocked) $('rods').textContent = STUCK;
+};
+
+// Once a corner is let go, the shape comes back to the middle of the picture.
+function settle() {
+  centre = middle();
+  showOwn();
+  changed(false);
 }
 
 drag($('own'), EDIT, (spot) => {
@@ -53,21 +71,28 @@ drag($('own'), EDIT, (spot) => {
   const nearest = away.indexOf(Math.min(...away));
   if (away[nearest] > 60) return null;
   chosen = nearest;
+  moved = false;
   showOwn();
   const [x, y] = offEdit(spot, centre);
-  const [dx, dy] = [joints[chosen][0] - x, joints[chosen][1] - y];
+  const [dx, dy] = [joints[nearest][0] - x, joints[nearest][1] - y];
   return (now) => {
     const [u, v] = offEdit(now, centre);
-    move([u + dx, v + dy], true);
+    moved = true;
+    say(move(nearest, [u + dx, v + dy]));
   };
-}, { firm: true, end: () => move(joints[chosen], false) });
+}, { firm: true, end: () => { if (moved) settle(); } });
 
 $('corner').addEventListener('input', () => {
   chosen = Number($('corner').value) - 1;
   showOwn();
 });
 for (const [id, x, y] of [['west', -1, 0], ['north', 0, 1], ['south', 0, -1], ['east', 1, 0]]) {
-  $(id).addEventListener('click', () => move([joints[chosen][0] + x * NUDGE, joints[chosen][1] + y * NUDGE], false));
+  $(id).addEventListener('click', () => {
+    const [u, v] = joints[chosen];
+    const blocked = move(chosen, [u + x * NUDGE, v + y * NUDGE]);
+    settle();
+    say(blocked);
+  });
 }
 for (const count of [5, 7, 9]) {
   $(`start-${count}`).addEventListener('click', () => {

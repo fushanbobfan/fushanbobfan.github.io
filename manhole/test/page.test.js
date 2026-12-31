@@ -1,46 +1,10 @@
 // Runs the page script against a small stand-in for the DOM.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-
-function element(attrs = {}) {
-  const listeners = {};
-  const el = {
-    textContent: '',
-    children: [],
-    attributes: {},
-    ...attrs,
-    setAttribute: (name, value) => { el.attributes[name] = value; },
-    addEventListener: (type, fn) => (listeners[type] ||= []).push(fn),
-    dispatch: (type, event = {}) => (listeners[type] || []).forEach((fn) => fn({ type, ...event })),
-    append: (...kids) => el.children.push(...kids),
-    setPointerCapture() {},
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: el.width, height: el.height }),
-    getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }),
-  };
-  return el;
-}
-
-let saves = 0;
-const byId = {};
-for (const m of html.matchAll(/<\w+\b([^>]*)\bid="([\w-]+)"([^>]*)>/g)) {
-  byId[m[2]] = element({ value: (`${m[1]} ${m[3]}`.match(/\bvalue="([^"]*)"/) || [])[1] });
-}
-globalThis.document = { getElementById: (id) => byId[id], createElement: () => element({ click: () => { saves += 1; } }) };
-let frame = null;
-globalThis.requestAnimationFrame = (fn) => { frame = fn; return 1; };
-globalThis.cancelAnimationFrame = () => { frame = null; };
-
-const onWindow = {};
-globalThis.addEventListener = (type, fn) => { onWindow[type] = fn; };
-globalThis.location = { hash: '', href: 'page' };
-globalThis.history = { replaceState: (_, __, hash) => { location.hash = hash; } };
-let copied = 0;
-Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: { writeText: async () => { copied += 1; } } } });
-let redraw = null;
-globalThis.matchMedia = () => ({ matches: false, addEventListener: (_, fn) => { redraw = fn; } });
+import { evenShape } from '../src/shape.js';
+import { onEdit } from '../src/draw.js';
+import { fromHash } from '../src/link.js';
+import { byId, onWindow, page } from './dom.js';
 
 await import('../src/main.js');
 const set = (id, value) => {
@@ -50,8 +14,8 @@ const set = (id, value) => {
 const press = (value) => byId.shapes.children.find((button) => button.value === value).dispatch('click');
 const touch = (type, on, x, y, pointerId = 1) => byId[on].dispatch(`pointer${type}`, { clientX: x, clientY: y, pointerId, button: 0 });
 let clock = 0;
-const tick = (after) => { const next = frame; frame = null; next(clock += after); };
-const run = (seconds) => { for (let i = 0; i <= seconds * 50 && frame; i += 1) tick(20); };
+const tick = (after) => { const next = page.frame; page.frame = null; next(clock += after); };
+const run = (seconds) => { for (let i = 0; i <= seconds * 50 && page.frame; i += 1) tick(20); };
 
 test('the page opens on three corners that cannot fall in', () => {
   assert.match(byId.falls.textContent, /^It cannot fall in/);
@@ -118,7 +82,7 @@ test('a change to dark colours draws everything again', () => {
   byId.falls.textContent = '';
   byId.plank.textContent = '';
   byId.bored.textContent = '';
-  redraw();
+  page.redraw();
   assert.notEqual(byId.falls.textContent, '');
   assert.notEqual(byId.plank.textContent, '');
   assert.notEqual(byId.bored.textContent, '');
@@ -142,7 +106,7 @@ test('the button rolls it until it is pressed again', () => {
   run(1.75);
   assert.equal(byId['turned-value'].textContent, '90°');
   byId.play.dispatch('click');
-  assert.equal(frame, null);
+  assert.equal(page.frame, null);
   assert.equal(byId.play.textContent, 'Roll it to and fro');
 });
 
@@ -153,10 +117,10 @@ test('time in the background does not count, and a slider or a drag takes over',
   tick(60000);
   assert.equal(byId['turned-value'].textContent, '4°');
   set('turned', 10);
-  assert.equal(frame, null);
+  assert.equal(page.frame, null);
   byId.play.dispatch('click');
   touch('down', 'rollers', 500, 100);
-  assert.equal(frame, null);
+  assert.equal(page.frame, null);
   touch('up', 'rollers', 500, 100);
 });
 
@@ -173,7 +137,7 @@ test('the bit turns once by its button and stops', () => {
   run(10);
   assert.equal(byId['drilled-value'].textContent, '360°');
   assert.equal(byId.bore.textContent, 'Turn it');
-  assert.equal(frame, null);
+  assert.equal(page.frame, null);
 });
 
 test('a square bit cannot be turned', () => {
@@ -210,7 +174,7 @@ test('a corner is dragged, and only by the finger that holds it', () => {
   byId['start-5'].dispatch('click');
   press('3');
   // The top corner of five.
-  const top = [500, 210 - 330 * 0.5257];
+  const top = [500, 210 - 285 * 0.5257];
   touch('down', 'own', ...top);
   assert.equal(chosen(), '3');
   let scrolls = true;
@@ -238,7 +202,7 @@ test('a link brings the shape back', async () => {
   const said = byId.shape.textContent;
   byId.copy.dispatch('click');
   await null;
-  assert.equal(copied, 1);
+  assert.equal(page.copied, 1);
   assert.equal(byId.taken.textContent, 'Copied.');
   press('square');
   assert.equal(byId.taken.textContent, '');
@@ -251,10 +215,95 @@ test('a link brings the shape back', async () => {
   assert.equal(byId.shape.textContent, said);
 });
 
-test('any chosen cover can be saved', () => {
+test('any chosen cover can be saved', async () => {
+  set('round', 0);
   for (const kind of ['3', 'square', 'own']) {
     press(kind);
     byId.save.dispatch('click');
+    const file = await page.saved.text();
+    assert.equal((file.match(/A8\.000 8\.000/g) || []).length, { 3: 3, square: 0, own: 9 }[kind]);
+    assert.match(file, /width="18cm" height="12cm" viewBox="0 0 18 12"/);
+    assert.match(file, /M0\.5 11\.2v\.3m0-\.15h5m0/);
   }
-  assert.equal(saves, 3);
+  assert.equal(page.saves, 3);
+});
+
+// Where a corner's knob is, read off the shape that a link would hold.
+function knob(corner) {
+  byId.copy.dispatch('click');
+  const { turns } = fromHash(location.hash);
+  const { x, y } = evenShape(turns).arcs[corner];
+  return onEdit([x, y], [0, 0]);
+}
+
+test('each arrow moves the orange corner its own way', () => {
+  for (const [id, x, y] of [['west', -1, 0], ['east', 1, 0], ['north', 0, -1], ['south', 0, 1]]) {
+    byId['start-5'].dispatch('click');
+    set('corner', 2);
+    // Two lines on is a corner that stays where it is.
+    const seen = () => knob(1).map((place, axis) => place - knob(3)[axis]);
+    const [u, v] = seen();
+    for (let i = 0; i < 3; i += 1) byId[id].dispatch('click');
+    const [s, t] = seen();
+    assert.ok((s - u) * x + (t - v) * y > 5, id);
+  }
+});
+
+test('a drag keeps the corner it took, whatever the slider says', () => {
+  byId['start-7'].dispatch('click');
+  set('corner', 1);
+  const [x, y] = knob(4);
+  touch('down', 'own', x, y);
+  assert.equal(byId.corner.value, '5');
+  touch('move', 'own', x + 6, y);
+  set('corner', 2);
+  const before = byId.shape.textContent;
+  touch('move', 'own', x + 6, y);
+  assert.equal(byId.shape.textContent, before);
+  touch('up', 'own', x + 6, y);
+});
+
+test('touching a corner without moving it leaves the chosen cover alone', () => {
+  byId['start-5'].dispatch('click');
+  const [x, y] = knob(0);
+  press('3');
+  touch('down', 'own', x, y);
+  touch('up', 'own', x, y);
+  assert.equal(chosen(), '3');
+});
+
+test('shuffling changes the shape, and rounding applies to it', () => {
+  byId['start-7'].dispatch('click');
+  set('round', 0);
+  const even = byId.shape.textContent;
+  byId.shuffle.dispatch('click');
+  const shuffled = byId.shape.textContent;
+  assert.notEqual(shuffled, even);
+  set('round', 60);
+  assert.notEqual(byId.shape.textContent, shuffled);
+  set('round', 0);
+});
+
+test('a corner that cannot go on says so', () => {
+  byId['start-5'].dispatch('click');
+  set('corner', 1);
+  for (let i = 0; i < 200 && !/no further/.test(byId.rods.textContent); i += 1) byId.north.dispatch('click');
+  assert.match(byId.rods.textContent, /no further that way/);
+});
+
+test('no knob leaves the picture, wherever a corner is dragged', () => {
+  for (const count of [5, 7, 9]) {
+    for (let corner = 0; corner < count; corner += 1) {
+      byId[`start-${count}`].dispatch('click');
+      const [x, y] = knob(corner);
+      touch('down', 'own', x, y);
+      byId.own.dots = [];
+      for (const [u, v] of [[500, 1], [999, 210], [500, 419], [1, 210], [x, y]]) {
+        for (let i = 1; i <= 4; i += 1) touch('move', 'own', x + ((u - x) * i) / 4, y + ((v - y) * i) / 4);
+      }
+      touch('up', 'own', x, y);
+      assert.ok(byId.own.dots.length > count);
+      for (const [u, v] of byId.own.dots) assert.ok(u > 0 && u < 1000 && v > 0 && v < 420, `${u}, ${v}`);
+    }
+  }
 });

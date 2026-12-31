@@ -8,7 +8,7 @@ export const ROLL = { width: 1000, height: 320, ground: 278, scale: 120, apart: 
 
 export const DRILL = { width: 1000, height: 420, whole: { x: 130, y: 380, scale: 340 }, near: { x: 610, y: 380, scale: 1360, part: 0.25 } };
 
-export const EDIT = { width: 1000, height: 420, x: 500, y: 210, scale: 330 };
+export const EDIT = { width: 1000, height: 420, x: 500, y: 210, scale: 285 };
 
 export const COLOURS = {
   light: { street: '#d8dadb', hole: '#24292d', ring: '#8e979d', iron: '#5b6770', rib: '#8b98a1', line: '#24292d', stop: '#c8371f', pass: '#1c7f6d', wood: '#c89a5d', box: '#a8743a', trace: '#b06a00', dash: '#6b757b' },

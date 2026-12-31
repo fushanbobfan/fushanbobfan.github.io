@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { evenShape, evenTurns, width } from '../src/shape.js';
+import { fromHash, toHash } from '../src/link.js';
 import { close, pull, shuffle, star, turnsOf } from '../src/own.js';
 
 const near = (a, b, by = 1e-9) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
@@ -35,6 +36,32 @@ test('a corner goes where it is pulled, if it can, and every line keeps its leng
     near(moved[1][1], y - 0.02);
     rods(moved).forEach((rod) => near(rod, 1));
   }
+});
+
+test('a shape at the limit survives its link', () => {
+  const random = dice(5);
+  for (const corners of [5, 7, 9]) {
+    for (let i = 0; i < 150; i += 1) {
+      const turns = shuffle(evenTurns(corners), random);
+      assert.ok(fromHash(toHash({ kind: 'own', round: 0, turns })), turns.join());
+    }
+  }
+});
+
+test('a blocked corner slides on, and never ends up further from where it is pulled', () => {
+  const random = dice(9);
+  let slid = 0;
+  for (let i = 0; i < 200; i += 1) {
+    const joints = star(shuffle(evenTurns(7), random));
+    const k = i % 7;
+    const angle = 6.28 * random();
+    const spot = [joints[k][0] + 0.05 * Math.cos(angle), joints[k][1] + 0.05 * Math.sin(angle)];
+    const [x, y] = pull(joints, k, spot)[k];
+    assert.ok(Math.hypot(x - spot[0], y - spot[1]) <= 0.05 + 1e-9);
+    const [u, v] = [x - joints[k][0], y - joints[k][1]];
+    if (Math.abs(u * Math.sin(angle) - v * Math.cos(angle)) > 0.005) slid += 1;
+  }
+  assert.ok(slid > 10, `${slid}`);
 });
 
 test('three corners stay where they are', () => {
