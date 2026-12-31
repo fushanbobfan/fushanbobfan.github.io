@@ -29,6 +29,9 @@ Run the tests with `npm test` (Node 20 or later).
 - **A drill bit** of the same shape that turns inside a square, with what it has cut, the way its
   middle goes, and one corner of the square from close by.
 
+- **Your own shape** with 5, 7 or 9 corners that you drag, taken over by the rest of the page.
+- **A file to print**, with the cover 8 cm wide and its hole, and a link that holds the shape.
+
 ## Equal widths
 
 The edge is written as arcs, in order of the direction they face; a corner is an arc of radius 0.
@@ -43,10 +46,20 @@ A thin cover on its edge passes through the hole if some straight line across th
 the cover is wide. The longest line in a direction is the smallest value of `width(a) / |cos(a - direction)|`
 over all directions `a`. For equal widths that is the width again.
 
+## Corners where you like
+
+Join each corner to the two ends of the arc across from it. The lines form a closed star, and each is one
+width long because it is the radius of an arc. So the corners are the joints of a chain of equal rods.
+`src/own.js` moves one joint, lets its two neighbours follow and keeps the others in place. A move counts
+only if the arcs still face round once in order, no arc shorter than 2°. Three rods leave nothing to move.
+
+A link keeps all directions of the rods but two; the star must close, and that settles them.
+
 ## Square holes
 
-A square is as wide as the bit both ways, so the bit touches all four sides at every angle. In a
-turn from one corner of the bit to the next it cuts all it ever will:
+A square is as wide as the bit both ways, so the bit touches all four sides at every angle. If its
+corners are evenly spread, a turn from one to the next cuts all it ever will; otherwise that takes up
+to a whole turn.
 
 | Corners | Cut |
 |---|---|
@@ -65,6 +78,8 @@ has reached. For three corners the exact share is `2√3 + π/6 - 3 = 0.98770`.
 - `src/cover.js`: the cover over its hole
 - `src/roll.js`: rolling without slipping
 - `src/drill.js`: the bit in its square, and how much it cuts
+- `src/own.js`: moving corners, `src/editor.js`: the picture to drag them in
+- `src/link.js`: a shape in the page's address, `src/sheet.js`: the file to print
 - `src/draw.js`: the pictures
 - `src/readout.js`: the sentences
 - `src/main.js`: the cover and the rollers, `src/bench.js`: the drill, `src/page.js`: canvas, dragging and playing
