@@ -23,15 +23,22 @@ function element(attrs = {}) {
   return el;
 }
 
+let saves = 0;
 const byId = {};
 for (const m of html.matchAll(/<\w+\b([^>]*)\bid="([\w-]+)"([^>]*)>/g)) {
   byId[m[2]] = element({ value: (`${m[1]} ${m[3]}`.match(/\bvalue="([^"]*)"/) || [])[1] });
 }
-globalThis.document = { getElementById: (id) => byId[id], createElement: () => element() };
+globalThis.document = { getElementById: (id) => byId[id], createElement: () => element({ click: () => { saves += 1; } }) };
 let frame = null;
 globalThis.requestAnimationFrame = (fn) => { frame = fn; return 1; };
 globalThis.cancelAnimationFrame = () => { frame = null; };
 
+const onWindow = {};
+globalThis.addEventListener = (type, fn) => { onWindow[type] = fn; };
+globalThis.location = { hash: '', href: 'page' };
+globalThis.history = { replaceState: (_, __, hash) => { location.hash = hash; } };
+let copied = 0;
+Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: { writeText: async () => { copied += 1; } } } });
 let redraw = null;
 globalThis.matchMedia = () => ({ matches: false, addEventListener: (_, fn) => { redraw = fn; } });
 
@@ -177,4 +184,77 @@ test('a square bit cannot be turned', () => {
   assert.equal(byId.bore.disabled, false);
   set('drilled', 360);
   assert.match(byId.bored.textContent, /82\.3%/);
+});
+
+const chosen = () => byId.shapes.children.find((button) => button.attributes['aria-pressed'] === 'true').value;
+
+test('a shape of your own is taken over by the rest of the page', () => {
+  press('3');
+  byId['start-7'].dispatch('click');
+  assert.equal(chosen(), 'own');
+  assert.equal(byId.corner.max, '7');
+  assert.match(byId.rods.textContent, /^Each of the 7 lines is 60 cm long/);
+  const even = byId.shape.textContent;
+  set('corner', 3);
+  for (let i = 0; i < 6; i += 1) byId.east.dispatch('click');
+  assert.notEqual(byId.shape.textContent, even);
+  assert.match(byId.falls.textContent, /^It cannot fall in/);
+  assert.match(byId.plank.textContent, /60\.0 cm up/);
+  set('drilled', 90);
+  assert.match(byId.bored.textContent, /still cutting/);
+  set('drilled', 360);
+  assert.match(byId.bored.textContent, /After 360° there is nothing more to cut/);
+});
+
+test('a corner is dragged, and only by the finger that holds it', () => {
+  byId['start-5'].dispatch('click');
+  press('3');
+  // The top corner of five.
+  const top = [500, 210 - 330 * 0.5257];
+  touch('down', 'own', ...top);
+  assert.equal(chosen(), '3');
+  let scrolls = true;
+  byId.own.dispatch('touchstart', { preventDefault: () => { scrolls = false; } });
+  assert.equal(scrolls, false);
+  touch('move', 'own', top[0] + 20, top[1], 2);
+  assert.equal(chosen(), '3');
+  touch('move', 'own', top[0] + 20, top[1]);
+  assert.equal(chosen(), 'own');
+  const pulled = byId.shape.textContent;
+  touch('up', 'own', top[0] + 20, top[1]);
+  assert.equal(byId.shape.textContent, pulled);
+  touch('move', 'own', 0, 0);
+  assert.equal(byId.shape.textContent, pulled);
+  touch('down', 'own', 20, 20);
+  scrolls = true;
+  byId.own.dispatch('touchstart', { preventDefault: () => { scrolls = false; } });
+  assert.equal(scrolls, true);
+});
+
+test('a link brings the shape back', async () => {
+  byId['start-9'].dispatch('click');
+  byId.shuffle.dispatch('click');
+  set('round', 12);
+  const said = byId.shape.textContent;
+  byId.copy.dispatch('click');
+  await null;
+  assert.equal(copied, 1);
+  assert.equal(byId.taken.textContent, 'Copied.');
+  press('square');
+  assert.equal(byId.taken.textContent, '');
+  onWindow.hashchange();
+  assert.equal(chosen(), 'own');
+  assert.equal(byId.round.value, '12');
+  assert.equal(byId.shape.textContent, said);
+  location.hash = '#shape=nonsense';
+  onWindow.hashchange();
+  assert.equal(byId.shape.textContent, said);
+});
+
+test('any chosen cover can be saved', () => {
+  for (const kind of ['3', 'square', 'own']) {
+    press(kind);
+    byId.save.dispatch('click');
+  }
+  assert.equal(saves, 3);
 });
