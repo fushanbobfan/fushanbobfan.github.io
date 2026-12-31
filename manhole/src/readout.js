@@ -34,3 +34,15 @@ export function rollText(shape, turned) {
 
 export const widthText = (shape, stood) => `${degrees(stood)}°, ${cm(width(shape, stood))} wide`;
 export const angleText = (angle) => `${degrees(angle)}°`;
+
+const percent = (part) => `${(part * 100).toFixed(1)}%`;
+
+// `part` is the share of the square that a full turn cuts.
+export function drillText(shape, turned, part) {
+  if (!isEven(shape)) return 'A square bit fills the square and cannot turn in it at all.';
+  if (shape.area > Math.PI / 4 - 1e-9) return `A round bit cuts ${percent(part)} of the square, however long it turns.`;
+  const enough = 720 / shape.arcs.length;
+  const so = angleText(turned);
+  if (degrees(turned) < enough) return `Turned ${so}, and still cutting. The bit touches all four sides.`;
+  return `Turned ${so}. After ${Math.round(enough)}° there is nothing more to cut: ${percent(part)} of the square is gone. A round bit cuts ${percent(Math.PI / 4)}.`;
+}
