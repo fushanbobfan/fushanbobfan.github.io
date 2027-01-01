@@ -1,0 +1,24 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { edgeText, landingText, spare } from '../src/readout.js';
+
+const turned = (angle) => ({ turn: (angle * Math.PI) / 180, time: 0.5 });
+
+test('the side is right all the way round', () => {
+  for (const [angle, side] of [[0, 'up'], [80, 'up'], [100, 'down'], [180, 'down'], [260, 'down'], [280, 'up'], [360, 'up'], [460, 'down']]) {
+    assert.match(landingText(turned(angle)), new RegExp(`^Butter side ${side}\\. It has turned ${angle}°`));
+  }
+});
+
+test('a landing near the edge is called close', () => {
+  for (const [angle, left] of [[0, 90], [85, 5], [95, 5], [180, 90], [262, 8], [290, 20]]) {
+    assert.ok(Math.abs(spare(turned(angle).turn) - left) < 1e-9);
+    assert.equal(/either way/.test(landingText(turned(angle))), left < 10);
+  }
+});
+
+test('the start at the edge is told both ways', () => {
+  const end = { time: 0.179, turn: 0.89, spin: 2 * Math.PI };
+  assert.match(edgeText({ end, slipped: Math.PI / 12 }), /^It tips by 15° before .* after 0\.18 s at 51°.* 1\.0 turns a second/);
+  assert.match(edgeText({ end, slipped: null }), /^It slides from the start/);
+});
