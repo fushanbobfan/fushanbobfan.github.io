@@ -102,7 +102,8 @@ test('the colour under a spot is the side that the spot gives', () => {
         const [x, y] = onMap(axis, SLICE, valueOf(axis, SLICE, column), heightOf(row));
         const [colour] = cells.findLast(([, left, top, wide, high]) => x >= left && x < left + wide && y >= top && y < top + high);
         const down = butterDown(landing(tip({ ...SLICE, [axis]: valueOf(axis, SLICE, column) }), heightOf(row)).turn);
-        assert.equal(colour, down ? COLOURS.light.butter : COLOURS.light.safe, `${axis} ${column} ${row}`);
+        const [, red, blue] = colour.match(/rgb\((\d+),\d+,(\d+)\)/).map(Number);
+        assert.equal(red > blue, down, `${axis} ${column} ${row}`);
       }
     }
   }

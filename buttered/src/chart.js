@@ -25,6 +25,12 @@ export const shade = (turn) => {
   return { down: down > 0, strength: 0.45 + 0.55 * Math.min(1, Math.abs(down) * 1.5) };
 };
 
+// A colour thinned with another. Cells that overlap a little would show as stripes if they were see-through.
+function mix(colour, other, strength) {
+  const part = (hex, i) => parseInt(hex.slice(i, i + 2), 16);
+  return `rgb(${[1, 3, 5].map((i) => Math.round(part(colour, i) * strength + part(other, i) * (1 - strength))).join(',')})`;
+}
+
 export function drawMap(ctx, { axis, slice, height, cells }, colours) {
   const { left, right, top, foot } = MAP;
   ctx.fillStyle = colours.wall;
@@ -37,9 +43,8 @@ export function drawMap(ctx, { axis, slice, height, cells }, colours) {
   ctx.clip();
   cells.forEach((turns, i) => turns.forEach((turn, row) => {
     const { down, strength } = shade(turn);
-    ctx.globalAlpha = strength;
-    ctx.fillStyle = down ? colours.butter : colours.safe;
-    ctx.fillRect(left + (i - 0.5) * wide, foot - (row + 1.5) * high, wide, row ? high : 2 * high);
+    ctx.fillStyle = mix(down ? colours.butter : colours.safe, colours.wall, strength);
+    ctx.fillRect(left + (i - 0.5) * wide, foot - (row + 1.5) * high, wide + 0.5, row ? high + 0.5 : 2 * high);
   }));
   ctx.restore();
 
