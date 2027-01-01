@@ -68,6 +68,7 @@ canvas {
 .row { display: flex; flex-wrap: wrap; gap: 8px; }
 .tick { display: flex; align-items: center; gap: 8px; }
 .tick input { width: 18px; height: 18px; accent-color: var(--accent); }
+#map { cursor: crosshair; touch-action: pan-y; }
 main li { max-width: 68ch; margin: 6px 0; }
 .field { flex: 1 1 220px; display: flex; flex-direction: column; gap: 6px; }
 .field label { font-size: 0.93rem; color: var(--muted); }

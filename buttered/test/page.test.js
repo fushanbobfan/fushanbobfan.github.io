@@ -68,3 +68,22 @@ test('the moment can be set by hand, and a slider stops the film', () => {
   assert.equal(page.frame, null);
   page.redraw();
 });
+
+test('a spot picked on the map moves the sliders, for each of the three maps', () => {
+  reset();
+  assert.match(byId.saved.textContent, /^From 75 cm the butter stays up with its middle 0\.95 to 2\.63 cm/);
+  for (const button of byId.axes.children) {
+    reset();
+    button.dispatch('click');
+    assert.deepEqual(byId.axes.children.map((b) => b.attributes['aria-pressed'] === 'true'), byId.axes.children.map((b) => b === button));
+    byId.map.dispatch('pointerdown', { clientX: 530, clientY: 215, pointerId: 1, button: 0 });
+    assert.equal(byId.height.value, '150');
+    assert.notEqual(Number(byId[button.value].value), STARTS[button.value]);
+    byId.map.dispatch('pointermove', { clientX: 530, clientY: 410, pointerId: 2 });
+    assert.equal(byId.height.value, '150');
+    byId.map.dispatch('pointermove', { clientX: 530, clientY: 410, pointerId: 1 });
+    assert.equal(byId.height.value, '5');
+    byId.map.dispatch('pointerup', { pointerId: 1 });
+  }
+  reset();
+});

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { landing, tip } from '../src/fall.js';
 import { COLOURS, SCENE, drawFall, settle, slice } from '../src/draw.js';
 
-// A canvas that remembers where the ends of the slices went, and how many lines the wall took.
+// A canvas that remembers where the corners of the slices went, and how many lines the wall took.
 function canvas() {
   const ends = [];
   let at = null;
@@ -14,7 +14,12 @@ function canvas() {
     rotate: (turn) => { turned = turn; },
     restore: () => { at = null; },
     lineTo: () => { lines += 1; if (lines > 9999) throw new Error('endless wall'); },
-    fillRect: (x, y, w) => { if (at) for (const end of [x, x + w]) ends.push([at[0] + end * Math.cos(turned), at[1] + end * Math.sin(turned)]); },
+    fillRect: (x, y, w, h) => {
+      if (!at) return;
+      for (const along of [x, x + w]) {
+        for (const up of [y, y + h]) ends.push([at[0] + along * Math.cos(turned) - up * Math.sin(turned), at[1] + along * Math.sin(turned) + up * Math.cos(turned)]);
+      }
+    },
   };
   return { ctx: new Proxy({}, { get: (_, name) => does[name] ?? (() => {}), set: () => true }), ends };
 }
@@ -48,7 +53,7 @@ test('the whole slice stays in the picture, for every setting', () => {
             const { ctx, ends } = canvas();
             drawFall(ctx, { tipped, height, time: 9 }, COLOURS.light);
             assert.ok(ends.length > 0);
-            for (const [x, y] of ends) assert.ok(x > 0 && x < SCENE.width && y > 0 && y < SCENE.floor + 4, `${[height, size, part, speed, rub]}: ${x} ${y}`);
+            for (const [x, y] of ends) assert.ok(x > 0 && x < SCENE.width && y > 0 && y < SCENE.height, `${[height, size, part, speed, rub]}: ${x} ${y}`);
           }
         }
       }

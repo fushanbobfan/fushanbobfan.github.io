@@ -35,3 +35,25 @@ export function film(step) {
   frame = requestAnimationFrame(next);
   return () => cancelAnimationFrame(frame);
 }
+
+// Follow one finger or the mouse, in the drawing's coordinates. `start` returns what to do as it moves.
+export function drag(canvas, { width, height }, start) {
+  let held = null;
+  const at = (event) => {
+    const box = canvas.getBoundingClientRect();
+    return [((event.clientX - box.left) * width) / box.width, ((event.clientY - box.top) * height) / box.height];
+  };
+  canvas.addEventListener('pointerdown', (event) => {
+    if (held || event.button) return;
+    held = { id: event.pointerId, move: start(at(event)) };
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    if (held?.id === event.pointerId) held.move(at(event));
+  });
+  for (const type of ['pointerup', 'pointercancel']) {
+    canvas.addEventListener(type, (event) => {
+      if (held?.id === event.pointerId) held = null;
+    });
+  }
+}

@@ -22,6 +22,8 @@ Run the tests with `npm test` (Node 20 or later).
 
 - **The fall**, drawn every 40 ms, slowed down or at its real pace, with a dial for the turn.
 - **Sliders** for the height of the table, the overhang, a push, the length of the slice and friction.
+- **A map** of every fall: the height of the table against the overhang, the push or the length of the slice.
+  Pick a spot to see that fall, and read below it where the butter stays up.
 
 ## On the edge
 
@@ -38,15 +40,26 @@ At first friction holds the slice and only `θ` changes. It gives out when `tan 
 then on `F = μN` and the slice slides, until its end passes the edge or the edge no longer pushes. In the air
 the spin stays as it is. The side that counts is the one that faces down when the first edge meets the floor.
 
-`src/fall.js` takes steps of 1/20000 s with the midpoint rule. The tests compare it with the formula above,
+`src/fall.js` takes steps of 1/2500 s with the midpoint rule, and a shorter one up to the moment when friction or the edge lets go. The tests compare it with the formula above,
 with the spin that energy gives a slice that cannot slide, and with conservation of energy without friction.
+
+## The map
+
+What happens on the edge does not depend on the height of the table, so one fall serves a whole column: each floor is
+met when the lowest edge of the slice first gets that deep. `src/map.js` also finds where the side changes along
+the line at the chosen height, by halving the gap between two neighbouring columns. For a 10 cm slice let go 75 cm up
+with friction 0.25, the butter stays up with
+
+- its middle 0.95 to 2.63 cm past the edge, or
+- a push of at least 90 cm/s with the middle 0.5 cm out.
 
 Left out: bouncing, air, the thickness of the slice and the weight of the butter.
 
 ## Files
 
 - `src/fall.js`: tipping, sliding, flying and landing
-- `src/draw.js`: the picture
+- `src/map.js`: landings for every height at once, `src/chart.js`: their picture
+- `src/draw.js`: the kitchen
 - `src/readout.js`: the sentences
 - `src/main.js`: the controls, `src/page.js`: canvas and playing
 
