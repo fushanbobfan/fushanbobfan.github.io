@@ -87,3 +87,24 @@ test('a spot picked on the map moves the sliders, for each of the three maps', (
   }
   reset();
 });
+
+test('two hundred breakfasts follow the height, the push and the button', () => {
+  reset();
+  const count = () => {
+    const [, down, share] = byId.tally.textContent.match(/^(\d+) of 200 slices land on their butter from \d+ cm, which is (\d+)%\.$/);
+    assert.equal(Math.round(down / 2), Number(share));
+    return Number(down);
+  };
+  assert.ok(count() > 150);
+  const first = count();
+  byId.again.dispatch('click');
+  assert.notEqual(count(), first);
+  set('hardest', 200);
+  assert.ok(count() < 100);
+  set('hardest', 0);
+  assert.equal(byId['hardest-value'].textContent, 'no push at all');
+  set('height', 30);
+  assert.equal(count(), 200);
+  set('hardest', 50);
+  reset();
+});
