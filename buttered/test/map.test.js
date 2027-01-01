@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { COLOURS } from '../src/draw.js';
 import { butterDown, landing, tip } from '../src/fall.js';
-import { AXES, COLUMNS, ROWS, chart, heightOf, saved, turns, valueOf } from '../src/map.js';
+import { AXES, COLUMNS, FINE, ROWS, chart, heightOf, saved, turns, valueOf } from '../src/map.js';
 import { savedText } from '../src/readout.js';
 import { MAP, drawMap, offMap, onMap, shade } from '../src/chart.js';
 
@@ -26,18 +26,28 @@ test('the map has a landing in every cell along every slider', () => {
   }
 });
 
-test('the stretches that save the butter agree with falls between and beside them', () => {
+test('the stretches hold exactly the settings that save the butter', () => {
+  const slices = [SLICE, { ...SLICE, out: 0.008, speed: 0.05, rub: 0.8 }, { ...SLICE, size: 0.02, out: 0.002, rub: 0.1 }];
   for (const axis of Object.keys(AXES)) {
-    const [low, high] = AXES[axis](SLICE);
-    for (const height of [0.1, 0.45, 0.75, 1.5, 3]) {
-      const found = saved(axis, SLICE, height);
-      const up = (value) => !butterDown(landing(tip({ ...SLICE, [axis]: value }), height).turn);
-      for (let i = 0; i <= 50; i += 1) {
-        const value = low + ((high - low) * i) / 50;
-        if (found.flat().some((end) => Math.abs(end - value) < (high - low) / 1000)) continue;
-        assert.equal(found.some(([a, b]) => value >= a && value <= b), up(value), `${axis} ${height} ${value}`);
+    for (const slice of slices) {
+      const [low, high] = AXES[axis](slice);
+      for (const height of [0.1, 0.47, 0.75, 1.5]) {
+        const found = saved(axis, slice, height);
+        for (let i = Math.ceil(low * FINE[axis]); i <= high * FINE[axis]; i += 7) {
+          const value = i / FINE[axis];
+          const up = !butterDown(landing(tip({ ...slice, [axis]: value }), height).turn);
+          assert.equal(found.some(([a, b]) => value >= a - 1e-9 && value <= b + 1e-9), up, `${axis} ${height} ${value}`);
+        }
       }
     }
+  }
+});
+
+test('each slider moves in the steps that are tried', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const axis of Object.keys(AXES)) {
+    const step = Number(html.match(new RegExp(`id="${axis}"[^>]* step="([\\d.]+)"`))[1]);
+    assert.ok(Math.abs(step * FINE[axis] - 100) < 1e-9, axis);
   }
 });
 
@@ -71,7 +81,10 @@ test('the colour tells the side, and fades where it was close', () => {
   assert.ok(at(95).strength < at(120).strength && at(85).strength < at(60).strength);
 });
 
-test('two changes of side between neighbouring columns are not missed', () => {
+test('bands narrower than a column are not missed', () => {
+  const short = { size: 0.02, out: 0.002, speed: 0.01, rub: 0.1 };
+  assert.ok(butterDown(landing(tip(short), 0.47).turn));
+  assert.ok(!saved('speed', short, 0.47).some(([a, b]) => a <= 0.01 && b >= 0.01));
   const slice = { size: 0.1, out: 0.008, speed: 0.05, rub: 0.8 };
   assert.ok(butterDown(landing(tip({ ...slice, size: 0.025 }), 1.5).turn));
   assert.ok(!saved('size', slice, 1.5).some(([a, b]) => a <= 0.025 && b >= 0.025));

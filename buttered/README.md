@@ -59,8 +59,8 @@ choice, not a measurement of real breakfasts. For 10 cm slices 75 cm up, the mea
 ## The map
 
 What happens on the edge does not depend on the height of the table, so one fall serves a whole column: each floor is
-met when the lowest edge of the slice first gets that deep. `src/map.js` also finds where the side changes along
-the line at the chosen height, by halving the gap between two neighbouring columns. For a 10 cm slice let go 75 cm up
+met when the lowest edge of the slice first gets that deep. `src/map.js` also tries every value that
+the slider can be set to at the chosen height, since a band can be narrower than a column. For a 10 cm slice let go 75 cm up
 with friction 0.25, the butter stays up with
 
 - its middle 0.95 to 2.63 cm past the edge, or
