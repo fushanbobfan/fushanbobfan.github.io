@@ -5,7 +5,7 @@
 // the slice, and `turn` is how far it has tipped. The butter starts on top.
 
 export const G = 9.81;
-const STEP = 1 / 20000;
+const STEP = 1 / 2500;
 const SLOW = 1e-9;
 
 // Everything at one moment on the edge. `push` is what the edge pushes with and `grip` the friction it
@@ -45,21 +45,34 @@ export function tip({ size, out, speed = 0, rub }) {
   let slipped = null;
   let time = 0;
   const path = [{ time, turn: 0, ...middle(state) }];
-  for (let i = 1; ; i += 1) {
-    const { push, grip } = onEdge(state, half);
-    if (push <= 0 || state.out >= half) break;
-    if (held && grip > rub * push) {
+  // What would change: friction gives out, friction has stopped the slide, or the edge lets go.
+  const gone = (at) => onEdge(at, half).push <= 0 || at.out >= half;
+  const gives = (at) => held && onEdge(at, half).grip > rub * onEdge(at, half).push;
+  const stops = (at) => !held && at.speed < 0;
+  const changes = (at) => gone(at) || gives(at) || stops(at);
+  for (let i = 1; !gone(state); i += 1) {
+    if (gives(state)) {
       held = false;
       if (speed <= SLOW) slipped = state.turn;
-    }
-    state = advance(state, half, rub, held, STEP);
-    time = i * STEP;
-    // Friction has stopped a slice that was pushed.
-    if (!held && state.speed < 0) {
+    } else if (stops(state)) {
       state.speed = 0;
       held = true;
     }
-    if (i % 40 === 0) path.push({ time, turn: state.turn, ...middle(state) });
+    let dt = STEP;
+    let next = advance(state, half, rub, held, dt);
+    // Go only as far as the moment of the change.
+    if (changes(next)) {
+      let before = 0;
+      for (let k = 0; k < 24; k += 1) {
+        const mid = (before + dt) / 2;
+        if (changes(advance(state, half, rub, held, mid))) dt = mid;
+        else before = mid;
+      }
+      next = advance(state, half, rub, held, dt);
+    }
+    state = next;
+    time += dt;
+    if (i % 5 === 0) path.push({ time, turn: state.turn, ...middle(state) });
   }
   const end = { time, turn: state.turn, spin: state.spin, ...middle(state) };
   path.push(end);
