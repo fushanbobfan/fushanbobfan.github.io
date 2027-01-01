@@ -1,9 +1,10 @@
 // The landing for every height of the table at once, along one of the sliders.
-import { butterDown, flying, landing, tip } from './fall.js';
+import { flying, landing, tip } from './fall.js';
 
 export const TALLEST = 3;
 export const COLUMNS = 80;
-export const ROWS = 150;
+// One row for every centimetre.
+export const ROWS = 300;
 // How far the middle may hang out, as a share of the slice's length.
 export const MOST_OUT = 0.4;
 
@@ -43,28 +44,45 @@ export function chart(axis, slice) {
   return Array.from({ length: COLUMNS }, (_, i) => turns({ ...slice, [axis]: valueOf(axis, slice, i) }));
 }
 
+// Where between two values the turn is largest, or smallest if `sign` is -1.
+function summit(at, low, high, sign) {
+  let [a, b] = [low, high];
+  for (let i = 0; i < 16; i += 1) {
+    const [left, right] = [a + (b - a) / 3, b - (b - a) / 3];
+    if (sign * at(left) > sign * at(right)) b = right;
+    else a = left;
+  }
+  return (a + b) / 2;
+}
+
 // The stretches of the slider on which the butter stays up at this height, as pairs of ends.
 export function saved(axis, slice, height) {
-  const [low, high] = AXES[axis](slice);
-  const up = (value) => !butterDown(landing(tip({ ...slice, [axis]: value }), height).turn);
-  // Between a value that saves it and one that does not, halve the gap.
-  const border = (a, b) => {
-    let [yes, no] = up(a) ? [a, b] : [b, a];
-    for (let i = 0; i < 9; i += 1) {
-      const mid = (yes + no) / 2;
-      if (up(mid)) yes = mid;
-      else no = mid;
+  const at = (value) => landing(tip({ ...slice, [axis]: value }), height).turn;
+  // Counts the changes of side on the way to a turn. Even is butter up.
+  const band = (turn) => Math.floor(turn / Math.PI + 0.5);
+  const borders = [];
+  // Halve the gap until at most one change is left in it, and then until that is found.
+  const look = (a, from, b, to, depth) => {
+    if (from === to) return;
+    if (depth === 0) {
+      if ((from - to) % 2) borders.push(from % 2 ? b : a);
+      return;
     }
-    return yes;
+    const mid = (a + b) / 2;
+    const there = band(at(mid));
+    look(a, from, mid, there, depth - 1);
+    look(mid, there, b, to, depth - 1);
   };
-  const values = Array.from({ length: COLUMNS }, (_, i) => valueOf(axis, slice, i));
-  const sides = values.map(up);
-  const found = [];
-  sides.forEach((side, i) => {
-    if (!side) return;
-    if (i === 0) found.push([low, high]);
-    else if (!sides[i - 1]) found.push([border(values[i - 1], values[i]), high]);
-    if (i < COLUMNS - 1 && !sides[i + 1]) found[found.length - 1][1] = border(values[i], values[i + 1]);
-  });
-  return found;
+  const columns = Array.from({ length: COLUMNS }, (_, i) => valueOf(axis, slice, i));
+  const landed = columns.map(at);
+  // The turn may rise over a limit and fall back between two columns, so look at its peaks and dips too.
+  const values = columns.flatMap((value, i) => {
+    const [before, after] = [landed[i] - landed[i - 1], landed[i + 1] - landed[i]];
+    return before * after <= 0 ? [value, summit(at, columns[i - 1], columns[i + 1], before > 0 || after < 0 ? 1 : -1)] : [value];
+  }).sort((a, b) => a - b);
+  const bands = values.map((value) => band(at(value)));
+  for (let i = 1; i < values.length; i += 1) look(values[i - 1], bands[i - 1], values[i], bands[i], 12);
+  if (bands[0] % 2 === 0) borders.unshift(values[0]);
+  if (bands.at(-1) % 2 === 0) borders.push(values.at(-1));
+  return Array.from({ length: borders.length / 2 }, (_, i) => borders.slice(2 * i, 2 * i + 2));
 }

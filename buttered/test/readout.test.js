@@ -31,7 +31,9 @@ test('a slice that leans on the table is told apart', () => {
 
 test('the stretches are told in words', () => {
   assert.equal(savedText('speed', [[0.9, 2]], [0, 2], 0.75), 'From 75 cm the butter stays up with a push of at least 90 cm/s.');
-  assert.equal(savedText('out', [[0.001, 0.004], [0.01, 0.02]], [0.001, 0.04], 1), 'From 100 cm the butter stays up with its middle at most 0.4 cm past the edge, or with its middle 1.0 to 2.0 cm past the edge.');
+  assert.equal(savedText('out', [[0.001, 0.004], [0.01, 0.02]], [0.001, 0.04], 1), 'From 100 cm the butter stays up with its middle at most 0.40 cm past the edge, or with its middle 1.00 to 2.00 cm past the edge.');
   assert.equal(savedText('size', [[0.02, 0.2]], [0.02, 0.2], 0.1), 'From 10 cm the butter stays up anywhere along this line.');
+  assert.match(savedText('out', [[0.00943, 0.02638]], [0.001, 0.04], 0.75), /0\.95 to 2\.63 cm/);
+  assert.match(savedText('speed', [[0.5012, 0.5088]], [0, 2], 0.75), /on its butter/);
   assert.match(savedText('size', [], [0.02, 0.2], 1), /on its butter all along this line/);
 });

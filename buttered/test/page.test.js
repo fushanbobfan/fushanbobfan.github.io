@@ -71,7 +71,7 @@ test('the moment can be set by hand, and a slider stops the film', () => {
 
 test('a spot picked on the map moves the sliders, for each of the three maps', () => {
   reset();
-  assert.match(byId.saved.textContent, /^From 75 cm the butter stays up with its middle 0\.9 to 2\.6 cm/);
+  assert.match(byId.saved.textContent, /^From 75 cm the butter stays up with its middle 0\.95 to 2\.63 cm/);
   for (const button of byId.axes.children) {
     reset();
     button.dispatch('click');
