@@ -1,0 +1,14 @@
+{
+  "name": "buttered",
+  "version": "0.1.0",
+  "description": "Why toast lands butter side down: a slice tips over the edge of a table, slides off and falls.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "serve": "node scripts/serve.js"
+  },
+  "keywords": ["toast", "rigid body", "friction", "physics", "visualization", "education"],
+  "license": "MIT",
+  "author": "Jiayi Fan",
+  "private": false
+}

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>buttered · why toast lands butter side down</title>
+  <meta name="description" content="Let a slice of toast tip over the edge of a table and see how far it turns before it meets the floor. Raise the table, push the toast or cut it smaller to save the butter.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>buttered</h1>
+    <p class="lede">Toast seems to land butter side down out of spite. It is the table: from that height a slice has time for
+      about half a turn.</p>
+  </header>
+
+  <main>
+    <section aria-label="The fall">
+      <canvas id="scene" width="1000" height="560" role="img"
+        aria-label="A slice of toast tips over the edge of a table and falls, shown every 40 milliseconds. A dial shows how far it has turned."></canvas>
+      <div class="controls">
+        <div class="row">
+          <button type="button" id="drop" class="main">Let it go</button>
+          <label class="tick"><input id="slow" type="checkbox" checked> Slowed down</label>
+        </div>
+        <div class="field">
+          <label for="moment">Moment: <output id="moment-value" for="moment"></output></label>
+          <input id="moment" type="range" min="0" max="1000" step="1" value="1000">
+        </div>
+        <div class="field">
+          <label for="height">Height of the table: <output id="height-value" for="height"></output></label>
+          <input id="height" type="range" min="5" max="300" step="1" value="75">
+        </div>
+        <div class="field">
+          <label for="out">Middle past the edge by <output id="out-value" for="out"></output></label>
+          <input id="out" type="range" min="0.1" max="4" step="0.1" value="0.5">
+        </div>
+        <div class="field">
+          <label for="speed">Push: <output id="speed-value" for="speed"></output></label>
+          <input id="speed" type="range" min="0" max="200" step="5" value="0">
+        </div>
+        <div class="field">
+          <label for="size">Length of the slice: <output id="size-value" for="size"></output></label>
+          <input id="size" type="range" min="2" max="20" step="1" value="10">
+        </div>
+        <div class="field">
+          <label for="rub">Friction: <output id="rub-value" for="rub"></output></label>
+          <input id="rub" type="range" min="10" max="80" step="1" value="25">
+        </div>
+      </div>
+      <p id="landed" class="now" aria-live="polite"></p>
+      <p id="edge"></p>
+    </section>
+
+    <section aria-label="Why it turns over">
+      <h2>It has no time to finish the turn</h2>
+      <p>Once the middle of the slice is past the edge, its weight pulls it over. It tips, starts to slide, and leaves the table
+        already spinning. In the air nothing speeds the spin up or slows it down, so what is left is a race between the spin
+        and the floor.</p>
+      <p>From 75 cm the floor wins at the wrong moment. The butter is below from a quarter turn to three quarters, and a
+        slice that is let go with its middle half a centimetre past the edge comes down at 233°.</p>
+      <h2>Three ways to save it</h2>
+      <ul>
+        <li><b>Push it hard.</b> If you see it going, do not grab: swipe it off. At one and a half metres a second it is over the
+          edge before it has tipped much, and lands at 53°, butter side up. A gentle push does not help.</li>
+        <li><b>Cut it small.</b> A piece 4 cm long, with its middle 2 mm past the edge, spins fast enough to come round
+          to 358°, almost a whole turn.</li>
+        <li><b>Raise the table.</b> From a metre and a half the whole slice gets round to 320°. Lowering the table works only below some 11 cm.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <p>The slice here is thin, stiff and does not bounce, the edge of the table is sharp, and the air is left out. Robert Matthews
+      worked the problem out in <a href="https://doi.org/10.1088/0143-0807/16/4/005">Tumbling toast, Murphy's Law and the
+      fundamental constants</a> (1995).
+      <a href="https://github.com/fushanbobfan/fushanbobfan.github.io/tree/main/buttered">Source</a>.</p>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
