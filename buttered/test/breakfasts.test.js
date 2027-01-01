@@ -39,7 +39,18 @@ test('the shares are those that the page and the README state', () => {
   const mean = (hardest) => [1, 2, 3, 4, 5].reduce((sum, seed) => sum + shares(breakfasts({ ...SETTING, hardest, seed }))[rowFor(0.75)], 0) / 5;
   const [none, half, two] = [0, 0.5, 2].map(mean);
   for (const [words, share] of [['none', none], ['50 cm/s', half], ['2 m/s', two]]) assert.ok(readme.includes(`| ${words} | ${Math.round(share * 100)}% |`), `${words} ${share}`);
-  assert.ok(Math.abs(none - 0.5) < 0.04 && half > 0.8 && Math.abs(two - 1 / 3) < 0.05);
+  // "some six in seven", "a little more than half", "less than a third", "every one"
+  assert.ok(Math.abs(half - 6 / 7) < 0.02 && none > 0.5 && none < 0.58 && two > 0.27 && two < 1 / 3);
+  for (const seed of [1, 2, 3, 4, 5]) assert.equal(shares(breakfasts({ size: 0.2, hardest: 0, seed }))[rowFor(0.75)], 1);
+});
+
+test('the count is for the height that is set, to the centimetre', () => {
+  for (const [size, height] of [[0.02, 0.05], [0.1, 0.75], [0.1, 1.11]]) {
+    const setting = { ...SETTING, size };
+    const alone = knocks(setting).filter((slice) => butterDown(landing(tip(slice), height).turn)).length;
+    const counted = breakfasts(setting).filter((side) => side[rowFor(height)]).length;
+    assert.ok(Math.abs(alone - counted) <= 1, `${size} ${height}: ${alone} ${counted}`);
+  }
 });
 
 test('a height finds its row', () => {

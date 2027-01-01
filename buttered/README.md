@@ -52,7 +52,7 @@ choice, not a measurement of real breakfasts. For 10 cm slices 75 cm up, the mea
 
 | Hardest push | Butter down |
 |---|---|
-| none | 51% |
+| none | 54% |
 | 50 cm/s | 86% |
 | 2 m/s | 30% |
 
