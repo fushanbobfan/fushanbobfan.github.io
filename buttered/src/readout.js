@@ -20,3 +20,24 @@ export function edgeText({ end, slipped }, { leaning } = {}) {
   const rate = (end.spin / (2 * Math.PI)).toFixed(1);
   return `${start}, and leaves the edge after ${end.time.toFixed(2)} s at ${Math.round(degrees(end.turn))}°. From then on nothing changes its spin of ${rate} turns a second.`;
 }
+
+const AXIS_WORDS = {
+  out: { one: 'with its middle', unit: 'cm past the edge', digits: 1 },
+  speed: { one: 'with a push of', unit: 'cm/s', digits: 0 },
+  size: { one: 'if the slice is', unit: 'cm long', digits: 1 },
+};
+
+// Where along the map the butter stays up at the height that is set. `ends` are the ends of the map.
+export function savedText(axis, found, [low, high], height) {
+  const from = `From ${Math.round(height * 100)} cm`;
+  if (!found.length) return `${from} it lands on its butter all along this line.`;
+  const { one, unit, digits } = AXIS_WORDS[axis];
+  const say = (value) => (value * 100).toFixed(digits);
+  const parts = found.map(([a, b]) => {
+    if (a === low && b === high) return 'anywhere along this line';
+    if (a === low) return `${one} at most ${say(b)} ${unit}`;
+    if (b === high) return `${one} at least ${say(a)} ${unit}`;
+    return `${one} ${say(a)} to ${say(b)} ${unit}`;
+  });
+  return `${from} the butter stays up ${parts.join(', or ')}.`;
+}

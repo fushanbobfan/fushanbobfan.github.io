@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { edgeText, landingText, spare } from '../src/readout.js';
+import { edgeText, landingText, savedText, spare } from '../src/readout.js';
 
 const turned = (angle) => ({ turn: (angle * Math.PI) / 180, time: 0.5 });
 
@@ -27,4 +27,11 @@ test('a slice that leans on the table is told apart', () => {
   const spot = { ...turned(16), leaning: true };
   assert.match(landingText(spot), /^Butter side up\. It has tipped by only 16° .* still leans on the table/);
   assert.match(edgeText({ end: {}, slipped: null }, spot), /too low/);
+});
+
+test('the stretches are told in words', () => {
+  assert.equal(savedText('speed', [[0.9, 2]], [0, 2], 0.75), 'From 75 cm the butter stays up with a push of at least 90 cm/s.');
+  assert.equal(savedText('out', [[0.001, 0.004], [0.01, 0.02]], [0.001, 0.04], 1), 'From 100 cm the butter stays up with its middle at most 0.4 cm past the edge, or with its middle 1.0 to 2.0 cm past the edge.');
+  assert.equal(savedText('size', [[0.02, 0.2]], [0.02, 0.2], 0.1), 'From 10 cm the butter stays up anywhere along this line.');
+  assert.match(savedText('size', [], [0.02, 0.2], 1), /on its butter all along this line/);
 });
