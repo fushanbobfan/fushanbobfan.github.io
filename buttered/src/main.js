@@ -43,7 +43,7 @@ function set() {
   stop();
   const size = number('size') / 100;
   // A slice cannot hang out further than its own end.
-  $('out').max = String(Math.round(number('size') * 4) / 10);
+  $('out').max = String(Math.round(number('size') * 40) / 100);
   const out = number('out') / 100;
   const speed = number('speed') / 100;
   const rub = number('rub') / 100;
@@ -53,9 +53,9 @@ function set() {
   spot = landing(tipped, height);
   time = spot.time + REST;
   $('height-value').textContent = `${number('height')} cm`;
-  $('out-value').textContent = `${number('out').toFixed(1)} cm`;
+  $('out-value').textContent = `${number('out').toFixed(2)} cm`;
   $('speed-value').textContent = speed ? `${number('speed')} cm/s` : 'none, just let go';
-  $('size-value').textContent = `${number('size')} cm`;
+  $('size-value').textContent = `${number('size').toFixed(1)} cm`;
   $('rub-value').textContent = rub.toFixed(2);
   $('landed').textContent = landingText(spot);
   $('edge').textContent = edgeText(tipped, spot);
