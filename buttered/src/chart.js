@@ -1,0 +1,69 @@
+// The picture of the map.
+import { AXES, COLUMNS, ROWS, TALLEST } from './map.js';
+
+export const MAP = { width: 1000, height: 480, left: 80, right: 980, top: 20, foot: 410 };
+const TITLES = { out: 'middle past the edge, in cm', speed: 'push, in cm/s', size: 'length of the slice, in cm' };
+const TICKS = { out: 1, speed: 25, size: 2 };
+
+// A spot on the picture as a value along the bottom and a height, and back.
+export function onMap(axis, slice, value, height) {
+  const [low, high] = AXES[axis](slice);
+  return [MAP.left + ((value - low) / (high - low)) * (MAP.right - MAP.left), MAP.foot - (height / TALLEST) * (MAP.foot - MAP.top)];
+}
+export function offMap(axis, slice, x, y) {
+  const [low, high] = AXES[axis](slice);
+  const within = (share) => Math.max(0, Math.min(1, share));
+  return {
+    value: low + within((x - MAP.left) / (MAP.right - MAP.left)) * (high - low),
+    height: within((MAP.foot - y) / (MAP.foot - MAP.top)) * TALLEST,
+  };
+}
+
+// Butter or blue, fainter the closer the slice came to landing on its other side.
+export const shade = (turn) => {
+  const down = -Math.cos(turn);
+  return { down: down > 0, strength: 0.45 + 0.55 * Math.min(1, Math.abs(down) * 1.5) };
+};
+
+export function drawMap(ctx, { axis, slice, height, cells }, colours) {
+  const { left, right, top, foot } = MAP;
+  ctx.fillStyle = colours.wall;
+  ctx.fillRect(0, 0, MAP.width, MAP.height);
+  const [wide, high] = [(right - left) / COLUMNS, (foot - top) / ROWS];
+  cells.forEach((turns, i) => turns.forEach((turn, row) => {
+    const { down, strength } = shade(turn);
+    ctx.globalAlpha = strength;
+    ctx.fillStyle = down ? colours.butter : colours.safe;
+    ctx.fillRect(left + i * wide, foot - (row + 1) * high, wide + 0.5, high + 0.5);
+  }));
+  ctx.globalAlpha = 1;
+
+  ctx.fillStyle = colours.words;
+  ctx.strokeStyle = colours.words;
+  ctx.font = '20px "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'center';
+  const [from, to] = AXES[axis](slice).map((value) => value * 100);
+  for (let tick = Math.ceil(from / TICKS[axis]) * TICKS[axis]; tick <= to + 1e-9; tick += TICKS[axis]) {
+    ctx.fillText(String(tick), onMap(axis, slice, tick / 100, 0)[0], foot + 26);
+  }
+  ctx.fillText(TITLES[axis], (left + right) / 2, foot + 56);
+  ctx.textAlign = 'right';
+  for (let tick = 0; tick <= TALLEST; tick += 1) ctx.fillText(`${tick} m`, left - 10, onMap(axis, slice, from / 100, tick)[1] + 7);
+
+  // Where the sliders are now.
+  const [x, y] = onMap(axis, slice, slice[axis], height);
+  ctx.lineWidth = 2;
+  ctx.setLineDash([8, 6]);
+  ctx.beginPath();
+  ctx.moveTo(left, y);
+  ctx.lineTo(right, y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.arc(x, y, 9, 0, 2 * Math.PI);
+  ctx.fillStyle = colours.knob;
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = colours.wall;
+  ctx.stroke();
+}

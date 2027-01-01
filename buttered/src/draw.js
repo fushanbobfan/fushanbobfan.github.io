@@ -5,8 +5,8 @@ const TURN = 2 * Math.PI;
 const THICK = 0.012;
 
 export const COLOURS = {
-  light: { wall: '#d9e5ea', tile: '#c6d6dd', floor: '#8b6f5c', board: '#725847', wood: '#b98a5a', leg: '#9a6f45', crust: '#8a5426', bread: '#e2b575', butter: '#f6cf2f', knob: '#a3203f', words: '#22343c' },
-  dark: { wall: '#1f2b31', tile: '#2a3940', floor: '#4a3a30', board: '#372a22', wood: '#8a6540', leg: '#6b4d30', crust: '#6e431f', bread: '#c79a5d', butter: '#f6cf2f', knob: '#ff8aa4', words: '#e6eef1' },
+  light: { wall: '#d9e5ea', tile: '#c6d6dd', floor: '#8b6f5c', board: '#725847', wood: '#b98a5a', leg: '#9a6f45', crust: '#8a5426', bread: '#e2b575', butter: '#f6cf2f', safe: '#4d8fb0', knob: '#a3203f', words: '#22343c' },
+  dark: { wall: '#1f2b31', tile: '#2a3940', floor: '#4a3a30', board: '#372a22', wood: '#8a6540', leg: '#6b4d30', crust: '#6e431f', bread: '#c79a5d', butter: '#f6cf2f', safe: '#3f7f9f', knob: '#ff5c80', words: '#e6eef1' },
 };
 
 // Pixels to a metre, so that the table fills the picture whatever its height, and the slice lands in

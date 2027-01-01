@@ -1,0 +1,67 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { butterDown, landing, tip } from '../src/fall.js';
+import { AXES, COLUMNS, ROWS, chart, heightOf, saved, turns, valueOf } from '../src/map.js';
+import { MAP, offMap, onMap, shade } from '../src/chart.js';
+
+const SLICE = { size: 0.1, out: 0.005, speed: 0, rub: 0.25 };
+
+test('one fall gives the same landing as a floor at each height', () => {
+  for (const slice of [SLICE, { ...SLICE, speed: 0.4 }, { ...SLICE, size: 0.2, out: 0.06 }, { ...SLICE, size: 0.03 }]) {
+    const tipped = tip(slice);
+    turns(slice).forEach((turn, row) => {
+      assert.ok(Math.abs(turn - landing(tipped, heightOf(row)).turn) < 0.002, `${JSON.stringify(slice)} row ${row}`);
+    });
+  }
+});
+
+test('the map has a landing in every cell along every slider', () => {
+  for (const axis of Object.keys(AXES)) {
+    const cells = chart(axis, SLICE);
+    assert.equal(cells.length, COLUMNS);
+    for (const column of cells) assert.ok(column.length === ROWS && column.every(Number.isFinite));
+  }
+});
+
+test('the stretches that save the butter agree with falls between and beside them', () => {
+  for (const axis of Object.keys(AXES)) {
+    const [low, high] = AXES[axis](SLICE);
+    for (const height of [0.1, 0.45, 0.75, 1.5, 3]) {
+      const found = saved(axis, SLICE, height);
+      const up = (value) => !butterDown(landing(tip({ ...SLICE, [axis]: value }), height).turn);
+      for (let i = 0; i <= 50; i += 1) {
+        const value = low + ((high - low) * i) / 50;
+        if (found.flat().some((end) => Math.abs(end - value) < (high - low) / 1000)) continue;
+        assert.equal(found.some(([a, b]) => value >= a && value <= b), up(value), `${axis} ${height} ${value}`);
+      }
+    }
+  }
+});
+
+test('the stretches at 75 cm are those in the README', () => {
+  const at = (axis) => saved(axis, SLICE, 0.75).map((ends) => ends.map((end) => Math.round(end * 1000)));
+  assert.deepEqual(at('out'), [[9, 26]]);
+  assert.deepEqual(at('speed'), [[893, 2000]]);
+});
+
+test('a slice on the map never hangs out past what the sliders allow', () => {
+  for (const out of [0.001, 0.02, 0.08]) {
+    const slice = { ...SLICE, size: 0.2, out };
+    assert.ok(out <= 0.4 * valueOf('size', slice, 0) + 1e-12);
+  }
+});
+
+test('a spot on the picture is the fall it stands for', () => {
+  for (const axis of Object.keys(AXES)) {
+    const value = valueOf(axis, SLICE, 30);
+    const spot = offMap(axis, SLICE, ...onMap(axis, SLICE, value, 0.75));
+    assert.ok(Math.abs(spot.value - value) < 1e-9 && Math.abs(spot.height - 0.75) < 1e-9);
+  }
+  assert.deepEqual(offMap('speed', SLICE, MAP.width, -9), { value: 2, height: 3 });
+});
+
+test('the colour tells the side, and fades where it was close', () => {
+  const at = (angle) => shade((angle * Math.PI) / 180);
+  assert.deepEqual([at(0).down, at(180).down, at(360).down], [false, true, false]);
+  assert.ok(at(95).strength < at(120).strength && at(85).strength < at(60).strength);
+});
