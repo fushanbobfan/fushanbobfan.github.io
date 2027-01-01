@@ -7,7 +7,7 @@ Gallery: https://fushanbobfan.github.io/
 
 | Project | What it shows | Folder |
 |---|---|---|
-| [buttered](https://fushanbobfan.github.io/buttered/) | Why toast lands butter side down: tip a slice over the edge of a table, watch how far it turns before it meets the floor, and find the push, the size or the height that saves it. | [`buttered/`](buttered/) |
+| [buttered](https://fushanbobfan.github.io/buttered/) | Why toast lands butter side down: tip a slice over the edge of a table, see every fall on one map by height and overhang, push or size, and knock off two hundred slices to count the butter. | [`buttered/`](buttered/) |
 | [manhole](https://fushanbobfan.github.io/manhole/) | Why a manhole cover need not be round: stand covers with three, five or seven corners over their own holes, roll a plank on them, drill square holes with them, and drag the corners to make your own. | [`manhole/`](manhole/) |
 | [askance](https://fushanbobfan.github.io/askance/) | Why a smear on paper turns into a cat in a shiny can: draw a picture, see how a round mirror needs it bent, lay it flat so that it seems to stand up, and print either to try at home. | [`askance/`](askance/) |
 | [corbel](https://fushanbobfan.github.io/corbel/) | How far bricks can lean past the edge of a table without glue: push them out one by one, add counterweights, and search for the pile that reaches furthest before it falls. | [`corbel/`](corbel/) |
