@@ -29,14 +29,19 @@ export function drawMap(ctx, { axis, slice, height, cells }, colours) {
   const { left, right, top, foot } = MAP;
   ctx.fillStyle = colours.wall;
   ctx.fillRect(0, 0, MAP.width, MAP.height);
-  const [wide, high] = [(right - left) / COLUMNS, (foot - top) / ROWS];
+  // Each cell lies round the spot it stands for, so the outermost stick out by half and are cut off.
+  const [wide, high] = [(right - left) / (COLUMNS - 1), (foot - top) / ROWS];
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(left, top, right - left, foot - top);
+  ctx.clip();
   cells.forEach((turns, i) => turns.forEach((turn, row) => {
     const { down, strength } = shade(turn);
     ctx.globalAlpha = strength;
     ctx.fillStyle = down ? colours.butter : colours.safe;
-    ctx.fillRect(left + i * wide, foot - (row + 1) * high, wide + 0.5, high + 0.5);
+    ctx.fillRect(left + (i - 0.5) * wide, foot - (row + 1.5) * high, wide, row ? high : 2 * high);
   }));
-  ctx.globalAlpha = 1;
+  ctx.restore();
 
   ctx.fillStyle = colours.words;
   ctx.strokeStyle = colours.words;
