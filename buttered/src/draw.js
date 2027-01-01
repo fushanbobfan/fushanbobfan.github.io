@@ -3,6 +3,8 @@ import { landing, spotAt } from './fall.js';
 export const SCENE = { width: 1000, height: 560, edge: 400, top: 70, floor: 510, rim: 12 };
 const TURN = 2 * Math.PI;
 const THICK = 0.012;
+// In pixels. A small piece is cut from a thinner slice.
+const thickness = (half, scale) => Math.max(7, Math.min(THICK, half * 0.4) * scale);
 
 export const COLOURS = {
   light: { wall: '#d9e5ea', tile: '#c6d6dd', floor: '#8b6f5c', board: '#725847', wood: '#b98a5a', leg: '#9a6f45', crust: '#8a5426', bread: '#e2b575', butter: '#f6cf2f', safe: '#4d8fb0', knob: '#a3203f', words: '#22343c' },
@@ -34,7 +36,7 @@ export function slice(tipped, spot, height, time) {
 
 // A slice of toast, buttered on the side that is up at the start.
 export function toast(ctx, at, { half, turn, scale, colours }) {
-  const [long, thick] = [half * 2 * scale, Math.max(7, THICK * scale)];
+  const [long, thick] = [half * 2 * scale, thickness(half, scale)];
   ctx.save();
   ctx.translate(...at);
   ctx.rotate(turn);
@@ -80,7 +82,7 @@ export function drawFall(ctx, { tipped, height, time }, colours) {
   const scale = scaleFor(tipped, spot, height);
   const top = SCENE.floor - height * scale;
   const at = ({ x, y }) => [SCENE.edge + x * scale, top + y * scale];
-  kitchen(ctx, { top, scale, thick: Math.max(7, THICK * scale) }, colours);
+  kitchen(ctx, { top, scale, thick: thickness(half, scale) }, colours);
 
   // Where it has been, every 40 ms.
   ctx.globalAlpha = 0.3;
