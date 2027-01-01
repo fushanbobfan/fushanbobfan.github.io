@@ -108,3 +108,14 @@ test('the colour under a spot is the side that the spot gives', () => {
     }
   }
 });
+
+test('a column reaches half way to its neighbours on both sides', () => {
+  const lefts = [];
+  const ctx = new Proxy({}, { get: (_, name) => (...args) => { if (name === 'fillRect' && args[2] < 20) lefts.push(args); }, set: () => true });
+  drawMap(ctx, { axis: 'speed', slice: SLICE, height: 0.75, cells: chart('speed', SLICE) }, COLOURS.light);
+  for (const column of [1, 40]) {
+    const [x] = onMap('speed', SLICE, valueOf('speed', SLICE, column), 1);
+    const [left, , wide] = lefts[column * ROWS];
+    assert.ok(Math.abs(left + wide / 2 - x) < 0.5, `${left} ${wide} ${x}`);
+  }
+});
