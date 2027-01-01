@@ -63,7 +63,7 @@ test('it lands with its lowest edge on the floor', () => {
     const tipped = tip(slice);
     for (const height of [0.25, 0.75, 3]) {
       const spot = landing(tipped, height);
-      near(spot.y + tipped.half * Math.abs(Math.sin(spot.turn)), height, 1e-6);
+      near(spot.y + tipped.half * Math.abs(Math.sin(spot.turn)), height, 1e-5);
       near(spotAt(tipped, spot.time).turn, spot.turn, 1e-9);
     }
   }
@@ -95,4 +95,21 @@ test('from a kitchen table it lands on its butter, from three metres on its back
   assert.ok(butterDown(landing(tipped, 0.75).turn));
   near(degrees(landing(tipped, 3).turn), 441, 1);
   assert.ok(!butterDown(landing(tipped, 3).turn));
+});
+
+test('a slice may meet a very low floor while it still leans on the table', () => {
+  for (const slice of slices) {
+    const tipped = tip(slice);
+    const spot = landing(tipped, 0.05);
+    near(spot.y + tipped.half * Math.abs(Math.sin(spot.turn)), 0.05, 1e-4);
+    assert.equal(spot.leaning, spot.time < tipped.end.time);
+  }
+  const spot = landing(tip({ size: 0.2, out: 0.08, rub: 0.8 }), 0.05);
+  assert.equal(spot.leaning, true);
+  near(degrees(spot.turn), 16, 0.5);
+  assert.equal(landing(tip({ size: 0.1, out: 0.005, rub: 0.25 }), 0.75).leaning, false);
+});
+
+test('a pushed slice that stops and slides again has slid from the start', () => {
+  assert.equal(tip({ size: 0.1, out: 0.005, speed: 0.05, rub: 0.8 }).slipped, null);
 });

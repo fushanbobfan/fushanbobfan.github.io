@@ -22,3 +22,9 @@ test('the start at the edge is told both ways', () => {
   assert.match(edgeText({ end, slipped: Math.PI / 12 }), /^It tips by 15° before .* after 0\.18 s at 51°.* 1\.0 turns a second/);
   assert.match(edgeText({ end, slipped: null }), /^It slides from the start/);
 });
+
+test('a slice that leans on the table is told apart', () => {
+  const spot = { ...turned(16), leaning: true };
+  assert.match(landingText(spot), /^Butter side up\. It has tipped by only 16° .* still leans on the table/);
+  assert.match(edgeText({ end: {}, slipped: null }, spot), /too low/);
+});

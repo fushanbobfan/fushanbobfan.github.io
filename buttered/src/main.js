@@ -40,7 +40,7 @@ function set() {
   $('size-value').textContent = `${number('size')} cm`;
   $('rub-value').textContent = rub.toFixed(2);
   $('landed').textContent = landingText(spot);
-  $('edge').textContent = edgeText(tipped);
+  $('edge').textContent = edgeText(tipped, spot);
   draw();
 }
 

@@ -37,7 +37,7 @@ const middle = ({ out, speed, turn, spin }) => {
 
 // The time on the edge, from the moment the slice is let go until the edge no longer touches it.
 // `size` is the length of the slice, `out` its overhang past its middle, `speed` how fast it moves off.
-// `slipped` is the turn at which it began to slide, or null if it slid from the start.
+// `slipped` is the turn at which it began to slide, or null if the push had it sliding from the start.
 export function tip({ size, out, speed = 0, rub }) {
   const half = size / 2;
   let state = { out, speed, turn: 0, spin: 0 };
@@ -50,7 +50,7 @@ export function tip({ size, out, speed = 0, rub }) {
     if (push <= 0 || state.out >= half) break;
     if (held && grip > rub * push) {
       held = false;
-      slipped = state.turn;
+      if (speed <= SLOW) slipped = state.turn;
     }
     state = advance(state, half, rub, held, STEP);
     time = i * STEP;
@@ -76,25 +76,6 @@ export function flying({ end }, later) {
   };
 }
 
-const lowest = (spot, half) => spot.y + half * Math.abs(Math.sin(spot.turn));
-
-// The moment the first edge of the slice meets the floor, `height` below the table.
-export function landing(tipped, height) {
-  const { end, half } = tipped;
-  let after = 0;
-  let before = 0;
-  while (lowest(flying(tipped, after), half) < height) {
-    before = after;
-    after += 1 / 1000;
-  }
-  for (let i = 0; i < 30; i += 1) {
-    const mid = (before + after) / 2;
-    if (lowest(flying(tipped, mid), half) < height) before = mid;
-    else after = mid;
-  }
-  return { ...flying(tipped, after), spin: end.spin };
-}
-
 // The slice at any time before it lands.
 export function spotAt(tipped, time) {
   const { path, end } = tipped;
@@ -103,6 +84,27 @@ export function spotAt(tipped, time) {
   const [a, b] = [path[i - 1], path[i]];
   const part = Math.max(0, (time - a.time) / (b.time - a.time));
   return { time, turn: a.turn + (b.turn - a.turn) * part, x: a.x + (b.x - a.x) * part, y: a.y + (b.y - a.y) * part };
+}
+
+const lowest = (spot, half) => spot.y + half * Math.abs(Math.sin(spot.turn));
+
+// The moment the first edge of the slice meets the floor, `height` below the table. Above a very low
+// floor the slice still leans on the table then.
+export function landing(tipped, height) {
+  const { end, half } = tipped;
+  const met = (time) => lowest(spotAt(tipped, time), half) >= height;
+  let after = 0;
+  let before = 0;
+  while (!met(after)) {
+    before = after;
+    after += 1 / 1000;
+  }
+  for (let i = 0; i < 30; i += 1) {
+    const mid = (before + after) / 2;
+    if (met(mid)) after = mid;
+    else before = mid;
+  }
+  return { ...spotAt(tipped, after), leaning: after < end.time };
 }
 
 // The side it comes down on: past a quarter turn and short of three quarters, the butter is below.

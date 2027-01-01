@@ -25,7 +25,7 @@ test('every slider works over its whole range', () => {
     const [low, high] = [Number(byId[id].min), Number(byId[id].max)];
     for (let i = 0; i <= 20; i += 1) {
       set(id, low + ((high - low) * i) / 20);
-      assert.match(byId.landed.textContent, /^Butter side (up|down)\. It has turned \d+° .* \d\.\d\d s/, `${id} ${i}`);
+      assert.match(byId.landed.textContent, /^Butter side (up|down)\. It has (turned|tipped by only) \d+° .* \d\.\d\d s/, `${id} ${i}`);
       assert.doesNotMatch(byId.edge.textContent, /NaN|null/);
     }
   }
