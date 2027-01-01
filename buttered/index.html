@@ -42,7 +42,7 @@
         </div>
         <div class="field">
           <label for="size">Length of the slice: <output id="size-value" for="size"></output></label>
-          <input id="size" type="range" min="2" max="20" step="1" value="10">
+          <input id="size" type="range" min="2" max="20" step="0.5" value="10">
         </div>
         <div class="field">
           <label for="rub">Friction: <output id="rub-value" for="rub"></output></label>
@@ -68,6 +68,18 @@
           to 358°, almost a whole turn.</li>
         <li><b>Raise the table.</b> From a metre and a half the whole slice gets round to 320°. Lowering the table works only below some 11 cm.</li>
       </ul>
+    </section>
+
+    <section aria-label="Every fall at once">
+      <h2>Every fall at once</h2>
+      <p>Each spot on this map is one fall. In the yellow the slice lands on its butter, in the blue it is saved, and where the
+        colour fades it was close. Pick a spot to see that fall above.</p>
+      <div class="row" id="axes" role="group" aria-label="Along the bottom of the map"></div>
+      <canvas id="map" width="1000" height="480" role="img"
+        aria-label="A map of which side the slice lands on, with the height of the table going up and the chosen slider going across. The text below says where the butter stays up at the height that is set."></canvas>
+      <p id="saved" class="now" aria-live="polite"></p>
+      <p>The bands are turns: up to a quarter, up to three quarters, up to one and a quarter. Ordinary tables lie at the bottom of
+        the map, in the first yellow band for most falls.</p>
     </section>
   </main>
 

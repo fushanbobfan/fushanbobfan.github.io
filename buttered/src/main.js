@@ -1,17 +1,25 @@
 import { landing, tip } from './fall.js';
 import { SCENE, drawFall } from './draw.js';
-import { edgeText, landingText } from './readout.js';
-import { $, colours, film, surface, whenLooksChange } from './page.js';
+import { AXES, chart, saved } from './map.js';
+import { MAP, drawMap, offMap } from './chart.js';
+import { edgeText, landingText, savedText } from './readout.js';
+import { $, colours, drag, film, surface, whenLooksChange } from './page.js';
 
 const scene = surface($('scene'), SCENE);
+const map = surface($('map'), MAP);
 // Long enough to see the slice come to rest.
 const REST = 0.2;
 
+let slice = null;
 let tipped = null;
 let height = 0;
 let spot = null;
 let time = 0;
 let stop = () => {};
+let axis = 'out';
+// The map that was worked out last, and the slice it is for.
+let cells = null;
+let made = '';
 
 const number = (id) => Number($(id).value);
 
@@ -19,6 +27,15 @@ function draw() {
   drawFall(scene, { tipped, height, time }, colours());
   $('moment').value = String(Math.round((1000 * time) / (spot.time + REST)));
   $('moment-value').textContent = `${Math.min(time, spot.time).toFixed(2)} s`;
+}
+
+function showMap() {
+  const key = JSON.stringify({ axis, ...slice, [axis]: 0 });
+  if (key !== made) cells = chart(axis, slice);
+  made = key;
+  drawMap(map, { axis, slice, height, cells }, colours());
+  $('saved').textContent = savedText(axis, saved(axis, slice, height), AXES[axis](slice), height);
+  for (const button of $('axes').children) button.setAttribute('aria-pressed', String(button.value === axis));
 }
 
 // Read the sliders, and show where that slice ends.
@@ -31,7 +48,8 @@ function set() {
   const speed = number('speed') / 100;
   const rub = number('rub') / 100;
   height = number('height') / 100;
-  tipped = tip({ size, out, speed, rub });
+  slice = { size, out, speed, rub };
+  tipped = tip(slice);
   spot = landing(tipped, height);
   time = spot.time + REST;
   $('height-value').textContent = `${number('height')} cm`;
@@ -42,6 +60,7 @@ function set() {
   $('landed').textContent = landingText(spot);
   $('edge').textContent = edgeText(tipped, spot);
   draw();
+  showMap();
 }
 
 for (const id of ['height', 'out', 'speed', 'size', 'rub']) $(id).addEventListener('input', set);
@@ -60,5 +79,30 @@ $('moment').addEventListener('input', () => {
   time = (number('moment') / 1000) * (spot.time + REST);
   draw();
 });
-whenLooksChange(draw);
+
+for (const [value, words] of [['out', 'Overhang'], ['speed', 'Push'], ['size', 'Length']]) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.value = value;
+  button.textContent = words;
+  button.addEventListener('click', () => {
+    axis = value;
+    showMap();
+  });
+  $('axes').append(button);
+}
+function pick([x, y]) {
+  const spot = offMap(axis, slice, x, y);
+  $(axis).value = String(spot.value * 100);
+  $('height').value = String(Math.max(Number($('height').min), Math.round(spot.height * 100)));
+  set();
+}
+drag($('map'), MAP, (spot) => {
+  pick(spot);
+  return pick;
+});
+whenLooksChange(() => {
+  draw();
+  showMap();
+});
 set();
