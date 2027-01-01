@@ -78,8 +78,27 @@
       <canvas id="map" width="1000" height="480" role="img"
         aria-label="A map of which side the slice lands on, with the height of the table going up and the chosen slider going across. The text below says where the butter stays up at the height that is set."></canvas>
       <p id="saved" class="now" aria-live="polite"></p>
-      <p>The bands are turns: up to a quarter, up to three quarters, up to one and a quarter. Ordinary tables lie at the bottom of
-        the map, in the first yellow band for most falls.</p>
+      <p>The bands are turns: up to a quarter, up to three quarters, up to one and a quarter. Ordinary tables lie in the first
+        yellow band, or just above it.</p>
+    </section>
+
+    <section aria-label="Two hundred breakfasts">
+      <h2>Two hundred breakfasts</h2>
+      <p>Nobody drops toast the same way twice. Here every slice gets its own overhang, its own push and a table of its own
+        smoothness. The height and the length are still the ones set at the top.</p>
+      <canvas id="table" width="1000" height="400" role="img"
+        aria-label="Left, two hundred slices, yellow if they landed on their butter and blue if not. Right, the share that lands on its butter against the height of the table."></canvas>
+      <div class="controls">
+        <div class="field">
+          <label for="hardest">Hardest push: <output id="hardest-value" for="hardest"></output></label>
+          <input id="hardest" type="range" min="0" max="200" step="10" value="50">
+        </div>
+        <button type="button" id="again">Two hundred more</button>
+      </div>
+      <p id="tally" class="now" aria-live="polite"></p>
+      <p>Take slices of 10 cm and a table of 75 cm. With pushes up to half a metre a second, some six in seven land on their
+        butter. If they only tip over by themselves it is a little more than half, and with pushes up to two metres a second less
+        than a third. Longer slices do worse: at 20 cm every one that tips by itself lands on its butter.</p>
     </section>
   </main>
 

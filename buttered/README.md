@@ -24,6 +24,7 @@ Run the tests with `npm test` (Node 20 or later).
 - **Sliders** for the height of the table, the overhang, a push, the length of the slice and friction.
 - **A map** of every fall: the height of the table against the overhang, the push or the length of the slice.
   Pick a spot to see that fall, and read below it where the butter stays up.
+- **Two hundred slices** knocked off at random, with the share that lands on its butter at every height.
 
 ## On the edge
 
@@ -43,11 +44,23 @@ the spin stays as it is. The side that counts is the one that faces down when th
 `src/fall.js` takes steps of 1/2500 s with the midpoint rule, and a shorter one up to the moment when friction or the edge lets go. The tests compare it with the formula above,
 with the spin that energy gives a slice that cannot slide, and with conservation of energy without friction.
 
+## Two hundred breakfasts
+
+`src/breakfasts.js` draws the overhang (1% to 40% of the length), the push (up to the hardest one set) and friction (0.15 to
+0.5) at random, each evenly, and counts how many slices land on their butter from every height. These ranges are a
+choice, not a measurement of real breakfasts. For 10 cm slices 75 cm up, the mean of five draws is:
+
+| Hardest push | Butter down |
+|---|---|
+| none | 54% |
+| 50 cm/s | 86% |
+| 2 m/s | 30% |
+
 ## The map
 
 What happens on the edge does not depend on the height of the table, so one fall serves a whole column: each floor is
-met when the lowest edge of the slice first gets that deep. `src/map.js` also finds where the side changes along
-the line at the chosen height, by halving the gap between two neighbouring columns. For a 10 cm slice let go 75 cm up
+met when the lowest edge of the slice first gets that deep. `src/map.js` also tries every value that
+the slider can be set to at the chosen height, since a band can be narrower than a column. For a 10 cm slice let go 75 cm up
 with friction 0.25, the butter stays up with
 
 - its middle 0.95 to 2.63 cm past the edge, or
@@ -59,6 +72,7 @@ Left out: bouncing, air, the thickness of the slice and the weight of the butter
 
 - `src/fall.js`: tipping, sliding, flying and landing
 - `src/map.js`: landings for every height at once, `src/chart.js`: their picture
+- `src/breakfasts.js`: two hundred random falls, `src/table.js`: their picture
 - `src/draw.js`: the kitchen
 - `src/readout.js`: the sentences
 - `src/main.js`: the controls, `src/page.js`: canvas and playing

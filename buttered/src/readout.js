@@ -44,3 +44,7 @@ export function savedText(axis, found, [low, high], height) {
   if (!parts.length) return `${from} it lands on its butter all along this line.`;
   return `${from} the butter stays up ${parts.join(', or ')}.`;
 }
+
+export function tableText(down, many, height) {
+  return `${down} of ${many} slices land on their butter from ${Math.round(height * 100)} cm, which is ${Math.round((100 * down) / many)}%.`;
+}
