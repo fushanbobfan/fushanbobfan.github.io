@@ -1,6 +1,6 @@
 import { landing, spotAt } from './fall.js';
 
-export const SCENE = { width: 1000, height: 560, edge: 400, top: 70, floor: 510 };
+export const SCENE = { width: 1000, height: 560, edge: 400, top: 70, floor: 510, rim: 12 };
 const TURN = 2 * Math.PI;
 const THICK = 0.012;
 
@@ -10,11 +10,17 @@ export const COLOURS = {
 };
 
 // Pixels to a metre, so that the table fills the picture whatever its height, and the slice lands in
-// it however far it flies.
-export const scaleFor = (height, reach) => Math.min((SCENE.floor - SCENE.top) / height, (SCENE.width - SCENE.edge - 30) / reach);
+// it however far it flies. Its far end swings up to half its length above the table.
+export function scaleFor({ path, half }, spot, height) {
+  const reach = Math.max(path[0].x, spot.x) + half;
+  const { width, edge, top, floor, rim } = SCENE;
+  return Math.min((floor - top) / height, (floor - rim) / (height + half), (width - edge - 30) / reach);
+}
 
-// After its first edge has met the floor the slice flops over onto the nearer side.
+// After its first edge has met the floor the slice flops over onto the nearer side, unless it still
+// leans on the table.
 export function settle(spot, half, height, later) {
+  if (spot.leaning) return spot;
   const flat = Math.round(spot.turn / Math.PI) * Math.PI;
   const share = Math.min(1, later / 0.12) ** 2;
   const turn = spot.turn + (flat - spot.turn) * share;
@@ -71,7 +77,7 @@ function kitchen(ctx, { top, scale, thick }, colours) {
 export function drawFall(ctx, { tipped, height, time }, colours) {
   const { half } = tipped;
   const spot = landing(tipped, height);
-  const scale = scaleFor(height, spot.x + half);
+  const scale = scaleFor(tipped, spot, height);
   const top = SCENE.floor - height * scale;
   const at = ({ x, y }) => [SCENE.edge + x * scale, top + y * scale];
   kitchen(ctx, { top, scale, thick: Math.max(7, THICK * scale) }, colours);
