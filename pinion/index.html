@@ -95,6 +95,34 @@
         foot of the tooth. Here that ends at 14 teeth. At six, the teeth stand on necks 69% as wide as their
         middles.</p>
     </section>
+    <section aria-label="Which teeth meet">
+      <h2>One tooth more</h2>
+      <p>Say one tooth of the left wheel is chipped. Which teeth of the right wheel does it strike? That depends on the two
+        numbers, and on nothing else. Try 20 and 30, then 20 and 31.</p>
+      <canvas id="wear" width="1000" height="440" role="img"
+        aria-label="Left, the right wheel held still, with the teeth that the chipped tooth strikes in red and lines from each to the next. Right, a table of all pairs of teeth, filled where two have met."></canvas>
+      <div class="controls">
+        <button type="button" id="run" class="main">Run from the start</button>
+        <div class="field">
+          <label for="gone">Turns of the left wheel: <output id="gone-value" for="gone"></output></label>
+          <input id="gone" type="range" min="0" max="60" step="1" value="60">
+        </div>
+        <div class="field">
+          <label for="a">Teeth on the left wheel: <output id="a-value" for="a"></output></label>
+          <input id="a" type="range" min="12" max="40" step="1" value="20">
+        </div>
+        <div class="field">
+          <label for="b">Teeth on the right wheel: <output id="b-value" for="b"></output></label>
+          <input id="b" type="range" min="12" max="40" step="1" value="30">
+        </div>
+      </div>
+      <p id="strikes" class="now"></p>
+      <p id="blows"></p>
+      <p>The chipped tooth comes back after every turn of its wheel, and by then the right wheel has moved on by as many teeth
+        as the left one has. If some number above one divides both counts, it keeps landing on the same few. If none does, it
+        visits every tooth before it returns to the first, and the wear is spread over the whole wheel. So builders often add
+        a tooth to a round number, and call it the hunting tooth.</p>
+    </section>
   </main>
 
   <footer>
@@ -105,5 +133,6 @@
 
   <script type="module" src="src/main.js"></script>
   <script type="module" src="src/workshop.js"></script>
+  <script type="module" src="src/pairs.js"></script>
 </body>
 </html>
