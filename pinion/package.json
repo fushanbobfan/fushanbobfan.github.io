@@ -1,0 +1,14 @@
+{
+  "name": "pinion",
+  "version": "0.1.0",
+  "description": "Why gear teeth are curved: two toothed wheels turn each other, smoothly or not.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "serve": "node scripts/serve.js"
+  },
+  "keywords": ["gears", "involute", "kinematics", "geometry", "visualization", "education"],
+  "license": "MIT",
+  "author": "Jiayi Fan",
+  "private": false
+}
