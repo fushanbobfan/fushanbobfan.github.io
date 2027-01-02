@@ -28,7 +28,7 @@ Run the tests with `npm test` (Node 20 or later).
 ## How the wheels push each other
 
 A tooth is given by its half width, an angle, at every distance from the centre of its wheel. Seen from the
-right wheel, each point on the side of a driving tooth lies at some distance and some angle. The tooth of the
+right wheel, each point on the side or the end of a driving tooth lies at some distance and some angle. The tooth of the
 right wheel has to be out of the way at that distance, so the right wheel has turned at least as far as the
 largest of these demands, over all points and all pairs of teeth. That works for teeth of any shape,
 and `src/mesh.js` does nothing special for curved ones. That they turn the wheel evenly is a result.

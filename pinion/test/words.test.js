@@ -8,8 +8,7 @@ import { even, speedText, summary } from '../src/readout.js';
 
 const text = readFileSync(new URL('../index.html', import.meta.url), 'utf8').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ');
 const found = (a, b, shape, apart = 0) => {
-  const mesh = couple(gear(a, shape), gear(b, shape), apart);
-  return summary(mesh, cycle(mesh));
+  return summary(cycle(couple(gear(a, shape), gear(b, shape), apart)));
 };
 const range = ({ least, most }) => `${Math.round(least * 100)}% to ${Math.round(most * 100)}%`;
 
@@ -29,7 +28,7 @@ test('a few millimetres apart do no harm with any number of teeth, and the last 
   }
 });
 
-test('a drop is told when a tooth lets go too early', () => {
-  assert.match(speedText(found(12, 40, 'peg', 6)), /drops back, by 1\.\d mm\.$/);
-  assert.doesNotMatch(speedText(found(12, 40, 'peg')), /drops/);
+test('the page says so when the right wheel stops on the end of a tooth', () => {
+  assert.match(speedText(found(12, 40, 'peg', 6)), /stops, resting on the end of a tooth, and hurries to 1\d\d% of its average speed\.$/);
+  assert.doesNotMatch(speedText(found(12, 40, 'peg')), /stops/);
 });
