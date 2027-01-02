@@ -2,7 +2,7 @@ import { outline } from './gear.js';
 import { rest } from './mesh.js';
 
 export const SCENE = { width: 1000, height: 420, wheels: 590, margin: 14, lens: { x: 796, y: 210, r: 190, mm: 46 } };
-export const GRAPH = { width: 1000, height: 230, left: 104, right: 980, top: 16, bottom: 196, low: 0.4, high: 2, teeth: 3 };
+export const GRAPH = { width: 1000, height: 230, left: 104, right: 980, top: 16, bottom: 196, high: 2, teeth: 3 };
 
 export const COLOURS = {
   light: { ground: '#e4e8ec', lens: '#f3f5f7', left: '#c79a3b', leftEdge: '#6e4f10', right: '#7f99ad', rightEdge: '#2f4657', hole: '#e4e8ec', touch: '#c5321c', string: '#237a4b', grid: '#b9c4cc', words: '#26323a' },
@@ -130,9 +130,8 @@ export function drawWheels(ctx, { mesh, turned, turns }, colours) {
 }
 
 export const speedY = (speed) => {
-  const { top, bottom, low, high } = GRAPH;
-  const share = Math.log(speed / low) / Math.log(high / low);
-  return bottom - (bottom - top) * Math.min(1, Math.max(0, share));
+  const { top, bottom, high } = GRAPH;
+  return bottom - ((bottom - top) * speed) / high;
 };
 
 // The speed of the right wheel while three teeth go by, and where the wheels are now.
@@ -144,7 +143,7 @@ export function drawGraph(ctx, { mesh, turned, turns }, colours) {
   ctx.font = '20px Candara, Optima, sans-serif';
   ctx.textBaseline = 'middle';
   ctx.lineWidth = 1;
-  for (const [speed, words] of [[0.5, 'half'], [1, 'average'], [1.5, '1½ times'], [2, 'twice']]) {
+  for (const [speed, words] of [[0, 'still'], [0.5, 'half'], [1, 'average'], [1.5, '1½ times'], [2, 'twice']]) {
     ctx.strokeStyle = colours.grid;
     trace(ctx, [[left, speedY(speed)], [right, speedY(speed)]], false);
     ctx.stroke();

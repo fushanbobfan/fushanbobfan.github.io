@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-export const page = { frame: null, redraw: null };
+// `arcs` keeps the circles that were drawn since somebody last emptied it.
+export const page = { frame: null, redraw: null, arcs: [] };
 
 function element(attrs = {}) {
   const listeners = {};
@@ -17,7 +18,7 @@ function element(attrs = {}) {
     append: (...kids) => el.children.push(...kids),
     setPointerCapture() {},
     getBoundingClientRect: () => ({ left: 0, top: 0, width: el.width, height: el.height }),
-    getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }),
+    getContext: () => new Proxy({}, { get: (_, name) => (...args) => { if (name === 'arc') page.arcs.push(args); }, set: () => true }),
   };
   return el;
 }

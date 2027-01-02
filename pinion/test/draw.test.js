@@ -43,7 +43,7 @@ test('no speed falls off the graph', () => {
       for (const b of [12, 20, 32, 40]) {
         for (const apart of [0, 5, 10]) {
           for (const { speed } of cycle(couple(gear(a, shape), gear(b, shape), apart), 40)) {
-            if (speed !== null) assert.ok(speed > GRAPH.low && speed < GRAPH.high, `${shape} ${a} ${b} ${apart} ${speed}`);
+            if (speed !== null) assert.ok(speed > -1e-6 && speed < GRAPH.high, `${shape} ${a} ${b} ${apart} ${speed}`);
           }
         }
       }
