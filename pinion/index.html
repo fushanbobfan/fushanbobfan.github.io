@@ -69,6 +69,32 @@
         of the average and back at every tooth. At one turn a second that happens 12 times a second. More teeth help: with 40
         on each wheel it is 89% to 112%.</p>
     </section>
+    <section aria-label="Cutting the curve">
+      <h2>The curve cuts itself</h2>
+      <p>Such a curve looks hard to make. It is not: take a bar with straight teeth, a rack, slide it past a round blank, and
+        turn the blank along with it as if the two were already in mesh. The rack takes away what is in its way, and
+        what is left is the curved tooth.</p>
+      <canvas id="cutter" width="1000" height="420" role="img"
+        aria-label="A rack with straight teeth slides over a turning blank and cuts teeth into it. Next to it, one tooth from close by, with the lines along which the rack has passed."></canvas>
+      <div class="controls">
+        <button type="button" id="cut" class="main">Cut a wheel</button>
+        <div class="field">
+          <label for="done">Cut so far: <output id="done-value" for="done"></output></label>
+          <input id="done" type="range" min="0" max="100" step="0.1" value="100">
+        </div>
+        <div class="field">
+          <label for="cut-teeth">Teeth: <output id="cut-teeth-value" for="cut-teeth"></output></label>
+          <input id="cut-teeth" type="range" min="6" max="40" step="1" value="10">
+        </div>
+      </div>
+      <p id="carved" class="now"></p>
+      <p>Every thin line on the right is straight. It is where one side of a rack tooth has stood, seen from the blank, and
+        together the lines wrap the curve. Gear makers work this way: a hob is a screw whose thread has the outline
+        of this rack.</p>
+      <p>The method has one weak spot. With few teeth, the corners of the rack swing so far under the curve that they cut into the
+        foot of the tooth. Here that ends at 14 teeth. At six, the teeth stand on necks 69% as wide as their
+        middles.</p>
+    </section>
   </main>
 
   <footer>
@@ -78,5 +104,6 @@
   </footer>
 
   <script type="module" src="src/main.js"></script>
+  <script type="module" src="src/workshop.js"></script>
 </body>
 </html>
