@@ -54,6 +54,7 @@ canvas {
   border: 1px solid var(--rule);
   border-bottom: 0;
 }
+#cutter { border-radius: 8px 8px 0 0; }
 #wheels { cursor: grab; touch-action: pan-y; }
 #wheels:active { cursor: grabbing; }
 
