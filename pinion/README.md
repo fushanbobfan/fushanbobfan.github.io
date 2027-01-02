@@ -26,6 +26,7 @@ Run the tests with `npm test` (Node 20 or later).
 - **The distance between the axles**, which curved teeth forgive and straight ones do not.
 - **A rack that cuts a wheel** with 6 to 40 teeth, and one tooth from close by with all the lines along which
   the rack has passed.
+- **Which teeth ever meet**, as a table of all pairs, and the teeth that one chipped tooth strikes.
 
 ## How the wheels push each other
 
@@ -52,11 +53,18 @@ the rack past the blank in small steps and compares. The corners dig into the in
 | 10 | 0.15 mm | 98% |
 | 14 | nothing | no neck |
 
+## Who meets whom
+
+With `a` and `b` teeth and `g` their greatest common divisor, `a · b / g` different pairs meet, after which
+everything repeats. One tooth of the left wheel strikes `b / g` teeth of the right one, in the order
+of a star polygon.
+
 ## Files
 
 - `src/gear.js`: a wheel and the shape of its teeth
 - `src/mesh.js`: where the right wheel rests, its speed, and how far it rattles
 - `src/cut.js`: the rack and what it leaves, `src/cutter.js`: its picture and sentence, `src/workshop.js`: its controls
+- `src/hunt.js`: which teeth meet, `src/wear.js`: its picture, `src/pairs.js`: its controls
 - `src/draw.js`: the pictures of the two wheels
 - `src/readout.js`: the sentences
 - `src/main.js`: the page, `src/page.js`: canvas, dragging and playing
