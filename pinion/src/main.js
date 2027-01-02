@@ -21,7 +21,8 @@ const number = (id) => Number($(id).value);
 function draw() {
   drawWheels(scene, { mesh, turned, turns }, colours());
   drawGraph(graph, { mesh, turned, turns }, colours());
-  const degrees = ((turned % TURN) * 360) / TURN;
+  // Rounded down, so that the slider never shows the end of a turn, which is the start of the next.
+  const degrees = Math.floor(((turned % TURN) * 3600) / TURN + 1e-6) / 10;
   $('turned').value = degrees.toFixed(1);
   $('turned-value').textContent = `${degrees.toFixed(1)}°`;
 }
@@ -30,7 +31,7 @@ function set() {
   const apart = number('apart');
   mesh = couple(gear(number('left'), shape), gear(number('right'), shape), apart);
   turns = cycle(mesh);
-  const found = summary(mesh, turns);
+  const found = summary(turns);
   const loose = Math.min(...turns.filter((_, n) => n % 10 === 0).map((turn) => play(mesh, turn.turned))) * mesh.right.pitch;
   $('left-value').textContent = `${number('left')}`;
   $('right-value').textContent = `${number('right')}`;
@@ -88,7 +89,8 @@ drag($('wheels'), SCENE, ([x, y]) => {
   let from = Math.atan2(cy - y, x - cx);
   return ([px, py]) => {
     const to = Math.atan2(cy - py, px - cx);
-    turnTo(turned + to - from);
+    // The short way round, also where the angle goes from 180° to -180°.
+    turnTo(turned + Math.atan2(Math.sin(to - from), Math.cos(to - from)));
     from = to;
   };
 });
