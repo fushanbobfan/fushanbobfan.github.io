@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>pinion · why gear teeth are curved</title>
+  <meta name="description" content="Turn one toothed wheel with another. With straight teeth the second wheel jerks at every tooth; with the right curve it turns evenly, even when the wheels are moved apart.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>pinion</h1>
+    <p class="lede">Why are gear teeth curved? Straight ones would be easier to cut, and they turn the next wheel too. Just
+      not evenly.</p>
+  </header>
+
+  <main>
+    <section aria-label="Two wheels">
+      <div class="controls top">
+        <div class="row" id="shapes" role="group" aria-label="Shape of the teeth"></div>
+        <button type="button" id="play" class="main">Turn the wheels</button>
+      </div>
+      <canvas id="wheels" width="1000" height="420" role="img"
+        aria-label="Two toothed wheels in mesh, and next to them a closer look at the teeth that touch. The left wheel drives the right one. Drag to turn it."></canvas>
+      <canvas id="speed" width="1000" height="230" role="img"
+        aria-label="The speed of the right wheel while three teeth go by, against its average."></canvas>
+      <div class="controls">
+        <div class="field">
+          <label for="turned">Turn the left wheel: <output id="turned-value" for="turned"></output></label>
+          <input id="turned" type="range" min="0" max="360" step="0.1" value="0">
+        </div>
+        <div class="field">
+          <label for="left">Teeth on the left wheel: <output id="left-value" for="left"></output></label>
+          <input id="left" type="range" min="12" max="40" step="1" value="16">
+        </div>
+        <div class="field">
+          <label for="right">Teeth on the right wheel: <output id="right-value" for="right"></output></label>
+          <input id="right" type="range" min="12" max="40" step="1" value="24">
+        </div>
+        <div class="field">
+          <label for="apart">Move the wheels apart: <output id="apart-value" for="apart"></output></label>
+          <input id="apart" type="range" min="0" max="10" step="0.5" value="0">
+        </div>
+      </div>
+      <p id="runs" class="now" aria-live="polite"></p>
+      <p id="touch"></p>
+    </section>
+
+    <section aria-label="Why the curve works">
+      <h2>A string in disguise</h2>
+      <p>Take the teeth away and put a drum on each axle, the two green circles. Let a string run from one drum across to
+        the other. As the left drum gives string off, the right drum winds it up, and both rims move as fast as the string.
+        So if the left drum turns evenly, the right one does too.</p>
+      <p>Now tie a knot in the string, and let it draw on both wheels while they turn. On each wheel it draws
+        the same kind of curve, called an involute: the path of the end of a thread that is unwound from a drum. Cut the teeth
+        along these two curves and they touch exactly where the knot is. The string can go, and the teeth
+        keep the two drums in step, with the one thing that a string cannot do: push. That is why the red dots lie on a straight line.</p>
+
+      <h2>It forgives a bad fit</h2>
+      <p>Move the wheels apart by a few millimetres. The string runs at another angle, but the drums are as large as before,
+        so the right wheel still turns evenly and at the same rate. An axle that sits a little off does no harm beyond some
+        rattle. Go further and it breaks down: a tooth lets go before the next one has hold, and its tip scrapes along
+        the other tooth.</p>
+
+      <h2>What a jerk costs</h2>
+      <p>Straight teeth keep the average, since one tooth still moves one tooth. In between, the right wheel speeds up and slows
+        down, and whatever hangs on it must do so too. Two wheels with 12 straight, pointed teeth each go from 64% to 157%
+        of the average and back at every tooth. At one turn a second that happens 12 times a second. More teeth help: with 40
+        on each wheel it is 89% to 112%.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Each tooth is 31.4 mm from the next along the middle of the rim, whatever the number. The left wheel drives, and the right one has a
+      load that keeps it pressed against the left. Straight teeth are made slimmer here, because they would jam
+      otherwise. <a href="https://github.com/fushanbobfan/fushanbobfan.github.io/tree/main/pinion">Source</a>.</p>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
