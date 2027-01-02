@@ -1,0 +1,92 @@
+:root {
+  color-scheme: light dark;
+  --paper: #f3f5f7;
+  --panel: #ffffff;
+  --ink: #26323a;
+  --muted: #55646f;
+  --rule: #c2ccd3;
+  --accent: #8a5f0c;
+  --chosen: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #12171b;
+    --panel: #1b2228;
+    --ink: #e5ebef;
+    --muted: #a3b1bb;
+    --rule: #3b4953;
+    --accent: #e6bd62;
+    --chosen: #231800;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 17px/1.55 Candara, Optima, "Segoe UI", sans-serif;
+}
+
+button, input { font: inherit; color: inherit; }
+a { color: var(--accent); }
+
+header, main, footer {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+header { padding-top: 28px; }
+h1, h2 { font-family: Constantia, "Hoefler Text", Georgia, serif; }
+h1 { margin: 0 0 6px; font-size: 2.4rem; }
+h2 { font-size: 1.4rem; margin: 32px 0 8px; }
+.lede, main p, footer p { max-width: 68ch; }
+.lede { margin: 0 0 18px; font-size: 1.15rem; }
+footer { color: var(--muted); font-size: 0.95rem; padding: 18px 16px 28px; }
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--rule);
+  border-bottom: 0;
+}
+#wheels { cursor: grab; touch-action: pan-y; }
+#wheels:active { cursor: grabbing; }
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+  align-items: center;
+  padding: 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 0 0 8px 8px;
+}
+.controls.top { border-bottom: 0; border-radius: 8px 8px 0 0; justify-content: space-between; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.field { flex: 1 1 220px; display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 0.95rem; color: var(--muted); }
+.field output { color: var(--ink); }
+input[type="range"] { width: 100%; margin: 0; accent-color: var(--accent); }
+
+button {
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  border-radius: 6px;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+button.main, button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--chosen); }
+button:focus-visible, input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.now { font-size: 1.15rem; margin-bottom: 0; }
+.now + p { margin-top: 6px; }
