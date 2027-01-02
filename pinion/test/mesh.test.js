@@ -63,24 +63,42 @@ test('straight teeth change the speed at every tooth, but not the average', () =
   }
 });
 
-test('the wheels never jam, and no tooth ever enters another', () => {
+// How many millimetres a point lies inside the nearest tooth, from its side or from its end. Teeth have
+// their middles at `first` and every step from there.
+function depth(wheel, first, [r, angle]) {
+  if (r >= wheel.tip) return 0;
+  const off = (angle - first) / wheel.step;
+  return Math.min(wheel.tip - r, r * (wheel.half(r) - Math.abs(off - Math.round(off)) * wheel.step));
+}
+
+// Points all round the free part of a tooth, its end included.
+function around(wheel) {
+  const points = [];
+  for (let n = 0; n <= 12; n += 1) {
+    const r = wheel.root + 2 + ((wheel.tip - wheel.root - 2) * n) / 12;
+    points.push([r, wheel.half(r)], [r, -wheel.half(r)], [wheel.tip, wheel.half(wheel.tip) * (n / 6 - 1)]);
+  }
+  return points;
+}
+
+test('the wheels never jam, and no tooth ever enters another, with its side or its end', () => {
   for (const shape of ['curved', 'wedge', 'peg']) {
-    for (const a of [12, 13, 20, 40]) {
-      for (const b of [12, 17, 40]) {
+    for (const a of [12, 17, 40]) {
+      for (const b of [12, 21, 40]) {
         for (const apart of [0, 5, 10]) {
           const wheels = mesh(a, b, shape, apart);
           const { left, right, distance } = wheels;
-          for (const { turned, pushed } of cycle(wheels, 24)) {
+          for (const { turned, pushed } of cycle(wheels, 40)) {
             assert.ok(play(wheels, turned) > 0, `${shape} ${a} ${b} ${apart}`);
-            for (let i = -2; i <= 2; i += 1) {
-              for (const side of [1, -1]) {
-                for (let r = left.root; r <= left.tip; r += 1) {
-                  const [far, up] = across(distance, r, turned + i * left.step + side * left.half(r));
-                  if (far > right.tip) continue;
-                  const off = (up - pushed) / right.step - 0.5;
-                  const inside = right.half(far) - Math.abs(off - Math.round(off)) * right.step;
-                  assert.ok(far > right.root && inside < 1e-7, `${shape} ${a} ${b} ${apart} ${inside}`);
-                }
+            const first = pushed + right.step / 2;
+            for (let i = -3; i <= 3; i += 1) {
+              for (const [r, angle] of around(left)) {
+                const inside = depth(right, first, across(distance, r, turned + i * left.step + angle));
+                assert.ok(inside < 1e-6, `left in right ${shape} ${a} ${b} ${apart} ${turned} ${inside}`);
+              }
+              for (const [r, angle] of around(right)) {
+                const inside = depth(left, turned, across(distance, r, first + i * right.step + angle));
+                assert.ok(inside < 1e-6, `right in left ${shape} ${a} ${b} ${apart} ${turned} ${inside}`);
               }
             }
           }
@@ -96,4 +114,11 @@ test('the string runs from the left drum to the right one', () => {
   const [now, later] = [carried.at(-2), carried.at(-1)];
   assert.equal(now.pair.i, later.pair.i);
   assert.ok(later.pair.r * Math.cos(later.pair.angle) > now.pair.r * Math.cos(now.pair.angle));
+});
+
+test('a tooth that lets go too early holds the right wheel still while its end slides past', () => {
+  const turns = cycle(mesh(12, 40, 'peg', 6));
+  const still = turns.filter((p) => p.pair.r === 70 && Math.abs(p.speed) < 1e-6);
+  assert.ok(still.length > 5, `${still.length}`);
+  assert.ok(turns.every((p, n) => n === 0 || p.pushed - turns[n - 1].pushed > -1e-9));
 });

@@ -5,7 +5,7 @@
 // `turned + i * step`. Seen from the right wheel, angles count upwards from the line to the left one;
 // its tooth i has its middle at `pushed + (i + 1/2) * step` and lies above tooth i of the left wheel.
 
-const SAMPLES = 12;
+const SAMPLES = 20;
 const GOLD = (Math.sqrt(5) - 1) / 2;
 
 export function couple(left, right, apart = 0) {
@@ -19,29 +19,45 @@ export function across(distance, r, a) {
   return [Math.hypot(x, y), Math.atan2(y, x)];
 }
 
-// How far tooth i of the left wheel pushes the right wheel, and at which distance from the left centre
-// they touch. Null if that tooth does not reach the right wheel. `side` -1 gives the backs of the teeth:
-// how far the right wheel could turn on before its tooth i - 1 meets the back of tooth i.
+// A way round the free part of a tooth: up its leading side for `way` from 0 to 1, and back over its end
+// from 1 to 2. `side` -1 goes up the other side.
+function along(wheel, way, side) {
+  if (way > 1) return [wheel.tip, side * wheel.half(wheel.tip) * (3 - 2 * way)];
+  const r = wheel.root + (wheel.tip - wheel.root) * way;
+  return [r, side * wheel.half(r)];
+}
+
+// The last place between `out`, where `test` fails, and `inn`, where it holds.
+function edge(test, out, inn) {
+  for (let n = 0; n < 45; n += 1) {
+    const mid = (out + inn) / 2;
+    if (test(mid)) inn = mid;
+    else out = mid;
+  }
+  return inn;
+}
+
+// How far tooth i of the left wheel pushes the right wheel, and the point where they touch, as distance
+// and angle from the left centre. Null if that tooth does not reach the right wheel. `side` -1 gives the backs
+// of the teeth: how far the right wheel could turn on before its tooth i - 1 meets the back of tooth i.
 export function push({ left, right, distance }, turned, i, side = 1) {
   const middle = turned + i * left.step;
-  const seen = (r) => across(distance, r, middle + side * left.half(r));
-  const reach = (r) => {
-    const [far, up] = seen(r);
+  if (Math.abs(middle) > Math.PI / 2) return null;
+  const seen = (way) => {
+    const [r, a] = along(left, way, side);
+    return across(distance, r, middle + a);
+  };
+  const reach = (way) => {
+    const [far, up] = seen(way);
     return side * up + right.half(Math.min(far, right.tip)) - side * (i + side / 2) * right.step;
   };
-  if (Math.abs(middle) > Math.PI / 2 || seen(left.tip)[0] >= right.tip) return null;
-  // The side is within the right wheel's reach from some distance on.
-  let low = Math.max(left.root, distance - right.tip);
-  if (seen(low)[0] > right.tip) {
-    let high = left.tip;
-    for (let n = 0; n < 45; n += 1) {
-      const mid = (low + high) / 2;
-      if (seen(mid)[0] > right.tip) low = mid;
-      else high = mid;
-    }
-    low = high;
-  }
-  const at = (n) => low + ((left.tip - low) * n) / SAMPLES;
+  const within = (way) => seen(way)[0] <= right.tip;
+  // The point nearest to the right centre lies on the end of the tooth.
+  const nearest = 1.5 + Math.max(-0.5, Math.min(0.5, (side * middle) / (2 * left.half(left.tip))));
+  if (!within(nearest)) return null;
+  const low = edge(within, 0, nearest);
+  const high = within(2) ? 2 : edge(within, 2, nearest);
+  const at = (n) => low + ((high - low) * n) / SAMPLES;
   let best = 0;
   for (let n = 1; n <= SAMPLES; n += 1) if (reach(at(n)) > reach(at(best))) best = n;
   let [from, to] = [at(Math.max(0, best - 1)), at(Math.min(SAMPLES, best + 1))];
@@ -50,8 +66,10 @@ export function push({ left, right, distance }, turned, i, side = 1) {
     if (reach(a) > reach(b)) to = b;
     else from = a;
   }
-  const r = [(from + to) / 2, low, left.tip].reduce((a, b) => (reach(b) > reach(a) ? b : a));
-  return { i, r, pushed: side * reach(r), angle: middle + side * left.half(r) };
+  const corner = Math.max(low, Math.min(high, 1));
+  const way = [(from + to) / 2, low, corner, high].reduce((a, b) => (reach(b) > reach(a) ? b : a));
+  const [r, a] = along(left, way, side);
+  return { i, r, pushed: side * reach(way), angle: middle + a };
 }
 
 function pairs(mesh, turned, side) {
